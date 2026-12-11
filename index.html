@@ -241,8 +241,14 @@
           </div>
         </div>
 
-        <!-- All Chapters Accordion List (Click a chapter to expand its paragraphs) -->
+        <!-- Top Pagination Bar (shown when > 300 chapters) -->
+        <div id="translatePaginationTop" class="hidden"></div>
+
+        <!-- All Chapters Accordion List (Max 300 chapters / page) -->
         <div id="paragraphEditorList" class="space-y-2.5"></div>
+
+        <!-- Bottom Pagination Bar (shown when > 300 chapters) -->
+        <div id="translatePaginationBottom" class="hidden"></div>
       </section>
 
       <!-- TAB READER: DISTRACTION-FREE NOVEL READER -->
@@ -790,16 +796,17 @@
         <div>
           <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Mẫu tách chương (Regex)</label>
           <select id="splitPresetSelect" class="w-full text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-2">
-            <option value="zh">Tiếng Trung (第X章 / 第X回)</option>
-            <option value="vi">Tiếng Việt (Chương X / Hồi X)</option>
-            <option value="en">Tiếng Anh (Chapter X / Part X)</option>
+            <option value="zh">Tiếng Trung (第X章 / 序章 / 楔子 / 番外...)</option>
+            <option value="vi">Tiếng Việt (Chương X / Mở đầu / Ngoại truyện...)</option>
+            <option value="en">Tiếng Anh (Chapter X / Prologue / Extra...)</option>
+            <option value="unnumbered">Không đánh số (Tiêu đề # / Ngăn cách ===, ***)</option>
             <option value="custom">Tùy chỉnh Regex</option>
             <option value="single">Giữ nguyên thành 1 chương</option>
           </select>
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Biểu thức Regex</label>
-          <input id="splitRegexInput" type="text" value="^\s*第[0-9零一二三四五六七八九十百千万两]+[章回节卷].*$" class="w-full text-xs font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-2" />
+          <input id="splitRegexInput" type="text" value="^\s*(?:第[0-9零一二三四五六七八九十百千万两]+[章回节卷]|(?:序章|序幕|楔子|引子|前言|番外|外传|尾声|终章|后记|感言)).*$" class="w-full text-xs font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-2" />
         </div>
       </div>
 
@@ -2747,6 +2754,7 @@ Quy tắc thuật ngữ & xưng hô:
 
         // Jump active chapter to the chosen starting chapter
         state.activeChapterId = state.chapters[startIdx].id;
+        syncTranslatePageToChapter(state.activeChapterId);
         state.selectedChapterIds = state.chapters.slice(startIdx, startIdx + (state.batchSize || 3)).map(c => c.id);
         saveProject();
         renderAll();
@@ -2923,7 +2931,7 @@ Quy tắc dịch:
 
       let regex;
       try {
-        regex = new RegExp(regexStr, 'gm');
+        regex = new RegExp(regexStr, 'gim');
       } catch (e) {
         throw new Error('Biểu thức Regex không hợp lệ.');
       }
@@ -2943,17 +2951,61 @@ Quy tắc dịch:
       }
 
       const chapters = [];
+      const baseTs = Date.now();
+
+      // Preserve any unnumbered preamble / opening text before the first matched chapter
+      if (matches[0].index > 0) {
+        const preamble = cleaned.slice(0, matches[0].index).trim();
+        if (preamble) {
+          const pLines = preamble.split('\n').map(l => l.trim()).filter(Boolean);
+          const firstLine = pLines[0] || '';
+          const useFirstAsTitle = firstLine.length > 0 && firstLine.length <= 60 && pLines.length > 1;
+          const pTitle = useFirstAsTitle ? firstLine.replace(/^#{1,6}\s+/, '') : 'Mở đầu (Phần trước chương đầu)';
+          const pBody = useFirstAsTitle ? pLines.slice(1).join('\n').trim() : preamble;
+          const chId = 'ch_' + baseTs + '_0';
+          chapters.push({
+            id: chId,
+            title: pTitle,
+            translatedTitle: '',
+            status: 'pending',
+            pinned: false,
+            summary: '',
+            paragraphs: splitIntoParagraphs(pBody || pTitle, chId)
+          });
+        }
+      }
+
+      const isDividerLine = s => /^(?:={3,}|-{3,}|\*{3,}|#{3,})$/.test(s.trim());
       for (let i = 0; i < matches.length; i++) {
         const start = matches[i].index;
         const end = i + 1 < matches.length ? matches[i + 1].index : cleaned.length;
         const block = cleaned.slice(start, end).trim();
         const lines = block.split('\n');
-        const title = lines[0].trim();
-        const body = lines.slice(1).join('\n').trim();
-        const chId = 'ch_' + Date.now() + '_' + (i + 1);
+        let rawFirst = lines[0].trim();
+        let restLines = lines.slice(1);
+        let title = '';
+        let body = '';
+
+        if (isDividerLine(rawFirst)) {
+          const nonEmptyRest = restLines.map(l => l.trim()).filter(Boolean);
+          if (!nonEmptyRest.length) continue;
+          const candidateTitle = nonEmptyRest[0];
+          if (candidateTitle.length <= 80 && nonEmptyRest.length > 1) {
+            title = candidateTitle.replace(/^#{1,6}\s+/, '');
+            body = nonEmptyRest.slice(1).join('\n').trim();
+          } else {
+            title = `Phần ${chapters.length + 1}`;
+            body = nonEmptyRest.join('\n').trim();
+          }
+        } else {
+          title = rawFirst.replace(/^#{1,6}\s+/, '').trim();
+          body = restLines.join('\n').trim();
+        }
+
+        const chId = 'ch_' + baseTs + '_' + (chapters.length + 1);
         chapters.push({
           id: chId,
-          title,
+          title: title || `Chương ${chapters.length + 1}`,
           translatedTitle: '',
           status: 'pending',
           pinned: false,
@@ -3119,6 +3171,58 @@ Quy tắc dịch:
       }).join('');
     }
 
+    const TRANSLATE_CHAPTERS_PER_PAGE = 300;
+    let translateCurrentPage = 1;
+
+    function syncTranslatePageToChapter(chapterId) {
+      if (!chapterId || !state.chapters.length) return;
+      const idx = state.chapters.findIndex(c => c.id === chapterId);
+      if (idx >= 0) {
+        translateCurrentPage = Math.floor(idx / TRANSLATE_CHAPTERS_PER_PAGE) + 1;
+      }
+    }
+
+    function renderTranslatePaginationBars(filtered, totalPages) {
+      const topEl = document.getElementById('translatePaginationTop');
+      const botEl = document.getElementById('translatePaginationBottom');
+      if (!topEl || !botEl) return;
+
+      if (totalPages <= 1) {
+        topEl.classList.add('hidden');
+        botEl.classList.add('hidden');
+        topEl.innerHTML = '';
+        botEl.innerHTML = '';
+        return;
+      }
+
+      const startPos = (translateCurrentPage - 1) * TRANSLATE_CHAPTERS_PER_PAGE + 1;
+      const endPos = Math.min(filtered.length, translateCurrentPage * TRANSLATE_CHAPTERS_PER_PAGE);
+
+      const optionsHtml = Array.from({ length: totalPages }, (_, pIdx) => {
+        const pNum = pIdx + 1;
+        const sItem = filtered[pIdx * TRANSLATE_CHAPTERS_PER_PAGE];
+        const eItem = filtered[Math.min(filtered.length - 1, (pIdx + 1) * TRANSLATE_CHAPTERS_PER_PAGE - 1)];
+        const sCh = sItem ? `CH-${String(sItem.idx + 1).padStart(2, '0')}` : '';
+        const eCh = eItem ? `CH-${String(eItem.idx + 1).padStart(2, '0')}` : '';
+        return `<option value="${pNum}" ${pNum === translateCurrentPage ? 'selected' : ''}>Trang ${pNum}/${totalPages} (${sCh} – ${eCh})</option>`;
+      }).join('');
+
+      const barHtml = `
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span class="text-slate-500 dark:text-slate-400">Hiển thị <strong>${startPos}–${endPos}</strong> / <strong>${filtered.length}</strong> chương (tối đa ${TRANSLATE_CHAPTERS_PER_PAGE} chương/trang)</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" data-tr-page-prev ${translateCurrentPage <= 1 ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 font-medium transition">« Trước</button>
+            <select data-tr-page-select class="bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 text-xs font-medium">${optionsHtml}</select>
+            <button type="button" data-tr-page-next ${translateCurrentPage >= totalPages ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 font-medium transition">Sau »</button>
+          </div>
+        </div>`;
+
+      topEl.classList.remove('hidden');
+      botEl.classList.remove('hidden');
+      topEl.innerHTML = barHtml;
+      botEl.innerHTML = barHtml;
+    }
+
     function renderTranslateWorkspace() {
       const editorList = document.getElementById('paragraphEditorList');
       const batchLbl = document.getElementById('btnTranslateBatchFromCurrentLabel');
@@ -3128,6 +3232,7 @@ Quy tắc dịch:
       document.getElementById('editedParaCount').textContent = totalEdited;
 
       if (!state.chapters.length) {
+        renderTranslatePaginationBars([], 1);
         editorList.innerHTML = `
           <div class="p-10 text-center space-y-3 bg-white dark:bg-slate-900 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700">
             <p class="text-sm font-semibold text-slate-700 dark:text-slate-200">Dự án hiện đang trống</p>
@@ -3153,11 +3258,21 @@ Quy tắc dịch:
         });
 
       if (!filtered.length) {
+        renderTranslatePaginationBars([], 1);
         editorList.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800">Không tìm thấy chương nào phù hợp.</div>`;
         return;
       }
 
-      editorList.innerHTML = filtered.map(({ ch, idx }) => {
+      const totalPages = Math.max(1, Math.ceil(filtered.length / TRANSLATE_CHAPTERS_PER_PAGE));
+      translateCurrentPage = Math.max(1, Math.min(translateCurrentPage, totalPages));
+      renderTranslatePaginationBars(filtered, totalPages);
+
+      const pageItems = filtered.slice(
+        (translateCurrentPage - 1) * TRANSLATE_CHAPTERS_PER_PAGE,
+        translateCurrentPage * TRANSLATE_CHAPTERS_PER_PAGE
+      );
+
+      editorList.innerHTML = pageItems.map(({ ch, idx }) => {
         const isExpanded = expandedChapterIds.has(ch.id);
         const isActive = ch.id === state.activeChapterId;
         const editedCount = ch.paragraphs.filter(p => p.modified).length;
@@ -3686,6 +3801,7 @@ Quy tắc dịch:
         const row = e.target.closest('[data-chapter-select]');
         if (row) {
           state.activeChapterId = row.dataset.chapterSelect;
+          syncTranslatePageToChapter(state.activeChapterId);
           expandedChapterIds.clear();
           expandedChapterIds.add(state.activeChapterId);
           saveProject();
@@ -3820,13 +3936,41 @@ Quy tắc dịch:
 
 
       document.getElementById('translateChapterSearch').addEventListener('input', () => {
+        translateCurrentPage = 1;
         renderTranslateWorkspace();
         if (typeof lucide !== 'undefined') lucide.createIcons();
       });
 
       document.getElementById('translateStatusFilter').addEventListener('change', () => {
+        translateCurrentPage = 1;
         renderTranslateWorkspace();
         if (typeof lucide !== 'undefined') lucide.createIcons();
+      });
+
+      ['translatePaginationTop', 'translatePaginationBottom'].forEach(barId => {
+        const barEl = document.getElementById(barId);
+        barEl.addEventListener('click', e => {
+          if (e.target.closest('[data-tr-page-prev]')) {
+            translateCurrentPage = Math.max(1, translateCurrentPage - 1);
+            renderTranslateWorkspace();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+            document.getElementById('tab-translate')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          } else if (e.target.closest('[data-tr-page-next]')) {
+            translateCurrentPage += 1;
+            renderTranslateWorkspace();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+            document.getElementById('tab-translate')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        });
+        barEl.addEventListener('change', e => {
+          const sel = e.target.closest('[data-tr-page-select]');
+          if (sel) {
+            translateCurrentPage = Math.max(1, Number(sel.value) || 1);
+            renderTranslateWorkspace();
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+            document.getElementById('tab-translate')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        });
       });
 
       // Accordion & paragraph editing delegation inside tab-translate
@@ -4868,9 +5012,10 @@ Quy tắc dịch:
 
       // Import file handling
       const presetRegexes = {
-        zh: '^\\s*第[0-9零一二三四五六七八九十百千万两]+[章回节卷].*$',
-        vi: '^\\s*(Chương|Hồi|Quyển|Phần)\\s+\\d+.*$',
-        en: '^\\s*(Chapter|Part|Episode)\\s+\\d+.*$',
+        zh: '^\\s*(?:第[0-9零一二三四五六七八九十百千万两]+[章回节卷]|(?:序章|序幕|楔子|引子|前言|番外|外传|尾声|终章|后记|感言)).*$',
+        vi: '^\\s*(?:(?:Chương|Hồi|Quyển|Phần|Tiết)\\s+[0-9IVXLCDM]+|(?:Lời mở đầu|Mở đầu|Văn án|Tựa|Ngoại truyện|Phiên ngoại|Vĩ thanh|Lời kết|Hậu ký)\\b).*$',
+        en: '^\\s*(?:(?:Chapter|Part|Episode|Act|Book)\\s+[0-9IVXLCDM]+|(?:Prologue|Epilogue|Interlude|Prelude|Afterword|Extra|Side Story)\\b).*$',
+        unnumbered: '^\\s*(?:#{1,3}\\s+\\S.*|(?:={3,}|-{3,}|\\*{3,})\\s*)$',
         custom: '',
         single: ''
       };
