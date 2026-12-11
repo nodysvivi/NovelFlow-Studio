@@ -51,6 +51,14 @@
       field-sizing: content;
       min-height: 76px;
     }
+    [data-acc-chapter] {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 66px;
+    }
+    [data-chapter-row] {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 58px;
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col overflow-x-hidden">
@@ -1244,12 +1252,25 @@ Quy tắc thuật ngữ & xưng hô:
       }
     }
 
+    let _saveProjectTimer = null;
     function saveProject() {
+      if (_saveProjectTimer) {
+        clearTimeout(_saveProjectTimer);
+        _saveProjectTimer = null;
+      }
       try {
         localStorage.setItem(STORAGE_KEY_PROJECT, JSON.stringify(state));
       } catch (e) {
         // Ignore storage quota or sandbox restrictions
       }
+    }
+
+    function scheduleSaveProject(delay = 350) {
+      if (_saveProjectTimer) clearTimeout(_saveProjectTimer);
+      _saveProjectTimer = setTimeout(() => {
+        _saveProjectTimer = null;
+        saveProject();
+      }, delay);
     }
 
     function saveApiConfig() {
@@ -3078,13 +3099,15 @@ Quy tắc dịch:
       return state.chapters.find(c => c.id === state.activeChapterId) || state.chapters[0] || null;
     }
 
+    let activeTabName = 'translate';
+
     function renderAll() {
       renderHeaderBadges();
       renderChapterSidebar();
-      renderTranslateWorkspace();
-      renderReaderTab();
-      renderGlossaryTable();
-      renderDynamicContextTab();
+      if (activeTabName === 'translate') renderTranslateWorkspace();
+      else if (activeTabName === 'reader') renderReaderTab();
+      else if (activeTabName === 'glossary') renderGlossaryTable();
+      else if (activeTabName === 'context') renderDynamicContextTab();
       renderPromptTab();
       renderSettingsTab();
       if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -3165,7 +3188,7 @@ Quy tắc dịch:
               <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${escapeHtml(ch.title)} · ${ch.paragraphs.length} đoạn</p>
             </div>
             <button data-chapter-delete="${ch.id}" class="opacity-0 group-hover:opacity-100 p-1 rounded-md text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition shrink-0" title="Xóa chương này">
-              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
             </button>
           </div>`;
       }).join('');
@@ -3285,61 +3308,11 @@ Quy tắc dịch:
               : `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 shrink-0">Đã dịch</span>`)
           : `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-200 dark:bg-slate-800 text-slate-500 shrink-0">Chưa dịch</span>`;
 
-        let expandedBodyHtml = '';
-        if (isExpanded) {
-          const parasHtml = ch.paragraphs.map((p, pIdx) => {
-            const hasTranslation = Boolean((p.text && p.text.trim()) || (p.aiText && p.aiText.trim()) || p.manualOpen);
-            return `
-              <div class="bg-slate-50/50 dark:bg-slate-950/40 border ${p.modified ? 'border-amber-500/50' : 'border-slate-200/80 dark:border-slate-800'} rounded-xl p-3 transition">
-                <div class="flex items-center justify-between gap-2 mb-2">
-                  <div class="flex items-center gap-2">
-                    <span class="text-[11px] font-mono text-slate-400">Đoạn ${pIdx + 1}</span>
-                    ${p.modified ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400">Đã sửa tay</span>' : ''}
-                  </div>
-                  <div class="flex items-center gap-1.5">
-                    ${!hasTranslation ? `<button data-para-manual="${p.id}" data-ch-id="${ch.id}" type="button" class="px-2 py-1 rounded-lg text-[11px] font-medium text-slate-500 hover:text-indigo-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition">+ Nhập tay</button>` : ''}
-                    ${p.modified ? `<button data-para-feedback="${p.id}" data-ch-id="${ch.id}" type="button" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-amber-500/15 text-amber-600 dark:text-amber-400 hover:bg-amber-500/25 transition">Gửi sửa → Glossary</button>` : ''}
-                    ${p.aiText && p.modified ? `<button data-para-revert="${p.id}" data-ch-id="${ch.id}" type="button" class="px-2 py-1 rounded-lg text-[11px] text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Hoàn tác</button>` : ''}
-                  </div>
-                </div>
-                <div class="${hasTranslation ? gridClass : ''}">
-                  <div class="bg-white dark:bg-slate-950/80 rounded-xl p-2.5 border border-slate-200/80 dark:border-slate-800 text-xs sm:text-sm leading-relaxed text-slate-700 dark:text-slate-300 whitespace-pre-wrap">${escapeHtml(p.source)}</div>
-                  ${hasTranslation ? `
-                  <div>
-                    <textarea data-para-input="${p.id}" data-ch-id="${ch.id}" rows="3" placeholder="Nhập bản dịch cho đoạn này..." class="para-textarea w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500">${escapeHtml(p.text)}</textarea>
-                  </div>` : ''}
-                </div>
-              </div>`;
-          }).join('');
-
-          expandedBodyHtml = `
-            <div class="px-3.5 pb-3.5 pt-2 border-t border-slate-200 dark:border-slate-800 space-y-3">
-              <!-- Editable Vietnamese Title -->
-              <div>
-                <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Tiêu đề bản dịch</label>
-                <input data-ch-title-input="${ch.id}" type="text" value="${escapeHtml(ch.translatedTitle || '')}" placeholder="Nhập tiêu đề chương tiếng Việt..." class="w-full text-xs sm:text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-              </div>
-
-              <!-- Dynamic Summary Box -->
-              <div class="bg-emerald-500/5 border border-emerald-500/25 rounded-xl p-3">
-                <div class="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
-                  <span class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">Ngữ cảnh tóm tắt chương (tự lưu & gửi kèm chương sau)</span>
-                  <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300 cursor-pointer">
-                    <input data-ch-pin-input="${ch.id}" type="checkbox" ${ch.pinned ? 'checked' : ''} class="rounded border-slate-400 text-emerald-600 focus:ring-emerald-500" />
-                    Ghim cố định
-                  </label>
-                </div>
-                <textarea data-ch-summary-input="${ch.id}" rows="2" placeholder="Tóm tắt diễn biến chính của chương này..." class="w-full text-xs bg-white/80 dark:bg-slate-900/80 border border-emerald-500/25 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-emerald-500">${escapeHtml(ch.summary || '')}</textarea>
-              </div>
-
-              <!-- Paragraphs -->
-              <div class="space-y-2.5">${parasHtml}</div>
-            </div>`;
-        }
+        const expandedBodyHtml = isExpanded ? buildExpandedChapterBodyHtml(ch) : '';
 
         return `
-          <div data-acc-chapter="${ch.id}" class="bg-white dark:bg-slate-900 border ${isExpanded ? 'border-indigo-500/50 shadow-sm' : (isActive ? 'border-indigo-500/30' : 'border-slate-200 dark:border-slate-800')} rounded-2xl overflow-hidden transition">
-            <div data-acc-toggle="${ch.id}" class="px-3.5 py-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50/70 dark:hover:bg-slate-800/40 transition select-none">
+          <div data-acc-chapter="${ch.id}" class="bg-white dark:bg-slate-900 border ${isExpanded ? 'border-indigo-500/50 shadow-sm' : (isActive ? 'border-indigo-500/30' : 'border-slate-200 dark:border-slate-800')} rounded-2xl overflow-hidden">
+            <div data-acc-toggle="${ch.id}" class="px-3.5 py-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50/70 dark:hover:bg-slate-800/40 select-none">
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-2">
                   <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 shrink-0">CH-${String(idx + 1).padStart(2, '0')}</span>
@@ -3349,12 +3322,122 @@ Quy tắc dịch:
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5 pl-0.5">${escapeHtml(bottomTitle)} · ${ch.paragraphs.length} đoạn</p>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
-                <i data-lucide="${isExpanded ? 'chevron-up' : 'chevron-down'}" class="w-4 h-4 text-slate-400"></i>
+                <svg data-acc-chevron class="w-4 h-4 text-slate-400 transition-transform duration-150 ${isExpanded ? 'rotate-180' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
               </div>
             </div>
             ${expandedBodyHtml}
           </div>`;
       }).join('');
+    }
+
+    function buildExpandedChapterBodyHtml(ch) {
+      const gridClass = 'grid grid-cols-1 lg:grid-cols-2 gap-3';
+      const parasHtml = ch.paragraphs.map((p, pIdx) => {
+        const hasTranslation = Boolean((p.text && p.text.trim()) || (p.aiText && p.aiText.trim()) || p.manualOpen);
+        return `
+          <div class="bg-slate-50/50 dark:bg-slate-950/40 border ${p.modified ? 'border-amber-500/50' : 'border-slate-200/80 dark:border-slate-800'} rounded-xl p-3">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-2">
+                <span class="text-[11px] font-mono text-slate-400">Đoạn ${pIdx + 1}</span>
+                ${p.modified ? '<span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400">Đã sửa tay</span>' : ''}
+              </div>
+              <div class="flex items-center gap-1.5">
+                ${!hasTranslation ? `<button data-para-manual="${p.id}" data-ch-id="${ch.id}" type="button" class="px-2 py-1 rounded-lg text-[11px] font-medium text-slate-500 hover:text-indigo-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition">+ Nhập tay</button>` : ''}
+                ${p.modified ? `<button data-para-feedback="${p.id}" data-ch-id="${ch.id}" type="button" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-amber-500/15 text-amber-600 dark:text-amber-400 hover:bg-amber-500/25 transition">Gửi sửa → Glossary</button>` : ''}
+                ${p.aiText && p.modified ? `<button data-para-revert="${p.id}" data-ch-id="${ch.id}" type="button" class="px-2 py-1 rounded-lg text-[11px] text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Hoàn tác</button>` : ''}
+              </div>
+            </div>
+            <div class="${hasTranslation ? gridClass : ''}">
+              <div class="bg-white dark:bg-slate-950/80 rounded-xl p-2.5 border border-slate-200/80 dark:border-slate-800 text-xs sm:text-sm leading-relaxed text-slate-700 dark:text-slate-300 whitespace-pre-wrap">${escapeHtml(p.source)}</div>
+              ${hasTranslation ? `
+              <div>
+                <textarea data-para-input="${p.id}" data-ch-id="${ch.id}" rows="3" placeholder="Nhập bản dịch cho đoạn này..." class="para-textarea w-full bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl p-2.5 text-xs sm:text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-indigo-500">${escapeHtml(p.text)}</textarea>
+              </div>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+
+      return `
+        <div data-acc-body="1" class="px-3.5 pb-3.5 pt-2 border-t border-slate-200 dark:border-slate-800 space-y-3">
+          <div>
+            <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400 mb-1">Tiêu đề bản dịch</label>
+            <input data-ch-title-input="${ch.id}" type="text" value="${escapeHtml(ch.translatedTitle || '')}" placeholder="Nhập tiêu đề chương tiếng Việt..." class="w-full text-xs sm:text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div class="bg-emerald-500/5 border border-emerald-500/25 rounded-xl p-3">
+            <div class="flex items-center justify-between gap-2 mb-1.5 flex-wrap">
+              <span class="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">Ngữ cảnh tóm tắt chương (tự lưu & gửi kèm chương sau)</span>
+              <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-600 dark:text-slate-300 cursor-pointer">
+                <input data-ch-pin-input="${ch.id}" type="checkbox" ${ch.pinned ? 'checked' : ''} class="rounded border-slate-400 text-emerald-600 focus:ring-emerald-500" />
+                Ghim cố định
+              </label>
+            </div>
+            <textarea data-ch-summary-input="${ch.id}" rows="2" placeholder="Tóm tắt diễn biến chính của chương này..." class="w-full text-xs bg-white/80 dark:bg-slate-900/80 border border-emerald-500/25 rounded-lg p-2 focus:outline-none focus:ring-2 focus:ring-emerald-500">${escapeHtml(ch.summary || '')}</textarea>
+          </div>
+
+          <div class="space-y-2.5">${parasHtml}</div>
+        </div>`;
+    }
+
+    function updateSidebarActiveRowInPlace(oldId, newId) {
+      const listEl = document.getElementById('chapterList');
+      if (!listEl) return;
+      if (oldId && oldId !== newId) {
+        const prevRow = listEl.querySelector(`[data-chapter-row="${oldId}"]`);
+        if (prevRow) {
+          prevRow.classList.remove('bg-indigo-500/10', 'border-indigo-500/40');
+          prevRow.classList.add('border-transparent', 'hover:bg-slate-100', 'dark:hover:bg-slate-800/70');
+          const p = prevRow.querySelector('p.font-semibold');
+          if (p) p.classList.remove('text-indigo-600', 'dark:text-indigo-300');
+        }
+      }
+      if (newId) {
+        const nextRow = listEl.querySelector(`[data-chapter-row="${newId}"]`);
+        if (nextRow) {
+          nextRow.classList.add('bg-indigo-500/10', 'border-indigo-500/40');
+          nextRow.classList.remove('border-transparent', 'hover:bg-slate-100', 'dark:hover:bg-slate-800/70');
+          const p = nextRow.querySelector('p.font-semibold');
+          if (p) p.classList.add('text-indigo-600', 'dark:text-indigo-300');
+        }
+      }
+    }
+
+    function toggleTranslateChapterAccordion(chId) {
+      const editorList = document.getElementById('paragraphEditorList');
+      if (!editorList) return;
+      const prevActiveId = state.activeChapterId;
+      const wasExpanded = expandedChapterIds.has(chId);
+
+      // Collapse any currently expanded cards in-place
+      for (const openId of Array.from(expandedChapterIds)) {
+        const openCard = editorList.querySelector(`[data-acc-chapter="${openId}"]`);
+        if (openCard) {
+          const body = openCard.querySelector('[data-acc-body]');
+          if (body) body.remove();
+          openCard.classList.remove('border-indigo-500/50', 'shadow-sm');
+          openCard.classList.add('border-slate-200', 'dark:border-slate-800');
+          const chev = openCard.querySelector('[data-acc-chevron]');
+          if (chev) chev.classList.remove('rotate-180');
+        }
+      }
+      expandedChapterIds.clear();
+
+      state.activeChapterId = chId;
+      if (!wasExpanded) {
+        expandedChapterIds.add(chId);
+        const ch = state.chapters.find(c => c.id === chId);
+        const targetCard = editorList.querySelector(`[data-acc-chapter="${chId}"]`);
+        if (ch && targetCard) {
+          targetCard.classList.remove('border-slate-200', 'dark:border-slate-800', 'border-indigo-500/30');
+          targetCard.classList.add('border-indigo-500/50', 'shadow-sm');
+          const chev = targetCard.querySelector('[data-acc-chevron]');
+          if (chev) chev.classList.add('rotate-180');
+          targetCard.insertAdjacentHTML('beforeend', buildExpandedChapterBodyHtml(ch));
+        }
+      }
+
+      updateSidebarActiveRowInPlace(prevActiveId, chId);
+      scheduleSaveProject(400);
     }
 
     const READER_FONTS = [
@@ -3741,6 +3824,7 @@ Quy tắc dịch:
     // 9. EVENT LISTENERS
     // =========================================================================
     function switchTab(tabName) {
+      activeTabName = tabName;
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
       const target = document.getElementById(`tab-${tabName}`);
       if (target) target.classList.remove('hidden');
@@ -3748,6 +3832,12 @@ Quy tắc dịch:
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.classList.toggle('active', btn.dataset.tab === tabName);
       });
+
+      if (tabName === 'translate') renderTranslateWorkspace();
+      else if (tabName === 'reader') renderReaderTab();
+      else if (tabName === 'glossary') renderGlossaryTable();
+      else if (tabName === 'context') renderDynamicContextTab();
+      if (typeof lucide !== 'undefined') lucide.createIcons();
     }
 
     function bindEvents() {
@@ -4032,19 +4122,7 @@ Quy tắc dịch:
       paraList.addEventListener('click', e => {
         const toggle = e.target.closest('[data-acc-toggle]');
         if (toggle) {
-          const chId = toggle.dataset.accToggle;
-          state.activeChapterId = chId;
-          if (expandedChapterIds.has(chId)) {
-            expandedChapterIds.delete(chId);
-          } else {
-            expandedChapterIds.clear();
-            expandedChapterIds.add(chId);
-          }
-          saveProject();
-          renderChapterSidebar();
-          renderTranslateWorkspace();
-          renderReaderTab();
-          if (typeof lucide !== 'undefined') lucide.createIcons();
+          toggleTranslateChapterAccordion(toggle.dataset.accToggle);
           return;
         }
         const manualBtn = e.target.closest('[data-para-manual]');
