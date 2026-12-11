@@ -591,6 +591,24 @@
               Cấu hình API Model (Lưu cục bộ trên trình duyệt)
             </h2>
 
+            <!-- Chọn kết nối: Dịch / Tạo prompt / Tự sửa -->
+            <div class="space-y-2">
+              <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
+                <button type="button" data-api-profile="main" title="Dịch chương, ngữ cảnh/tóm tắt, glossary, sửa nhanh bằng AI" class="api-profile-btn px-1.5 py-1.5 rounded-lg text-[11px] font-semibold leading-tight transition">Dịch · Ngữ cảnh · Glossary</button>
+                <button type="button" data-api-profile="prompt" title="Tự tạo System Prompt" class="api-profile-btn px-1.5 py-1.5 rounded-lg text-[11px] font-semibold leading-tight transition">Tạo prompt</button>
+                <button type="button" data-api-profile="fix" title="Tự sửa chữ Hán/Nhật còn sót" class="api-profile-btn px-1.5 py-1.5 rounded-lg text-[11px] font-semibold leading-tight transition">Tự sửa</button>
+              </div>
+              <div id="apiProfileEnableRow" class="hidden">
+                <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 cursor-pointer">
+                  <div>
+                    <p class="text-xs font-semibold">Dùng kết nối riêng cho mục này</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Tắt = dùng y hệt kết nối "Dịch". Bật để chọn model khác (VD: bản flash/lite nhanh hơn). Để trống ô Key = dùng chung key của kết nối "Dịch".</p>
+                  </div>
+                  <input id="apiProfileEnabled" type="checkbox" class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500 w-4 h-4 shrink-0" />
+                </label>
+              </div>
+            </div>
+
             <!-- API Presets Bar -->
             <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-2">
               <div class="flex items-center justify-between">
@@ -725,6 +743,17 @@
                 </div>
                 <input id="settingAutoAddGlossary" type="checkbox" checked class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500 w-4 h-4 shrink-0" />
               </label>
+
+              <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 cursor-pointer">
+                <div>
+                  <p class="text-xs font-semibold">Tự sửa chữ Hán/Nhật còn sót sau khi dịch</p>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400">App tự quét bản dịch, đoạn nào còn sót thì gửi sang kết nối "Tự sửa" (có thể dùng model nhanh/rẻ hơn) để sửa lại.</p>
+                </div>
+                <input id="settingAutoFixCjk" type="checkbox" checked class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500 w-4 h-4 shrink-0" />
+              </label>
+              <button id="btnScanCjk" type="button" class="w-full py-2 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 text-xs font-semibold transition">
+                Quét &amp; sửa chữ Hán còn sót trong các chương đã dịch
+              </button>
 
               <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 cursor-pointer">
                 <div>
@@ -1145,6 +1174,9 @@
   </div>
 
   <!-- Toast Container -->
+  <button id="btnReaderScrollTop" type="button" aria-label="Lên đầu trang" title="Lên đầu trang" class="hidden fixed z-40 right-4 w-10 h-10 rounded-full bg-indigo-600/90 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-900/30 backdrop-blur flex items-center justify-center transition" style="bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));">
+    <i data-lucide="arrow-up" class="w-4 h-4"></i>
+  </button>
   <div id="toastContainer" class="fixed bottom-4 right-4 z-50 space-y-2 max-w-sm"></div>
 
   <script>
@@ -1183,6 +1215,7 @@ Quy tắc thuật ngữ & xưng hô:
         callDelaySec: 2,
         batchCallDelaySec: 5,
         autoAddGlossary: true,
+        autoFixCjk: true,
         autoUpdateSummary: true,
         useCornerQuotes: false,
         hideInactiveGlossary: false,
@@ -1280,6 +1313,48 @@ Quy tắc thuật ngữ & xưng hô:
     let state = mergeLoadedProject(loadFromStorage(STORAGE_KEY_PREFS, null));
     let apiConfig = loadFromStorage(STORAGE_KEY_API, { ...DEFAULT_API_CONFIG });
     let apiPresets = loadFromStorage(STORAGE_KEY_PRESETS, []);
+
+    // --- Nhiều kết nối API: main (Dịch/Ngữ cảnh/Glossary), prompt (Tạo prompt), fix (Tự sửa) ---
+    const STORAGE_KEY_API_EXTRA = 'novelflow_api_extra_v1';
+    const API_PROFILE_LABELS = { main: 'Dịch · Ngữ cảnh · Glossary', prompt: 'Tạo prompt', fix: 'Tự sửa' };
+    let apiExtra = loadFromStorage(STORAGE_KEY_API_EXTRA, { prompt: null, fix: null });
+    if (!apiExtra || typeof apiExtra !== 'object') apiExtra = { prompt: null, fix: null };
+    let settingsApiProfile = 'main';
+
+    // Kết nối phụ: tắt => dùng y hệt kết nối chính. Bật => dùng model/tham số riêng;
+    // key hoặc endpoint để trống sẽ dùng chung với kết nối chính.
+    function getApiProfile(name) {
+      if (!name || name === 'main') return apiConfig;
+      const ex = apiExtra && apiExtra[name];
+      if (!ex || !ex.enabled || !String(ex.model || '').trim()) return apiConfig;
+      const ownKeys = parseApiKeys(ex.apiKey).length > 0;
+      let endpoint = String(ex.endpoint || '').trim();
+      if (!endpoint) {
+        endpoint = ex.provider === apiConfig.provider
+          ? apiConfig.endpoint
+          : ((PROVIDER_PRESETS[ex.provider] || {}).endpoint || '');
+      }
+      return {
+        ...ex,
+        endpoint,
+        apiKey: ownKeys ? ex.apiKey : apiConfig.apiKey,
+        keyIndex: ownKeys ? (Number(ex.keyIndex) || 0) : (Number(apiConfig.keyIndex) || 0),
+        _ownKeys: ownKeys
+      };
+    }
+
+    function setProfileKeyIndex(profile, cfg, idx) {
+      if (profile && profile !== 'main' && cfg._ownKeys && apiExtra[profile]) apiExtra[profile].keyIndex = idx;
+      else apiConfig.keyIndex = idx;
+      saveApiConfig();
+    }
+
+    // Cấu hình đang hiển thị/chỉnh trong form Cài đặt
+    function getEditingCfg() {
+      if (settingsApiProfile === 'main') return apiConfig;
+      const ex = apiExtra[settingsApiProfile];
+      return ex && ex.enabled ? ex : apiConfig;
+    }
     let keysMasked = false;
     let stopAutoTranslateFlag = false;
     let currentAbortController = null;
@@ -1483,6 +1558,7 @@ Quy tắc thuật ngữ & xưng hô:
           callDelaySec: state.callDelaySec,
           batchCallDelaySec: state.batchCallDelaySec,
           autoAddGlossary: state.autoAddGlossary,
+          autoFixCjk: state.autoFixCjk,
           autoUpdateSummary: state.autoUpdateSummary,
           useCornerQuotes: state.useCornerQuotes,
           hideInactiveGlossary: state.hideInactiveGlossary,
@@ -1528,6 +1604,7 @@ Quy tắc thuật ngữ & xưng hô:
     function saveApiConfig() {
       try {
         localStorage.setItem(STORAGE_KEY_API, JSON.stringify(apiConfig));
+        localStorage.setItem(STORAGE_KEY_API_EXTRA, JSON.stringify(apiExtra));
       } catch (e) {
         // Ignore storage restrictions
       }
@@ -2049,11 +2126,12 @@ Quy tắc thuật ngữ & xưng hô:
 
     async function sendSingleLLMRequest(key, systemInstruction, userContent, signal, options = {}) {
       const { stream = false, onStreamText = null, disableEffort = false } = options;
-      const effort = disableEffort ? 'default' : (apiConfig.effort || 'default');
+      const cfg = getApiProfile(options.profile);
+      const effort = disableEffort ? 'default' : (cfg.effort || 'default');
 
-      if (apiConfig.provider === 'gemini') {
-        const cleanModel = apiConfig.model.trim().replace(/^models\//, '');
-        const baseEndpoint = (apiConfig.endpoint || 'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent').trim();
+      if (cfg.provider === 'gemini') {
+        const cleanModel = cfg.model.trim().replace(/^models\//, '');
+        const baseEndpoint = (cfg.endpoint || 'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent').trim();
         let url = baseEndpoint.replace('{model}', encodeURIComponent(cleanModel));
         if (stream) {
           url = url.replace(':generateContent', ':streamGenerateContent');
@@ -2063,8 +2141,8 @@ Quy tắc thuật ngữ & xưng hô:
         }
 
         const generationConfig = {
-          temperature: Number(apiConfig.temperature),
-          maxOutputTokens: Number(apiConfig.maxTokens),
+          temperature: Number(cfg.temperature),
+          maxOutputTokens: Number(cfg.maxTokens),
           responseMimeType: 'application/json'
         };
         const thinkingCfg = buildGeminiThinkingConfig(cleanModel, effort);
@@ -2138,25 +2216,25 @@ Quy tắc thuật ngữ & xưng hô:
         }
         return extractJsonFromText(text);
       } else {
-        const chatUrl = normalizeOpenAIChatEndpoint(apiConfig.endpoint);
+        const chatUrl = normalizeOpenAIChatEndpoint(cfg.endpoint);
         if (!chatUrl) throw new Error('Chưa nhập Endpoint URL.');
         const headers = {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${key}`
         };
         const body = {
-          model: apiConfig.model.trim(),
-          temperature: Number(apiConfig.temperature),
-          max_tokens: Number(apiConfig.maxTokens),
+          model: cfg.model.trim(),
+          temperature: Number(cfg.temperature),
+          max_tokens: Number(cfg.maxTokens),
           stream: Boolean(stream),
           messages: [
             { role: 'system', content: systemInstruction },
             { role: 'user', content: userContent }
           ]
         };
-        const rEffort = buildOpenAIReasoningEffort(apiConfig.model, effort);
+        const rEffort = buildOpenAIReasoningEffort(cfg.model, effort);
         if (rEffort) body.reasoning_effort = rEffort;
-        const useJsonFormat = !options.disableJsonFormat && (apiConfig.provider === 'openai' || apiConfig.provider === 'deepseek');
+        const useJsonFormat = !options.disableJsonFormat && (cfg.provider === 'openai' || cfg.provider === 'deepseek');
         if (useJsonFormat) {
           body.response_format = { type: 'json_object' };
         }
@@ -2218,13 +2296,15 @@ Quy tắc thuật ngữ & xưng hô:
       currentAbortController = new AbortController();
       const signal = currentAbortController.signal;
 
-      const keys = parseApiKeys(apiConfig.apiKey);
+      const profile = options.profile || 'main';
+      const cfg = getApiProfile(profile);
+      const keys = parseApiKeys(cfg.apiKey);
       if (!keys.length) {
         currentAbortController = null;
         throw new Error('Chưa nhập API Key. Hãy vào tab "Cài đặt" để nhập ít nhất 1 key.');
       }
 
-      const startIdx = (Number(apiConfig.keyIndex) || 0) % keys.length;
+      const startIdx = (Number(cfg.keyIndex) || 0) % keys.length;
       let lastError = null;
 
       try {
@@ -2234,8 +2314,7 @@ Quy tắc thuật ngữ & xưng hô:
           const currentKey = keys[currentIdx];
           try {
             const result = await sendSingleLLMRequest(currentKey, systemInstruction, userContent, signal, options);
-            apiConfig.keyIndex = (currentIdx + 1) % keys.length;
-            saveApiConfig();
+            setProfileKeyIndex(profile, cfg, (currentIdx + 1) % keys.length);
             updateKeyPoolBadge();
             return result;
           } catch (err) {
@@ -2424,13 +2503,14 @@ Quy tắc thuật ngữ & xưng hô:
     }
 
     function updateKeyPoolBadge() {
-      const keys = parseApiKeys(document.getElementById('apiKeyInput')?.value ?? apiConfig.apiKey);
+      const editing = getEditingCfg();
+      const keys = parseApiKeys(document.getElementById('apiKeyInput')?.value ?? editing.apiKey);
       const badge = document.getElementById('keyPoolStatusBadge');
       if (!badge) return;
       if (!keys.length) {
         badge.textContent = '0 key';
       } else {
-        const nextNum = ((Number(apiConfig.keyIndex) || 0) % keys.length) + 1;
+        const nextNum = ((Number(editing.keyIndex) || 0) % keys.length) + 1;
         badge.textContent = `${keys.length} key · Lượt tới: #${nextNum}`;
       }
     }
@@ -2562,6 +2642,158 @@ Quy tắc thuật ngữ & xưng hô:
       return { applied: true, newTerms, title: ch.translatedTitle || ch.title };
     }
 
+
+    // =========================================================================
+    // AUTO-FIX: chữ Hán/Nhật còn sót trong bản dịch
+    // App tự phát hiện bằng regex (không phụ thuộc model), rồi chỉ gửi những đoạn lỗi
+    // sang kết nối "Tự sửa" để sửa lại. Tối đa 2 lượt, đoạn nào vẫn lỗi sẽ được báo lại.
+    // =========================================================================
+    const CJK_RUN_RE = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3040-\u30ff]+/g;
+    const CJK_TEST_RE = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3040-\u30ff]/;
+
+    // Glossary cố ý giữ chữ Hán ở bản dịch (target có chữ Hán) thì không coi là "sót"
+    function getAllowedCjkText() {
+      const parts = [];
+      for (const g of state.glossary) {
+        if (g && typeof g.target === 'string' && CJK_TEST_RE.test(g.target)) parts.push(g.target);
+      }
+      return parts.join('\n');
+    }
+
+    function findLeftoverCjkRuns(text, allowedText) {
+      if (typeof text !== 'string' || !text) return [];
+      const runs = text.match(CJK_RUN_RE);
+      if (!runs) return [];
+      const out = [];
+      for (const r of runs) {
+        if (allowedText && allowedText.includes(r)) continue;
+        if (!out.includes(r)) out.push(r);
+      }
+      return out;
+    }
+
+    function collectCjkLeftovers(chapterIdSet) {
+      const allowed = getAllowedCjkText();
+      const items = [];
+      for (const ch of state.chapters) {
+        if (!chapterIdSet.has(ch.id)) continue;
+        for (const p of ch.paragraphs) {
+          if (p.modified) continue; // đoạn người dùng đã tự sửa tay thì không đụng vào
+          const runs = findLeftoverCjkRuns(p.text, allowed);
+          if (runs.length) items.push({ ch, p, runs });
+        }
+      }
+      return items;
+    }
+
+    function setFixedParagraph(ch, p, text) {
+      const formatted = formatTranslatedQuotes(text);
+      p.aiText = formatted;
+      p.text = formatted;
+      p.modified = false;
+      markChapterDirty(ch.id);
+    }
+
+    function buildCjkFixPayload(chunk) {
+      const lang = (state.storyMeta && state.storyMeta.targetLang) || 'Tiếng Việt';
+      const glossary = [];
+      const seen = new Set();
+      for (const it of chunk) {
+        const src = it.p.source || '';
+        for (const g of state.glossary) {
+          const s = String(g.source || '').trim();
+          if (!s || seen.has(s) || !src.includes(s)) continue;
+          seen.add(s);
+          glossary.push({ source: s, target: g.target });
+          if (glossary.length >= 80) break;
+        }
+      }
+      const systemInstruction =
+        `Bạn là biên tập viên hiệu đính bản dịch tiểu thuyết sang ${lang}.\n` +
+        `Mỗi mục trong "items" gồm: "source" (nguyên văn), "current" (bản dịch hiện tại) và "leftover" (các cụm chữ Hán/Nhật còn sót, chưa được dịch, nằm trong "current").\n` +
+        `Nhiệm vụ: dịch các cụm trong "leftover" sang ${lang} tự nhiên, đúng nghĩa theo ngữ cảnh của "source", ưu tiên đúng thuật ngữ trong "glossary". ` +
+        `Trả về "translated" là toàn bộ đoạn "current" sau khi thay các cụm đó (được phép chỉnh rất nhẹ ngữ pháp quanh chỗ thay cho mượt). ` +
+        `GIỮ NGUYÊN mọi phần khác: dấu câu, ngoặc kép/ngoặc 「」, xưng hô, văn phong. Không được còn chữ Hán/Nhật nào trong "translated" (trừ khi glossary yêu cầu giữ). ` +
+        `Không giải thích, không thêm bớt nội dung.\n` +
+        `Chỉ trả về JSON thuần: {"fixes":[{"id":"<id mục>","translated":"<đoạn đã sửa>"}]}`;
+      const userContent = JSON.stringify({
+        glossary,
+        items: chunk.map(it => ({ id: it.p.id, source: it.p.source, current: it.p.text, leftover: it.runs }))
+      });
+      return { systemInstruction, userContent };
+    }
+
+    function applyCjkFixes(chunk, res) {
+      const list = Array.isArray(res && res.fixes) ? res.fixes : (Array.isArray(res) ? res : []);
+      const byId = new Map();
+      for (const f of list) {
+        if (f && typeof f.id === 'string' && typeof f.translated === 'string') byId.set(f.id, f.translated);
+      }
+      const allowed = getAllowedCjkText();
+      let n = 0;
+      for (const it of chunk) {
+        const next = (byId.get(it.p.id) || '').trim();
+        if (!next) continue;
+        const cur = it.p.text || '';
+        const ratio = next.length / Math.max(1, cur.length);
+        if (ratio < 0.6 || ratio > 1.6) continue;                                  // model viết lại quá nhiều -> bỏ
+        if (findLeftoverCjkRuns(next, allowed).length >= it.runs.length) continue; // không cải thiện -> bỏ
+        setFixedParagraph(it.ch, it.p, next);
+        n++;
+      }
+      return n;
+    }
+
+    async function runAutoFixLeftoverCjk(chapterIds, opts = {}) {
+      const result = { initial: 0, fixed: 0, remaining: 0, remainingTitles: [], error: null };
+      if (!opts.force && state.autoFixCjk === false) return result;
+      const idSet = new Set(chapterIds);
+      let items = collectCjkLeftovers(idSet);
+      result.initial = items.length;
+      if (!items.length) return result;
+
+      const MAX_ROUNDS = 2;
+      const CHUNK = 12;
+      const modelName = getApiProfile('fix').model;
+      outer:
+      for (let round = 1; round <= MAX_ROUNDS && items.length; round++) {
+        for (let i = 0; i < items.length; i += CHUNK) {
+          const chunk = items.slice(i, i + CHUNK);
+          setLoading(true, `Tự sửa chữ Hán còn sót (lượt ${round}/${MAX_ROUNDS})...`,
+            `Đoạn ${Math.min(i + CHUNK, items.length)}/${items.length} · model: ${modelName}`);
+          try {
+            const { systemInstruction, userContent } = buildCjkFixPayload(chunk);
+            const res = await callLLM(systemInstruction, userContent, () => ({ fixes: [] }), { profile: 'fix' });
+            applyCjkFixes(chunk, res);
+          } catch (err) {
+            result.error = (err && err.message) || 'Lỗi không xác định';
+            break outer;
+          }
+        }
+        items = collectCjkLeftovers(idSet);
+      }
+      items = collectCjkLeftovers(idSet);
+      result.remaining = items.length;
+      result.fixed = result.initial - result.remaining;
+      const titles = [];
+      for (const it of items) {
+        const t = it.ch.translatedTitle || it.ch.title;
+        if (!titles.includes(t)) titles.push(t);
+        if (titles.length >= 3) break;
+      }
+      result.remainingTitles = titles;
+      return result;
+    }
+
+    function describeCjkFixResult(fx) {
+      if (!fx || !fx.initial) return '';
+      let msg = fx.remaining
+        ? `tự sửa ${fx.fixed}/${fx.initial} đoạn sót chữ Hán (còn ${fx.remaining})`
+        : `tự sửa ${fx.initial} đoạn sót chữ Hán`;
+      if (fx.error) msg += ` · lỗi: ${String(fx.error).slice(0, 60)}`;
+      return msg;
+    }
+
     async function runBatchTranslation(chapterIds) {
       if (!chapterIds.length) {
         showToast('Hãy chọn ít nhất 1 chương để dịch.', 'warn');
@@ -2632,8 +2864,26 @@ Quy tắc thuật ngữ & xưng hô:
         saveProject();
         renderAll();
 
+        // Tự sửa chữ Hán/Nhật còn sót (không làm hỏng kết quả dịch nếu bước này lỗi)
+        let fixMsg = '';
+        let fixRemain = null;
+        try {
+          const fx = await runAutoFixLeftoverCjk([...appliedIds]);
+          if (fx.initial > 0) {
+            saveProject();
+            renderAll();
+            fixMsg = ` · ${describeCjkFixResult(fx)}`;
+            if (fx.remaining) fixRemain = fx;
+          }
+        } catch (fxErr) {
+          fixMsg = '';
+        }
+
         const extraMsg = totalNewTerms > 0 ? ` · +${totalNewTerms} thuật ngữ mới` : '';
-        showToast(`Đã dịch xong ${appliedIds.size} chương & cập nhật ngữ cảnh động${extraMsg}!`, 'success');
+        showToast(`Đã dịch xong ${appliedIds.size} chương & cập nhật ngữ cảnh động${extraMsg}${fixMsg}!`, 'success');
+        if (fixRemain) {
+          showToast(`Còn ${fixRemain.remaining} đoạn vẫn sót chữ Hán, hãy kiểm tra: ${fixRemain.remainingTitles.join(', ')}`, 'warn');
+        }
         return true;
       } catch (err) {
         if (appliedIds.size > 0) {
@@ -3202,7 +3452,7 @@ Quy tắc dịch:
 2. Tuân thủ nghiêm ngặt bảng Glossary cho tên nhân vật, địa danh, thế lực, cảnh giới và thuật ngữ.
 3. Đối thoại tự nhiên, phân biệt rõ vai vế và sắc thái nhân vật.
 4. Không thêm chú thích ngoài lề hoặc lời bình luận.`
-        }));
+        }), { profile: 'prompt' });
         if (result?.system_prompt || result?.genre || result?.premise) {
           if (typeof result.genre === 'string' && result.genre.trim()) {
             state.storyMeta.genre = result.genre.trim();
@@ -4293,15 +4543,35 @@ Quy tắc dịch:
         : 'text-[10px] text-slate-400 mt-1';
     }
 
+    function renderApiProfileBar() {
+      const isMain = settingsApiProfile === 'main';
+      document.querySelectorAll('.api-profile-btn').forEach(btn => {
+        const active = btn.dataset.apiProfile === settingsApiProfile;
+        btn.className = 'api-profile-btn px-1.5 py-1.5 rounded-lg text-[11px] font-semibold leading-tight transition ' +
+          (active
+            ? 'bg-indigo-600 text-white shadow'
+            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800');
+      });
+      const row = document.getElementById('apiProfileEnableRow');
+      if (row) row.classList.toggle('hidden', isMain);
+      const enabled = isMain ? true : !!(apiExtra[settingsApiProfile] && apiExtra[settingsApiProfile].enabled);
+      const chk = document.getElementById('apiProfileEnabled');
+      if (chk) chk.checked = enabled;
+      ['apiProviderSelect', 'apiModelInput', 'apiEndpointInput', 'apiKeyInput', 'apiTempInput', 'apiMaxTokensInput', 'apiEffortSelect', 'btnFetchModels']
+        .forEach(id => { const el = document.getElementById(id); if (el) el.disabled = !enabled; });
+    }
+
     function renderSettingsTab() {
-      document.getElementById('apiProviderSelect').value = apiConfig.provider || 'gemini';
-      document.getElementById('apiModelInput').value = apiConfig.model || '';
-      document.getElementById('apiEndpointInput').value = apiConfig.endpoint || '';
-      document.getElementById('apiKeyInput').value = apiConfig.apiKey || '';
-      document.getElementById('apiTempInput').value = apiConfig.temperature ?? 0.3;
-      document.getElementById('tempValLabel').textContent = apiConfig.temperature ?? 0.3;
-      document.getElementById('apiMaxTokensInput').value = apiConfig.maxTokens ?? 8192;
-      document.getElementById('apiEffortSelect').value = apiConfig.effort || 'default';
+      renderApiProfileBar();
+      const editing = getEditingCfg();
+      document.getElementById('apiProviderSelect').value = editing.provider || 'gemini';
+      document.getElementById('apiModelInput').value = editing.model || '';
+      document.getElementById('apiEndpointInput').value = editing.endpoint || '';
+      document.getElementById('apiKeyInput').value = (editing.apiKey || '');
+      document.getElementById('apiTempInput').value = editing.temperature ?? 0.3;
+      document.getElementById('tempValLabel').textContent = editing.temperature ?? 0.3;
+      document.getElementById('apiMaxTokensInput').value = editing.maxTokens ?? 8192;
+      document.getElementById('apiEffortSelect').value = editing.effort || 'default';
       updateEffortSupportHint();
       renderApiPresetsSelect();
       updateKeyPoolBadge();
@@ -4311,6 +4581,7 @@ Quy tắc dịch:
       document.getElementById('settingCallDelaySec').value = state.callDelaySec ?? 2;
       document.getElementById('settingBatchCallDelaySec').value = state.batchCallDelaySec ?? 5;
       document.getElementById('settingAutoAddGlossary').checked = state.autoAddGlossary !== false;
+      document.getElementById('settingAutoFixCjk').checked = state.autoFixCjk !== false;
       document.getElementById('settingAutoUpdateSummary').checked = state.autoUpdateSummary !== false;
       document.getElementById('settingUseCornerQuotes').checked = !!state.useCornerQuotes;
       document.getElementById('settingHideInactiveGlossary').checked = !!state.hideInactiveGlossary;
@@ -4340,7 +4611,34 @@ Quy tắc dịch:
     // =========================================================================
     // 9. EVENT LISTENERS
     // =========================================================================
+    // Trang cuộn theo window; khi ẩn các panel khác, trang ngắn lại nên trình duyệt đẩy vị trí cuộn về đầu.
+    // Ghi nhớ vị trí tab Đọc (theo chương đang đọc) để quay lại là đọc tiếp đúng chỗ.
+    let readerScrollMemo = { chapterId: null, y: 0 };
+
+    function updateReaderScrollTopBtn() {
+      const btn = document.getElementById('btnReaderScrollTop');
+      if (!btn) return;
+      btn.classList.toggle('hidden', !(activeTabName === 'reader' && window.scrollY > 400));
+    }
+
+    function restoreReaderScroll() {
+      const memo = readerScrollMemo;
+      if (!memo.y || memo.chapterId !== state.activeChapterId) return; // đổi chương trong lúc đi nơi khác -> đọc từ đầu
+      const y = memo.y;
+      window.scrollTo({ top: y, left: 0, behavior: 'instant' });
+      requestAnimationFrame(() => {
+        if (activeTabName === 'reader' && Math.abs(window.scrollY - y) > 2) {
+          window.scrollTo({ top: y, left: 0, behavior: 'instant' });
+        }
+        updateReaderScrollTopBtn();
+      });
+    }
+
     function switchTab(tabName) {
+      const prevTab = activeTabName;
+      if (prevTab === 'reader' && tabName !== 'reader') {
+        readerScrollMemo = { chapterId: state.activeChapterId, y: window.scrollY };
+      }
       activeTabName = tabName;
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
       const target = document.getElementById(`tab-${tabName}`);
@@ -4351,16 +4649,31 @@ Quy tắc dịch:
       });
 
       if (tabName === 'translate') renderTranslateWorkspace();
-      else if (tabName === 'reader') renderReaderTab();
+      else if (tabName === 'reader') {
+        renderReaderTab();
+        if (prevTab !== 'reader') restoreReaderScroll();
+      }
       else if (tabName === 'glossary') renderGlossaryTable();
       else if (tabName === 'context') renderDynamicContextTab();
       if (typeof lucide !== 'undefined') lucide.createIcons();
+      updateReaderScrollTopBtn();
     }
 
     function bindEvents() {
       // Tab switching
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Nút lên đầu trang (tab Đọc)
+      let scrollTicking = false;
+      window.addEventListener('scroll', () => {
+        if (scrollTicking) return;
+        scrollTicking = true;
+        requestAnimationFrame(() => { scrollTicking = false; updateReaderScrollTopBtn(); });
+      }, { passive: true });
+      document.getElementById('btnReaderScrollTop').addEventListener('click', () => {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       });
 
       // Theme toggle
@@ -4483,7 +4796,9 @@ Quy tắc dịch:
       });
 
       document.getElementById('apiEffortSelect').addEventListener('change', e => {
-        apiConfig.effort = e.target.value;
+        if (settingsApiProfile === 'main') apiConfig.effort = e.target.value;
+        else if (apiExtra[settingsApiProfile] && apiExtra[settingsApiProfile].enabled) apiExtra[settingsApiProfile].effort = e.target.value;
+        else return;
         saveApiConfig();
         showToast(`Đã áp dụng Effort "${e.target.options[e.target.selectedIndex].text}" cho toàn bộ key.`, 'info');
       });
@@ -5518,30 +5833,91 @@ Quy tắc dịch:
       });
 
       document.getElementById('btnSaveApiSettings').addEventListener('click', () => {
-        apiConfig = {
+        const fromForm = {
           provider: document.getElementById('apiProviderSelect').value,
           model: document.getElementById('apiModelInput').value.trim(),
           endpoint: document.getElementById('apiEndpointInput').value.trim(),
           apiKey: document.getElementById('apiKeyInput').value.trim(),
-          keyIndex: Number(apiConfig.keyIndex) || 0,
           temperature: Number(document.getElementById('apiTempInput').value),
           maxTokens: Number(document.getElementById('apiMaxTokensInput').value) || 8192,
           effort: document.getElementById('apiEffortSelect').value || 'default'
         };
+        const p = settingsApiProfile;
+        if (p === 'main') {
+          apiConfig = { ...fromForm, keyIndex: Number(apiConfig.keyIndex) || 0 };
+          saveApiConfig();
+          renderHeaderBadges();
+          updateKeyPoolBadge();
+          showToast(`Đã lưu cấu hình API [${API_PROFILE_LABELS.main}] (${parseApiKeys(apiConfig.apiKey).length} key)!`, 'success');
+        } else {
+          const prev = apiExtra[p];
+          if (!prev || !prev.enabled) {
+            showToast('Hãy bật "Dùng kết nối riêng cho mục này" trước khi lưu.', 'warn');
+            return;
+          }
+          apiExtra[p] = { ...fromForm, enabled: true, keyIndex: Number(prev.keyIndex) || 0 };
+          saveApiConfig();
+          updateKeyPoolBadge();
+          const nk = parseApiKeys(fromForm.apiKey).length;
+          showToast(`Đã lưu cấu hình API [${API_PROFILE_LABELS[p]}] (${nk ? nk + ' key riêng' : 'dùng chung key Dịch'})!`, 'success');
+        }
+      });
+
+      document.querySelectorAll('.api-profile-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          settingsApiProfile = btn.dataset.apiProfile;
+          renderSettingsTab();
+        });
+      });
+
+      document.getElementById('apiProfileEnabled').addEventListener('change', e => {
+        const p = settingsApiProfile;
+        if (p === 'main') { e.target.checked = true; return; }
+        if (e.target.checked) {
+          if (!apiExtra[p]) apiExtra[p] = { ...apiConfig, apiKey: '', keyIndex: 0 };
+          apiExtra[p].enabled = true;
+        } else if (apiExtra[p]) {
+          apiExtra[p].enabled = false;
+        }
         saveApiConfig();
-        renderHeaderBadges();
-        updateKeyPoolBadge();
-        showToast(`Đã lưu cấu hình API (${parseApiKeys(apiConfig.apiKey).length} key)!`, 'success');
+        renderSettingsTab();
+        showToast(e.target.checked
+          ? `[${API_PROFILE_LABELS[p]}] sẽ dùng kết nối riêng. Chỉnh model rồi bấm "Lưu cấu hình API".`
+          : `[${API_PROFILE_LABELS[p]}] dùng chung kết nối "Dịch".`, 'info');
       });
 
       document.getElementById('btnFetchModels').addEventListener('click', fetchAvailableModels);
 
+      document.getElementById('btnScanCjk').addEventListener('click', async () => {
+        const ids = state.chapters.filter(c => c.status === 'translated').map(c => c.id);
+        const found = collectCjkLeftovers(new Set(ids));
+        if (!found.length) {
+          showToast('Không phát hiện đoạn nào còn sót chữ Hán/Nhật.', 'success');
+          return;
+        }
+        const calls = Math.ceil(found.length / 12);
+        const fixModel = getApiProfile('fix').model;
+        if (!confirm(`Phát hiện ${found.length} đoạn còn sót chữ Hán/Nhật.\nSửa tự động bằng kết nối "Tự sửa" (model: ${fixModel}), khoảng ${calls}-${calls * 2} lượt gọi API?`)) return;
+        setLoading(true, 'Đang quét & sửa chữ Hán còn sót...', `${found.length} đoạn`);
+        try {
+          const fx = await runAutoFixLeftoverCjk(ids, { force: true });
+          saveProject();
+          renderAll();
+          showToast(`Đã ${describeCjkFixResult(fx)}.`, fx.remaining ? 'warn' : 'success');
+          if (fx.remaining) showToast(`Còn ${fx.remaining} đoạn vẫn sót, kiểm tra: ${fx.remainingTitles.join(', ')}`, 'warn');
+        } finally {
+          setLoading(false);
+        }
+      });
+
       document.getElementById('fetchedModelsSelect').addEventListener('change', e => {
         if (e.target.value) {
           document.getElementById('apiModelInput').value = e.target.value;
-          apiConfig.model = e.target.value;
-          saveApiConfig();
-          renderHeaderBadges();
+          if (settingsApiProfile === 'main') {
+            apiConfig.model = e.target.value;
+            saveApiConfig();
+            renderHeaderBadges();
+          }
           showToast(`Đã chọn model: ${e.target.value}`, 'info');
         }
       });
@@ -5587,8 +5963,7 @@ Quy tắc dịch:
       document.getElementById('apiPresetSelect').addEventListener('change', e => {
         const preset = apiPresets.find(pr => pr.id === e.target.value);
         if (!preset) return;
-        apiConfig = {
-          ...apiConfig,
+        const presetFields = {
           provider: preset.provider,
           model: preset.model,
           endpoint: preset.endpoint,
@@ -5598,6 +5973,8 @@ Quy tắc dịch:
           maxTokens: preset.maxTokens ?? 8192,
           effort: preset.effort || 'default'
         };
+        if (settingsApiProfile === 'main') apiConfig = { ...apiConfig, ...presetFields };
+        else apiExtra[settingsApiProfile] = { ...(apiExtra[settingsApiProfile] || {}), ...presetFields, enabled: true };
         saveApiConfig();
         document.getElementById('apiPresetNameInput').value = preset.name;
         renderSettingsTab();
@@ -5626,6 +6003,7 @@ Quy tắc dịch:
         state.callDelaySec = Math.max(0, Number(document.getElementById('settingCallDelaySec').value) || 0);
         state.batchCallDelaySec = Math.max(0, Number(document.getElementById('settingBatchCallDelaySec').value) || 0);
         state.autoAddGlossary = document.getElementById('settingAutoAddGlossary').checked;
+        state.autoFixCjk = document.getElementById('settingAutoFixCjk').checked;
         state.autoUpdateSummary = document.getElementById('settingAutoUpdateSummary').checked;
         state.useCornerQuotes = document.getElementById('settingUseCornerQuotes').checked;
         state.hideInactiveGlossary = document.getElementById('settingHideInactiveGlossary').checked;
