@@ -21,8 +21,17 @@
       }
     };
   </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Inter:wght@400;500;600;700&family=Lexend+Deca:wght@400;500;600;700&family=Lexend:wght@400;500;600;700&family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400&family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=Nunito+Sans:ital,opsz,wght@0,6..12,400;0,6..12,600;0,6..12,700;1,6..12,400&family=Roboto:ital,wght@0,400;0,500;0,700;1,400&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&display=swap" />
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    @font-face {
+      font-family: 'Bookerly';
+      src: url('https://raw.githubusercontent.com/erosb/erosb.github.io/master/css/Bookerly-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
     body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
@@ -54,9 +63,7 @@
           <i data-lucide="panel-left" class="w-5 h-5"></i>
         </button>
         <div class="w-8 h-8 rounded-lg overflow-hidden shrink-0 shadow-sm">
-  <img src="./icon.png"
-       alt="NovelFlow"
-       class="w-full h-full object-cover">
+          <img src="./icon.png" alt="NovelFlow" class="w-full h-full object-cover">
         </div>
         <div class="min-w-0">
           <h1 class="font-bold text-sm sm:text-base tracking-tight truncate">NovelFlow Studio</h1>
@@ -256,17 +263,23 @@
               <button id="btnReaderFontInc" class="px-2.5 py-1 text-xs font-semibold hover:bg-slate-100 dark:hover:bg-slate-800" title="Tăng cỡ chữ">A+</button>
             </div>
 
-            <select id="readerFontFamily" class="text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5">
-              <option value="serif">Chữ có chân (Serif)</option>
-              <option value="sans">Chữ không chân (Sans)</option>
+            <select id="readerFontFamily" class="text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5">
+              <option value="Bookerly">Bookerly</option>
+              <option value="Literata">Literata</option>
+              <option value="Lora">Lora</option>
+              <option value="EB Garamond">EB Garamond</option>
+              <option value="Lexend">Lexend</option>
+              <option value="Lexend Deca">Lexend Deca</option>
+              <option value="Roboto">Roboto</option>
+              <option value="Nunito Sans">Nunito Sans</option>
+              <option value="Source Sans 3">Source Sans 3</option>
+              <option value="Inter">Inter</option>
             </select>
 
-            <select id="readerPaperTheme" class="text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5">
-              <option value="auto">Nền theo giao diện</option>
-              <option value="sepia">Giấy vàng dịu mắt</option>
-              <option value="dark">Nền tối (Đêm)</option>
-              <option value="light">Nền trắng</option>
-            </select>
+            <button id="btnToggleReaderThemePanel" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 hover:border-indigo-500/60 flex items-center gap-1.5 transition">
+              <i data-lucide="palette" class="w-3.5 h-3.5 text-indigo-500"></i>
+              <span>Màu sắc</span>
+            </button>
 
             <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer px-1">
               <input id="readerShowOriginal" type="checkbox" class="rounded border-slate-400 text-indigo-600" />
@@ -276,6 +289,49 @@
             <button id="btnReaderEditChapter" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/25 flex items-center gap-1 transition">
               <i data-lucide="edit-3" class="w-3.5 h-3.5"></i> Sửa chương này
             </button>
+          </div>
+        </div>
+
+        <!-- Collapsible Reader Color & Theme Panel -->
+        <div id="readerThemePanel" class="hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 space-y-3 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Giao diện & Màu đọc truyện</span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" data-reader-preset="auto" class="px-2.5 py-1 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-slate-700 hover:border-indigo-500 transition">Mặc định</button>
+              <button type="button" data-reader-preset="dark" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-950 text-slate-200 border border-slate-700 hover:border-indigo-500 transition">Đêm tối</button>
+              <button type="button" data-reader-preset="oled" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-black text-zinc-300 border border-zinc-700 hover:border-indigo-500 transition">Đen OLED</button>
+              <button type="button" data-reader-preset="sepia" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#f6efe2] text-[#3b2f24] border border-[#d8c7ab] hover:border-indigo-500 transition">Giấy vàng</button>
+              <button type="button" data-reader-preset="light" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white text-slate-900 border border-slate-300 hover:border-indigo-500 transition">Nền trắng</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-200/70 dark:border-slate-800">
+            <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 cursor-pointer">
+              <div>
+                <p class="text-xs font-medium">Màu nền</p>
+                <p id="readerBgHexLabel" class="text-[10px] font-mono text-slate-400">Mặc định</p>
+              </div>
+              <input id="readerBgColorInput" type="color" value="#0f172a" class="w-8 h-8 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent cursor-pointer" />
+            </label>
+
+            <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 cursor-pointer">
+              <div>
+                <p class="text-xs font-medium">Màu chữ</p>
+                <p id="readerTextHexLabel" class="text-[10px] font-mono text-slate-400">Mặc định</p>
+              </div>
+              <input id="readerTextColorInput" type="color" value="#e2e8f0" class="w-8 h-8 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent cursor-pointer" />
+            </label>
+
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
+              <div class="min-w-0">
+                <label class="inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer">
+                  <input id="readerDialogueEnabled" type="checkbox" checked class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500" />
+                  <span>Chữ đối thoại</span>
+                </label>
+                <p id="readerDialogueHexLabel" class="text-[10px] font-mono text-slate-400 mt-0.5">#93c5fd</p>
+              </div>
+              <input id="readerDialogueColorInput" type="color" value="#93c5fd" class="w-8 h-8 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent cursor-pointer shrink-0" />
+            </div>
           </div>
         </div>
 
@@ -620,6 +676,14 @@
                   <p class="text-[11px] text-slate-500 dark:text-slate-400">Ghi đè hoặc tạo mới tóm tắt chương để gửi kèm cho lô tiếp theo.</p>
                 </div>
                 <input id="settingAutoUpdateSummary" type="checkbox" checked class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500 w-4 h-4 shrink-0" />
+              </label>
+
+              <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 cursor-pointer">
+                <div>
+                  <p class="text-xs font-semibold">Thay thế dấu ngoặc kép "" / “...” bằng 「...」</p>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400">Tự động đổi dấu ngoặc lời thoại sang 「」 khi dịch, khi đọc và khi xuất file.</p>
+                </div>
+                <input id="settingUseCornerQuotes" type="checkbox" class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500 w-4 h-4 shrink-0" />
               </label>
             </div>
 
@@ -982,11 +1046,16 @@ Quy tắc thuật ngữ & xưng hô:
         batchCallDelaySec: 5,
         autoAddGlossary: true,
         autoUpdateSummary: true,
+        useCornerQuotes: false,
         viewMode: 'side',
         readerPrefs: {
           fontSize: 18,
-          fontFamily: 'serif',
+          fontFamily: 'Bookerly',
           paperTheme: 'auto',
+          bgColor: '',
+          textColor: '',
+          dialogueEnabled: true,
+          dialogueColor: '#93c5fd',
           showOriginal: false
         },
         activeChapterId: null,
@@ -1099,6 +1168,18 @@ Quy tắc thuật ngữ & xưng hô:
         .replace(/'/g, '&#39;');
     }
 
+    function formatTranslatedQuotes(text) {
+      if (!text || !state.useCornerQuotes) return text;
+      let out = String(text).replace(/“/g, '「').replace(/”/g, '」');
+      let open = true;
+      out = out.replace(/"/g, () => {
+        const ch = open ? '「' : '」';
+        open = !open;
+        return ch;
+      });
+      return out;
+    }
+
     function showToast(message, type = 'info') {
       const container = document.getElementById('toastContainer');
       const colors = {
@@ -1178,6 +1259,8 @@ Quy tắc thuật ngữ & xưng hô:
       const userPayload = {
         task: 'BATCH_NOVEL_TRANSLATION',
         target_language: state.storyMeta.targetLang || 'Tiếng Việt',
+        story_genre: state.storyMeta.genre || undefined,
+        story_premise: state.storyMeta.premise || undefined,
         glossary: state.glossary.map(g => ({
           source: g.source,
           target: g.target,
@@ -1231,14 +1314,19 @@ Quy tắc thuật ngữ & xưng hô:
     }
 
     function buildSystemPromptGenPayload() {
-      const sampleText = state.chapters.slice(0, 2).map(c => `${c.title}\n${c.paragraphs.slice(0, 3).map(p => p.source).join('\n')}`).join('\n\n');
-      const systemInstruction = `${state.corePrompt.trim()}\n\nGenerate a specialized, concise, high-precision translation System Prompt tailored to the story context below. Return ONLY JSON: {"system_prompt": "..."}.`;
+      const sampleText = state.chapters.slice(0, 3).map(c => `${c.title}\n${c.paragraphs.slice(0, 8).map(p => p.source).join('\n')}`).join('\n\n');
+      const systemInstruction = `${state.corePrompt.trim()}\n\nAnalyze the story excerpts and generate three distinct, structured fields in the target language: (1) concise genre/setting tags, (2) a concise premise/worldbuilding/tone/pronoun overview, and (3) a focused, actionable translation System Prompt without redundantly repeating the premise. If user_genre or user_premise is already provided, respect and refine it. Return ONLY JSON matching the schema.`;
       const userPayload = {
-        task: 'GENERATE_TRANSLATION_SYSTEM_PROMPT',
-        genre: state.storyMeta.genre,
-        target_language: state.storyMeta.targetLang,
-        premise: state.storyMeta.premise,
-        sample_excerpt: sampleText
+        task: 'GENERATE_STORY_PROFILE_AND_SYSTEM_PROMPT',
+        target_language: state.storyMeta.targetLang || 'Tiếng Việt',
+        user_genre: state.storyMeta.genre || '',
+        user_premise: state.storyMeta.premise || '',
+        sample_excerpt: sampleText,
+        required_output_json_schema: {
+          genre: 'string (short genre & setting tags, e.g. Cyberpunk Tu tiên, Hắc ám, Hành động)',
+          premise: 'string (3-5 concise sentences covering protagonist, worldbuilding, tone, and pronoun conventions)',
+          system_prompt: 'string (actionable translation rules & style directives only)'
+        }
       };
       return { systemInstruction, userContent: JSON.stringify(userPayload, null, 2) };
     }
@@ -1847,8 +1935,9 @@ Quy tắc thuật ngữ & xưng hô:
         resCh.paragraphs.forEach((rp, idx) => {
           const targetPara = ch.paragraphs.find(p => p.id === rp.id) || ch.paragraphs[idx];
           if (targetPara && typeof rp.translated === 'string') {
-            targetPara.aiText = rp.translated;
-            targetPara.text = rp.translated;
+            const formatted = formatTranslatedQuotes(rp.translated);
+            targetPara.aiText = formatted;
+            targetPara.text = formatted;
             targetPara.modified = false;
           }
         });
@@ -2279,24 +2368,32 @@ Quy tắc thuật ngữ & xưng hô:
 
     async function runGenerateSystemPrompt() {
       const { systemInstruction, userContent } = buildSystemPromptGenPayload();
-      setLoading(true, 'AI đang soạn System Prompt chuyên biệt...', 'Dựa trên bối cảnh, thể loại và văn phong truyện');
+      setLoading(true, 'AI đang phân tích bối cảnh & tạo System Prompt...', 'Tự điền Thể loại, Mô tả bối cảnh và Quy tắc dịch');
 
       try {
         const result = await callLLM(systemInstruction, userContent, () => ({
-          system_prompt: `Vai trò: Dịch giả chuyên dòng ${state.storyMeta.genre || 'Tiểu thuyết'}.
-Ngôn ngữ đích: ${state.storyMeta.targetLang || 'Tiếng Việt'}.
-Bối cảnh cốt lõi: ${state.storyMeta.premise || 'Giữ mạch truyện chặt chẽ, nhất quán.'}
-Chỉ dẫn phong cách:
-1. Nhịp văn trầm tĩnh, gãy gọn, làm nổi bật tâm lý cảnh giác và không khí u ám.
-2. Tuyệt đối tuân thủ bảng Glossary cho tên nhân vật, địa danh, cảnh giới và pháp bảo.
-3. Đối thoại phải phản ánh đúng tôn ti tông môn (ngoại môn đệ tử xưng "đệ tử" / "sư đệ", nội môn tinh anh dùng giọng điềm đạm, lạnh lùng).
-4. Không thêm chú thích ngoài lề, không tóm tắt lại lời thoại.`
+          genre: state.storyMeta.genre || 'Huyền huyễn / Đô thị hắc ám',
+          premise: state.storyMeta.premise || 'Nhân vật chính sinh tồn trong thế giới khắc nghiệt với hệ thống thế lực phức tạp; giọng văn trầm tĩnh, dứt khoát, xưng hô linh hoạt theo quan hệ nhân vật.',
+          system_prompt: `Vai trò: Dịch giả tiểu thuyết văn học chuyên nghiệp sang ${state.storyMeta.targetLang || 'Tiếng Việt'}.
+Quy tắc dịch:
+1. Nhịp văn gọn gàng, giàu hình ảnh, tránh hoàn toàn văn phong convert.
+2. Tuân thủ nghiêm ngặt bảng Glossary cho tên nhân vật, địa danh, thế lực, cảnh giới và thuật ngữ.
+3. Đối thoại tự nhiên, phân biệt rõ vai vế và sắc thái nhân vật.
+4. Không thêm chú thích ngoài lề hoặc lời bình luận.`
         }));
-        if (result?.system_prompt) {
-          state.storyPrompt = result.system_prompt;
+        if (result?.system_prompt || result?.genre || result?.premise) {
+          if (typeof result.genre === 'string' && result.genre.trim()) {
+            state.storyMeta.genre = result.genre.trim();
+          }
+          if (typeof result.premise === 'string' && result.premise.trim()) {
+            state.storyMeta.premise = result.premise.trim();
+          }
+          if (typeof result.system_prompt === 'string' && result.system_prompt.trim()) {
+            state.storyPrompt = result.system_prompt.trim();
+          }
           saveProject();
           renderPromptTab();
-          showToast('Đã tạo System Prompt mới dựa trên bối cảnh truyện!', 'success');
+          showToast('Đã tự động điền Thể loại, Mô tả bối cảnh và System Prompt!', 'success');
         } else {
           throw new Error('Phản hồi không chứa trường system_prompt.');
         }
@@ -2499,14 +2596,14 @@ Chỉ dẫn phong cách:
       if (format === 'txt') {
         const out = state.chapters.map(c => {
           const title = c.translatedTitle || c.title;
-          const body = c.paragraphs.map(p => p.text || p.source).join('\n\n');
+          const body = c.paragraphs.map(p => p.text ? formatTranslatedQuotes(p.text) : p.source).join('\n\n');
           return `${title}\n\n${body}`;
         }).join('\n\n====================================\n\n');
         downloadFile('ban_dich_truyen.txt', out, 'text/plain;charset=utf-8');
       } else if (format === 'md') {
         const out = state.chapters.map(c => {
           const title = c.translatedTitle || c.title;
-          const body = c.paragraphs.map(p => p.text || p.source).join('\n\n');
+          const body = c.paragraphs.map(p => p.text ? formatTranslatedQuotes(p.text) : p.source).join('\n\n');
           return `## ${title}\n\n${body}`;
         }).join('\n\n');
         downloadFile('ban_dich_truyen.md', out, 'text/markdown;charset=utf-8');
@@ -2515,7 +2612,7 @@ Chỉ dẫn phong cách:
         const body = state.chapters.map((c, i) => `
           <article id="ch-${i}" style="margin-bottom:3rem;">
             <h2>${escapeHtml(c.translatedTitle || c.title)}</h2>
-            ${c.paragraphs.map(p => `<p>${escapeHtml(p.text || p.source)}</p>`).join('\n')}
+            ${c.paragraphs.map(p => `<p>${escapeHtml(p.text ? formatTranslatedQuotes(p.text) : p.source)}</p>`).join('\n')}
           </article>`).join('\n');
         const html = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bản Dịch Truyện</title><style>body{max-width:740px;margin:2rem auto;padding:0 1.25rem;font-family:Georgia,serif;line-height:1.85;background:#faf9f6;color:#1e293b}h1,h2{font-family:system-ui,sans-serif}nav{background:#f1f5f9;padding:1rem 1.5rem;border-radius:12px;margin-bottom:2rem}a{color:#4f46e5;text-decoration:none}</style></head><body><h1>Bản Dịch Truyện</h1><nav><strong>Mục lục</strong><ol>${toc}</ol></nav>${body}</body></html>`;
         downloadFile('ban_dich_truyen.html', html, 'text/html;charset=utf-8');
@@ -2747,6 +2844,25 @@ Chỉ dẫn phong cách:
       }).join('');
     }
 
+    const READER_FONTS = [
+      { id: 'Bookerly', name: 'Bookerly', group: 'Serif', stack: '"Bookerly", Georgia, serif' },
+      { id: 'Literata', name: 'Literata', group: 'Serif', stack: '"Literata", Georgia, serif' },
+      { id: 'Lora', name: 'Lora', group: 'Serif', stack: '"Lora", Georgia, serif' },
+      { id: 'EB Garamond', name: 'EB Garamond', group: 'Serif', stack: '"EB Garamond", Georgia, serif' },
+      { id: 'Lexend', name: 'Lexend', group: 'Sans', stack: '"Lexend", system-ui, sans-serif' },
+      { id: 'Lexend Deca', name: 'Lexend Deca', group: 'Sans', stack: '"Lexend Deca", system-ui, sans-serif' },
+      { id: 'Roboto', name: 'Roboto', group: 'Sans', stack: '"Roboto", system-ui, sans-serif' },
+      { id: 'Nunito Sans', name: 'Nunito Sans', group: 'Sans', stack: '"Nunito Sans", system-ui, sans-serif' },
+      { id: 'Source Sans 3', name: 'Source Sans 3', group: 'Sans', stack: '"Source Sans 3", system-ui, sans-serif' },
+      { id: 'Inter', name: 'Inter', group: 'Sans', stack: '"Inter", system-ui, sans-serif' }
+    ];
+
+    function resolveReaderFont(fontId) {
+      if (fontId === 'serif') return READER_FONTS[0];
+      if (fontId === 'sans') return READER_FONTS[9];
+      return READER_FONTS.find(f => f.id === fontId) || READER_FONTS[0];
+    }
+
     function tokenizePhraseText(text) {
       if (!text) return [];
       // Splits cleanly into words (Latin/Vietnamese), individual CJK chars, punctuation, and whitespace
@@ -2762,22 +2878,40 @@ Chỉ dẫn phong cách:
       const surface = document.getElementById('readerSurface');
       const content = document.getElementById('readerContent');
 
+      const activeFont = resolveReaderFont(prefs.fontFamily);
       document.getElementById('readerFontSizeLabel').textContent = `${prefs.fontSize}px`;
-      document.getElementById('readerFontFamily').value = prefs.fontFamily;
-      document.getElementById('readerPaperTheme').value = prefs.paperTheme;
+      document.getElementById('readerFontFamily').value = activeFont.id;
       document.getElementById('readerShowOriginal').checked = !!prefs.showOriginal;
 
-      // Apply surface theme
+      // Sync Color Panel controls
+      const isDarkDoc = document.documentElement.classList.contains('dark');
+      const fallbackBg = isDarkDoc ? '#0f172a' : '#ffffff';
+      const fallbackText = isDarkDoc ? '#e2e8f0' : '#0f172a';
+      const activeBg = prefs.bgColor || '';
+      const activeText = prefs.textColor || '';
+      const dialogueEnabled = prefs.dialogueEnabled !== false;
+      const dialogueColor = prefs.dialogueColor || (isDarkDoc ? '#93c5fd' : '#4338ca');
+
+      document.getElementById('readerBgColorInput').value = activeBg || fallbackBg;
+      document.getElementById('readerBgHexLabel').textContent = activeBg ? activeBg.toUpperCase() : 'Mặc định';
+      document.getElementById('readerTextColorInput').value = activeText || fallbackText;
+      document.getElementById('readerTextHexLabel').textContent = activeText ? activeText.toUpperCase() : 'Mặc định';
+      document.getElementById('readerDialogueEnabled').checked = dialogueEnabled;
+      document.getElementById('readerDialogueColorInput').value = dialogueColor;
+      document.getElementById('readerDialogueHexLabel').textContent = dialogueEnabled ? dialogueColor.toUpperCase() : 'Tắt';
+
+      // Apply surface theme + custom colors + chosen reading font
       const themeClasses = {
         auto: 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-800',
         sepia: 'bg-[#f6efe2] text-[#3b2f24] border-[#e2d4bc]',
         dark: 'bg-slate-950 text-slate-200 border-slate-800',
+        oled: 'bg-black text-zinc-300 border-zinc-800',
         light: 'bg-white text-slate-900 border-slate-200'
       };
       surface.className = `max-w-3xl mx-auto rounded-2xl border px-5 sm:px-10 py-8 sm:py-10 shadow-sm transition-colors ${themeClasses[prefs.paperTheme] || themeClasses.auto}`;
-      surface.style.fontFamily = prefs.fontFamily === 'serif'
-        ? 'Georgia, "Times New Roman", Cambria, serif'
-        : 'Inter, system-ui, -apple-system, sans-serif';
+      surface.style.backgroundColor = activeBg || '';
+      surface.style.color = activeText || '';
+      surface.style.fontFamily = activeFont.stack;
 
       if (!state.chapters.length) {
         sel.innerHTML = '<option value="">Chưa có chương</option>';
@@ -2824,11 +2958,35 @@ Chỉ dẫn phong cách:
         </header>`;
 
       const bodyHtml = ch.paragraphs.map((p, pIdx) => {
-        const mainText = (p.text && p.text.trim()) ? p.text : p.source;
+        const mainText = (p.text && p.text.trim()) ? formatTranslatedQuotes(p.text) : p.source;
         const tokens = tokenizePhraseText(mainText);
+        let inCurly = false;
+        let inStraight = false;
+        let inCorner = false;
         const tokensHtml = tokens.map((tok, tIdx) => {
-          if (/^\s+$/.test(tok)) return escapeHtml(tok);
-          return `<span data-tok-idx="${tIdx}" class="rounded hover:bg-indigo-500/15 transition-colors cursor-pointer">${escapeHtml(tok)}</span>`;
+          let isDialogueTok = inCurly || inStraight || inCorner;
+          if (tok === '“' || tok === '«') {
+            inCurly = true;
+            isDialogueTok = true;
+          } else if (tok === '”' || tok === '»') {
+            isDialogueTok = true;
+            inCurly = false;
+          } else if (tok === '「' || tok === '『') {
+            inCorner = true;
+            isDialogueTok = true;
+          } else if (tok === '」' || tok === '』') {
+            isDialogueTok = true;
+            inCorner = false;
+          } else if (tok === '"') {
+            inStraight = !inStraight;
+            isDialogueTok = true;
+          }
+
+          const styleAttr = (dialogueEnabled && isDialogueTok) ? ` style="color: ${escapeHtml(dialogueColor)};"` : '';
+          if (/^\s+$/.test(tok)) {
+            return styleAttr ? `<span${styleAttr}>${escapeHtml(tok)}</span>` : escapeHtml(tok);
+          }
+          return `<span data-tok-idx="${tIdx}"${styleAttr} class="rounded hover:bg-indigo-500/15 transition-colors cursor-pointer">${escapeHtml(tok)}</span>`;
         }).join('');
         const origHtml = (prefs.showOriginal && p.text && p.text.trim())
           ? `<p class="mt-1.5 text-[13px] opacity-60 font-sans leading-relaxed border-l-2 border-indigo-500/40 pl-3">${escapeHtml(p.source)}</p>`
@@ -3020,6 +3178,7 @@ Chỉ dẫn phong cách:
       document.getElementById('settingBatchCallDelaySec').value = state.batchCallDelaySec ?? 5;
       document.getElementById('settingAutoAddGlossary').checked = state.autoAddGlossary !== false;
       document.getElementById('settingAutoUpdateSummary').checked = state.autoUpdateSummary !== false;
+      document.getElementById('settingUseCornerQuotes').checked = !!state.useCornerQuotes;
     }
 
     function renderGlossaryDiffModal() {
@@ -3424,13 +3583,63 @@ Chỉ dẫn phong cách:
       });
 
       document.getElementById('readerFontFamily').addEventListener('change', e => {
+        if (!state.readerPrefs) state.readerPrefs = { fontSize: 18, fontFamily: 'Bookerly', paperTheme: 'auto', showOriginal: false };
         state.readerPrefs.fontFamily = e.target.value;
         saveProject();
         renderReaderTab();
       });
 
-      document.getElementById('readerPaperTheme').addEventListener('change', e => {
-        state.readerPrefs.paperTheme = e.target.value;
+      document.getElementById('btnToggleReaderThemePanel').addEventListener('click', () => {
+        const panel = document.getElementById('readerThemePanel');
+        panel.classList.toggle('hidden');
+      });
+
+      const READER_COLOR_PRESETS = {
+        auto:  { paperTheme: 'auto',  bgColor: '',        textColor: '',        dialogueColor: '#93c5fd', dialogueEnabled: true },
+        dark:  { paperTheme: 'dark',  bgColor: '#020617', textColor: '#e2e8f0', dialogueColor: '#93c5fd', dialogueEnabled: true },
+        oled:  { paperTheme: 'oled',  bgColor: '#000000', textColor: '#d4d4d8', dialogueColor: '#a5b4fc', dialogueEnabled: true },
+        sepia: { paperTheme: 'sepia', bgColor: '#f6efe2', textColor: '#3b2f24', dialogueColor: '#9a3412', dialogueEnabled: true },
+        light: { paperTheme: 'light', bgColor: '#ffffff', textColor: '#0f172a', dialogueColor: '#4338ca', dialogueEnabled: true }
+      };
+
+      document.getElementById('readerThemePanel').addEventListener('click', e => {
+        const btn = e.target.closest('[data-reader-preset]');
+        if (!btn) return;
+        const preset = READER_COLOR_PRESETS[btn.dataset.readerPreset];
+        if (!preset) return;
+        if (!state.readerPrefs) state.readerPrefs = { fontSize: 18, fontFamily: 'Bookerly', showOriginal: false };
+        Object.assign(state.readerPrefs, preset);
+        saveProject();
+        renderReaderTab();
+      });
+
+      document.getElementById('readerBgColorInput').addEventListener('input', e => {
+        if (!state.readerPrefs) state.readerPrefs = { fontSize: 18, fontFamily: 'Bookerly', showOriginal: false };
+        state.readerPrefs.bgColor = e.target.value;
+        state.readerPrefs.paperTheme = 'custom';
+        saveProject();
+        renderReaderTab();
+      });
+
+      document.getElementById('readerTextColorInput').addEventListener('input', e => {
+        if (!state.readerPrefs) state.readerPrefs = { fontSize: 18, fontFamily: 'Bookerly', showOriginal: false };
+        state.readerPrefs.textColor = e.target.value;
+        state.readerPrefs.paperTheme = 'custom';
+        saveProject();
+        renderReaderTab();
+      });
+
+      document.getElementById('readerDialogueColorInput').addEventListener('input', e => {
+        if (!state.readerPrefs) state.readerPrefs = { fontSize: 18, fontFamily: 'Bookerly', showOriginal: false };
+        state.readerPrefs.dialogueColor = e.target.value;
+        state.readerPrefs.dialogueEnabled = true;
+        saveProject();
+        renderReaderTab();
+      });
+
+      document.getElementById('readerDialogueEnabled').addEventListener('change', e => {
+        if (!state.readerPrefs) state.readerPrefs = { fontSize: 18, fontFamily: 'Bookerly', showOriginal: false };
+        state.readerPrefs.dialogueEnabled = e.target.checked;
         saveProject();
         renderReaderTab();
       });
@@ -4125,9 +4334,17 @@ Chỉ dẫn phong cách:
         state.batchCallDelaySec = Math.max(0, Number(document.getElementById('settingBatchCallDelaySec').value) || 0);
         state.autoAddGlossary = document.getElementById('settingAutoAddGlossary').checked;
         state.autoUpdateSummary = document.getElementById('settingAutoUpdateSummary').checked;
+        state.useCornerQuotes = document.getElementById('settingUseCornerQuotes').checked;
         saveProject();
         renderAll();
         showToast(`Đã lưu cài đặt dịch thuật (${state.batchSize} chương/lượt, ngữ cảnh ${state.contextWindow} chương)!`, 'success');
+      });
+
+      document.getElementById('settingUseCornerQuotes').addEventListener('change', e => {
+        state.useCornerQuotes = e.target.checked;
+        saveProject();
+        renderReaderTab();
+        showToast(state.useCornerQuotes ? 'Đã bật thay thế "" bằng 「」.' : 'Đã tắt thay thế 「」.', 'info');
       });
 
       document.getElementById('toggleDemoMode').addEventListener('change', e => {
