@@ -67,6 +67,16 @@
       content-visibility: auto;
       contain-intrinsic-size: auto 116px;
     }
+    .rtok {
+      border-radius: 0.25rem;
+      cursor: pointer;
+    }
+    .rtok:hover {
+      background-color: rgba(99, 102, 241, 0.15);
+    }
+    .rdlg {
+      color: var(--reader-dialogue-color, inherit);
+    }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col overflow-x-hidden">
@@ -1362,7 +1372,8 @@ Quy tắc thuật ngữ & xưng hô:
           useCornerQuotes: state.useCornerQuotes,
           hideInactiveGlossary: state.hideInactiveGlossary,
           glossaryInactiveWindow: state.glossaryInactiveWindow,
-          readerPrefs: state.readerPrefs
+          readerPrefs: state.readerPrefs,
+          activeChapterId: state.activeChapterId
         };
         localStorage.setItem(STORAGE_KEY_PREFS, JSON.stringify(prefs));
       } catch (e) {}
@@ -3344,13 +3355,48 @@ Quy tắc dịch:
       }
     }
 
-    function renderChapterSidebar() {
+    let sidebarNeedsRender = false;
+    let sidebarCurrentPage = 1;
+
+    function isSidebarVisible() {
+      const sb = document.getElementById('chapterSidebar');
+      if (!sb) return false;
+      if (window.innerWidth >= 1024) return true;
+      return !sb.classList.contains('-translate-x-full');
+    }
+
+    function highlightSidebarActiveRowInPlace(activeId) {
+      const listEl = document.getElementById('chapterList');
+      if (!listEl) return false;
+      const targetRow = listEl.querySelector(`[data-chapter-row="${activeId}"]`);
+      if (!targetRow) return false;
+      listEl.querySelectorAll('[data-chapter-row].bg-indigo-500\/10').forEach(el => {
+        el.classList.remove('bg-indigo-500/10', 'border-indigo-500/40');
+        el.classList.add('border-transparent', 'hover:bg-slate-100', 'dark:hover:bg-slate-800/70');
+        const titleP = el.querySelector('[data-sidebar-title]');
+        if (titleP) titleP.classList.remove('text-indigo-600', 'dark:text-indigo-300');
+      });
+      targetRow.classList.remove('border-transparent', 'hover:bg-slate-100', 'dark:hover:bg-slate-800/70');
+      targetRow.classList.add('bg-indigo-500/10', 'border-indigo-500/40');
+      const titleP = targetRow.querySelector('[data-sidebar-title]');
+      if (titleP) titleP.classList.add('text-indigo-600', 'dark:text-indigo-300');
+      return true;
+    }
+
+    function renderChapterSidebar(force = false) {
+      if (!force && !isSidebarVisible()) {
+        sidebarNeedsRender = true;
+        return;
+      }
+      sidebarNeedsRender = false;
       const listEl = document.getElementById('chapterList');
       const translatedCount = state.chapters.filter(c => c.status === 'translated').length;
       document.getElementById('sidebarStats').textContent = `${translatedCount}/${state.chapters.length} đã dịch`;
 
-      const selIds = state.selectedChapterIds.filter(id => state.chapters.some(c => c.id === id));
+      const chapterIdSet = new Set(state.chapters.map(c => c.id));
+      const selIds = state.selectedChapterIds.filter(id => chapterIdSet.has(id));
       state.selectedChapterIds = selIds;
+      const selIdSet = new Set(selIds);
 
       const btnBatchText = document.getElementById('btnTranslateBatchText');
       btnBatchText.textContent = `Dịch lô đã chọn (${selIds.length})`;
@@ -3380,9 +3426,31 @@ Quy tắc dịch:
         return;
       }
 
-      listEl.innerHTML = state.chapters.map((ch, idx) => {
+      const perPage = TRANSLATE_CHAPTERS_PER_PAGE;
+      const totalPages = Math.max(1, Math.ceil(state.chapters.length / perPage));
+      sidebarCurrentPage = Math.min(Math.max(1, sidebarCurrentPage), totalPages);
+      const startIdx = (sidebarCurrentPage - 1) * perPage;
+      const endIdx = Math.min(state.chapters.length, startIdx + perPage);
+      const pageChapters = state.chapters.slice(startIdx, endIdx);
+
+      const pagerHtml = totalPages > 1 ? `
+        <div class="sticky top-0 z-10 bg-white/95 dark:bg-slate-900/95 backdrop-blur pb-2 mb-1 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-1 text-[11px]">
+          <button type="button" data-sb-page="${sidebarCurrentPage - 1}" ${sidebarCurrentPage <= 1 ? 'disabled' : ''} class="px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40">«</button>
+          <select data-sb-page-select class="flex-1 min-w-0 text-[11px] bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-md px-1.5 py-1 text-center">
+            ${Array.from({ length: totalPages }, (_, p) => {
+              const pNum = p + 1;
+              const a = p * perPage + 1;
+              const b = Math.min(state.chapters.length, (p + 1) * perPage);
+              return `<option value="${pNum}" ${pNum === sidebarCurrentPage ? 'selected' : ''}>Trang ${pNum}/${totalPages} (#${a}–#${b})</option>`;
+            }).join('')}
+          </select>
+          <button type="button" data-sb-page="${sidebarCurrentPage + 1}" ${sidebarCurrentPage >= totalPages ? 'disabled' : ''} class="px-2 py-1 rounded-md border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40">»</button>
+        </div>` : '';
+
+      listEl.innerHTML = pagerHtml + pageChapters.map((ch, localIdx) => {
+        const idx = startIdx + localIdx;
         const isActive = ch.id === state.activeChapterId;
-        const isChecked = state.selectedChapterIds.includes(ch.id);
+        const isChecked = selIdSet.has(ch.id);
         const hasEdits = ch.paragraphs.some(p => p.modified);
         const statusDot = ch.status === 'translated'
           ? (hasEdits ? 'bg-amber-500' : 'bg-emerald-500')
@@ -3399,7 +3467,7 @@ Quy tắc dịch:
                   <span class="w-2 h-2 rounded-full ${statusDot}" title="${ch.status === 'translated' ? (hasEdits ? 'Đã sửa tay' : 'Đã dịch') : 'Chưa dịch'}"></span>
                 </div>
               </div>
-              <p class="text-xs font-semibold truncate mt-0.5 ${isActive ? 'text-indigo-600 dark:text-indigo-300' : ''}">${escapeHtml(ch.translatedTitle || ch.title)}</p>
+              <p data-sidebar-title class="text-xs font-semibold truncate mt-0.5 ${isActive ? 'text-indigo-600 dark:text-indigo-300' : ''}">${escapeHtml(ch.translatedTitle || ch.title)}</p>
               <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${escapeHtml(ch.title)} · ${ch.paragraphs.length} đoạn</p>
             </div>
             <button data-chapter-delete="${ch.id}" class="opacity-0 group-hover:opacity-100 p-1 rounded-md text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition shrink-0" title="Xóa chương này">
@@ -3416,7 +3484,9 @@ Quy tắc dịch:
       if (!chapterId || !state.chapters.length) return;
       const idx = state.chapters.findIndex(c => c.id === chapterId);
       if (idx >= 0) {
-        translateCurrentPage = Math.floor(idx / TRANSLATE_CHAPTERS_PER_PAGE) + 1;
+        const page = Math.floor(idx / TRANSLATE_CHAPTERS_PER_PAGE) + 1;
+        translateCurrentPage = page;
+        sidebarCurrentPage = page;
       }
     }
 
@@ -3729,6 +3799,7 @@ Quy tắc dịch:
       surface.style.backgroundColor = activeBg || '';
       surface.style.color = activeText || '';
       surface.style.fontFamily = activeFont.stack;
+      surface.style.setProperty('--reader-dialogue-color', dialogueEnabled ? dialogueColor : 'inherit');
 
       if (!state.chapters.length) {
         sel.innerHTML = '<option value="">Chưa có chương</option>';
@@ -3743,12 +3814,22 @@ Quy tắc dịch:
         return;
       }
 
-      sel.innerHTML = state.chapters.map((c, i) =>
-        `<option value="${c.id}" ${c.id === state.activeChapterId ? 'selected' : ''}>#${i + 1} · ${escapeHtml(c.translatedTitle || c.title)}</option>`
-      ).join('');
-
       const ch = getActiveChapter();
       const idx = state.chapters.findIndex(c => c.id === ch.id);
+      const selectSig = `${state.chapters.length}|${state.chapters[0]?.id || ''}|${state.chapters[state.chapters.length - 1]?.id || ''}`;
+      if (sel.dataset.sig !== selectSig || sel.options.length !== state.chapters.length) {
+        sel.innerHTML = state.chapters.map((c, i) =>
+          `<option value="${c.id}">#${i + 1} · ${escapeHtml(c.translatedTitle || c.title)}</option>`
+        ).join('');
+        sel.dataset.sig = selectSig;
+      }
+      sel.value = ch.id;
+      if (idx >= 0 && sel.options[idx]) {
+        const expectedLabel = `#${idx + 1} · ${ch.translatedTitle || ch.title}`;
+        if (sel.options[idx].textContent !== expectedLabel) {
+          sel.options[idx].textContent = expectedLabel;
+        }
+      }
       const hasPrev = idx > 0;
       const hasNext = idx >= 0 && idx < state.chapters.length - 1;
 
@@ -3799,11 +3880,11 @@ Quy tắc dịch:
             isDialogueTok = true;
           }
 
-          const styleAttr = (dialogueEnabled && isDialogueTok) ? ` style="color: ${escapeHtml(dialogueColor)};"` : '';
+          const isDlg = dialogueEnabled && isDialogueTok;
           if (/^\s+$/.test(tok)) {
-            return styleAttr ? `<span${styleAttr}>${escapeHtml(tok)}</span>` : escapeHtml(tok);
+            return isDlg ? `<span class="rdlg">${escapeHtml(tok)}</span>` : escapeHtml(tok);
           }
-          return `<span data-tok-idx="${tIdx}"${styleAttr} class="rounded hover:bg-indigo-500/15 transition-colors cursor-pointer">${escapeHtml(tok)}</span>`;
+          return `<span data-tok-idx="${tIdx}" class="rtok${isDlg ? ' rdlg' : ''}">${escapeHtml(tok)}</span>`;
         }).join('');
         const origHtml = (prefs.showOriginal && p.text && p.text.trim())
           ? `<p class="mt-1.5 text-[13px] opacity-60 font-sans leading-relaxed border-l-2 border-indigo-500/40 pl-3">${escapeHtml(p.source)}</p>`
@@ -4122,14 +4203,33 @@ Quy tắc dịch:
       // Mobile sidebar toggle
       const sidebar = document.getElementById('chapterSidebar');
       document.getElementById('btnToggleSidebar').addEventListener('click', () => {
+        const willOpen = sidebar.classList.contains('-translate-x-full');
         sidebar.classList.toggle('-translate-x-full');
+        if (willOpen && sidebarNeedsRender) {
+          renderChapterSidebar(true);
+        }
       });
       document.getElementById('btnCloseSidebar').addEventListener('click', () => {
         sidebar.classList.add('-translate-x-full');
       });
 
       // Chapter sidebar delegation
+      document.getElementById('chapterList').addEventListener('change', e => {
+        const pageSel = e.target.closest('[data-sb-page-select]');
+        if (pageSel) {
+          sidebarCurrentPage = Math.max(1, Number(pageSel.value) || 1);
+          renderChapterSidebar(true);
+          document.getElementById('chapterList').scrollTop = 0;
+        }
+      });
       document.getElementById('chapterList').addEventListener('click', e => {
+        const sbPageBtn = e.target.closest('[data-sb-page]');
+        if (sbPageBtn && !sbPageBtn.disabled) {
+          sidebarCurrentPage = Math.max(1, Number(sbPageBtn.dataset.sbPage) || 1);
+          renderChapterSidebar(true);
+          document.getElementById('chapterList').scrollTop = 0;
+          return;
+        }
         const delBtn = e.target.closest('[data-chapter-delete]');
         if (delBtn) {
           e.stopPropagation();
@@ -4162,11 +4262,14 @@ Quy tắc dịch:
           syncTranslatePageToChapter(state.activeChapterId);
           expandedChapterIds.clear();
           expandedChapterIds.add(state.activeChapterId);
-          saveProject();
-          renderChapterSidebar();
-          renderTranslateWorkspace();
-          renderReaderTab();
-          if (typeof lucide !== 'undefined') lucide.createIcons();
+          saveLightweightPrefs();
+          scheduleSaveProject(500);
+          if (!highlightSidebarActiveRowInPlace(state.activeChapterId)) {
+            renderChapterSidebar(true);
+          }
+          if (activeTabName === 'translate') renderTranslateWorkspace();
+          else if (activeTabName === 'reader') renderReaderTab();
+          else if (activeTabName === 'context') renderDynamicContextTab();
           sidebar.classList.add('-translate-x-full');
         }
       });
@@ -4450,18 +4553,30 @@ Quy tắc dịch:
       document.getElementById('btnRunQuickRevise').addEventListener('click', runQuickAiRevision);
 
       // Reader tab events
+      function switchReaderChapter(chapterId) {
+        if (!chapterId) return;
+        state.activeChapterId = chapterId;
+        syncTranslatePageToChapter(chapterId);
+        renderReaderTab();
+        window.scrollTo(0, 0);
+        saveLightweightPrefs();
+        scheduleSaveProject(800);
+        if (isSidebarVisible()) {
+          if (!highlightSidebarActiveRowInPlace(chapterId)) {
+            renderChapterSidebar(true);
+          }
+        } else {
+          sidebarNeedsRender = true;
+        }
+      }
+
       function navigateReader(delta) {
         const ch = getActiveChapter();
         if (!ch) return;
         const idx = state.chapters.findIndex(c => c.id === ch.id);
         const nextIdx = idx + delta;
         if (nextIdx >= 0 && nextIdx < state.chapters.length) {
-          state.activeChapterId = state.chapters[nextIdx].id;
-          saveProject();
-          renderChapterSidebar();
-          renderTranslateWorkspace();
-          renderReaderTab();
-          window.scrollTo({ top: 0, behavior: 'smooth' });
+          switchReaderChapter(state.chapters[nextIdx].id);
         }
       }
 
@@ -4472,30 +4587,28 @@ Quy tắc dịch:
 
       document.getElementById('readerChapterSelect').addEventListener('change', e => {
         if (!e.target.value) return;
-        state.activeChapterId = e.target.value;
-        saveProject();
-        renderChapterSidebar();
-        renderTranslateWorkspace();
-        renderReaderTab();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        switchReaderChapter(e.target.value);
       });
 
       document.getElementById('btnReaderFontDec').addEventListener('click', () => {
         state.readerPrefs.fontSize = Math.max(13, (state.readerPrefs.fontSize || 18) - 1);
-        saveProject();
+        saveLightweightPrefs();
+        scheduleSaveProject(500);
         renderReaderTab();
       });
 
       document.getElementById('btnReaderFontInc').addEventListener('click', () => {
         state.readerPrefs.fontSize = Math.min(28, (state.readerPrefs.fontSize || 18) + 1);
-        saveProject();
+        saveLightweightPrefs();
+        scheduleSaveProject(500);
         renderReaderTab();
       });
 
       document.getElementById('readerFontFamily').addEventListener('change', e => {
         if (!state.readerPrefs) state.readerPrefs = { fontSize: 18, fontFamily: 'Bookerly', paperTheme: 'auto', showOriginal: false };
         state.readerPrefs.fontFamily = e.target.value;
-        saveProject();
+        saveLightweightPrefs();
+        scheduleSaveProject(500);
         renderReaderTab();
       });
 
@@ -4519,7 +4632,8 @@ Quy tắc dịch:
         if (!preset) return;
         if (!state.readerPrefs) state.readerPrefs = { fontSize: 18, fontFamily: 'Bookerly', showOriginal: false };
         Object.assign(state.readerPrefs, preset);
-        saveProject();
+        saveLightweightPrefs();
+        scheduleSaveProject(500);
         renderReaderTab();
       });
 
@@ -4527,36 +4641,45 @@ Quy tắc dịch:
         if (!state.readerPrefs) state.readerPrefs = { fontSize: 18, fontFamily: 'Bookerly', showOriginal: false };
         state.readerPrefs.bgColor = e.target.value;
         state.readerPrefs.paperTheme = 'custom';
-        saveProject();
-        renderReaderTab();
+        document.getElementById('readerSurface').style.backgroundColor = e.target.value;
+        document.getElementById('readerBgHexLabel').textContent = e.target.value.toUpperCase();
+        saveLightweightPrefs();
+        scheduleSaveProject(500);
       });
 
       document.getElementById('readerTextColorInput').addEventListener('input', e => {
         if (!state.readerPrefs) state.readerPrefs = { fontSize: 18, fontFamily: 'Bookerly', showOriginal: false };
         state.readerPrefs.textColor = e.target.value;
         state.readerPrefs.paperTheme = 'custom';
-        saveProject();
-        renderReaderTab();
+        document.getElementById('readerSurface').style.color = e.target.value;
+        document.getElementById('readerTextHexLabel').textContent = e.target.value.toUpperCase();
+        saveLightweightPrefs();
+        scheduleSaveProject(500);
       });
 
       document.getElementById('readerDialogueColorInput').addEventListener('input', e => {
         if (!state.readerPrefs) state.readerPrefs = { fontSize: 18, fontFamily: 'Bookerly', showOriginal: false };
         state.readerPrefs.dialogueColor = e.target.value;
         state.readerPrefs.dialogueEnabled = true;
-        saveProject();
-        renderReaderTab();
+        document.getElementById('readerDialogueEnabled').checked = true;
+        document.getElementById('readerDialogueHexLabel').textContent = e.target.value.toUpperCase();
+        document.getElementById('readerSurface').style.setProperty('--reader-dialogue-color', e.target.value);
+        saveLightweightPrefs();
+        scheduleSaveProject(500);
       });
 
       document.getElementById('readerDialogueEnabled').addEventListener('change', e => {
         if (!state.readerPrefs) state.readerPrefs = { fontSize: 18, fontFamily: 'Bookerly', showOriginal: false };
         state.readerPrefs.dialogueEnabled = e.target.checked;
-        saveProject();
+        saveLightweightPrefs();
+        scheduleSaveProject(500);
         renderReaderTab();
       });
 
       document.getElementById('readerShowOriginal').addEventListener('change', e => {
         state.readerPrefs.showOriginal = e.target.checked;
-        saveProject();
+        saveLightweightPrefs();
+        scheduleSaveProject(500);
         renderReaderTab();
       });
 
