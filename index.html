@@ -223,6 +223,9 @@
               <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
               Học từ đoạn đã sửa (<span id="editedParaCount">0</span>)
             </button>
+            <button id="btnOpenMidStoryPrepTranslate" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border border-cyan-500/30 hover:bg-cyan-500/25 flex items-center gap-1.5 transition" title="Đã đọc trước một số chương? Tự tóm tắt 15 chương trước và quét Glossary toàn bộ các chương cũ">
+              <i data-lucide="fast-forward" class="w-3.5 h-3.5"></i> Đọc tiếp từ chương...
+            </button>
           </div>
 
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
@@ -422,7 +425,13 @@
             <option value="Xưng hô">Xưng hô</option>
             <option value="Thuật ngữ">Thuật ngữ / Khác</option>
           </select>
+          <label class="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl cursor-pointer shrink-0 select-none hover:border-indigo-500/40 transition" title="Tự động ẩn các thuật ngữ không xuất hiện trong XX chương gần nhất (cài đặt trong tab Cài đặt)">
+            <input id="glossaryQuickHideInactive" type="checkbox" class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500" />
+            <span id="glossaryQuickHideInactiveLabel">Ẩn từ cũ (&gt;20 ch)</span>
+          </label>
         </div>
+
+        <div id="glossaryHiddenBanner" class="hidden px-3 py-2 rounded-xl text-xs bg-amber-500/10 border border-amber-500/25 text-amber-700 dark:text-amber-300 flex items-center justify-between gap-2 flex-wrap"></div>
 
         <!-- Compact Glossary List with Expandable Context Note Panel -->
         <div id="glossaryTableBody" class="space-y-1.5"></div>
@@ -438,8 +447,12 @@
             </h2>
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Mỗi lượt dịch sẽ tự động sinh tóm tắt mới cho từng chương và gửi kèm Glossary ở các lượt sau.</p>
           </div>
-          <div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-950 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800">
-            <label for="contextWindowSelect" class="text-xs font-medium text-slate-600 dark:text-slate-300">Cửa sổ ngữ cảnh:</label>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnOpenMidStoryPrep" type="button" class="px-3 py-2 rounded-xl text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white flex items-center gap-1.5 shadow-sm transition">
+              <i data-lucide="fast-forward" class="w-3.5 h-3.5"></i> Khởi tạo từ giữa truyện
+            </button>
+            <div class="flex items-center gap-2 bg-slate-50 dark:bg-slate-950 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-800">
+              <label for="contextWindowSelect" class="text-xs font-medium text-slate-600 dark:text-slate-300">Cửa sổ ngữ cảnh:</label>
             <select id="contextWindowSelect" class="bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-lg px-2 py-1 text-xs">
               <option value="5">5 chương gần nhất + Ghim</option>
               <option value="10">10 chương gần nhất + Ghim</option>
@@ -463,6 +476,7 @@
               <option value="100">100 chương gần nhất + Ghim</option>
               <option value="999">Toàn bộ chương đã tóm tắt</option>
             </select>
+            </div>
           </div>
         </div>
 
@@ -685,6 +699,20 @@
                 </div>
                 <input id="settingUseCornerQuotes" type="checkbox" class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500 w-4 h-4 shrink-0" />
               </label>
+
+              <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-2">
+                <label class="flex items-center justify-between gap-3 cursor-pointer">
+                  <div>
+                    <p class="text-xs font-semibold">Tự động ẩn Glossary không xuất hiện gần đây</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Ẩn các thuật ngữ không xuất hiện trong XX chương trở lại đây (cả trong danh sách Glossary lẫn khi gửi API; từ xuất hiện lại ở chương đang dịch vẫn tự động được gửi).</p>
+                  </div>
+                  <input id="settingHideInactiveGlossary" type="checkbox" class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500 w-4 h-4 shrink-0" />
+                </label>
+                <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/70 dark:border-slate-800">
+                  <label for="settingGlossaryInactiveWindow" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Số chương gần nhất để giữ Glossary (XX chương):</label>
+                  <input id="settingGlossaryInactiveWindow" type="number" min="1" max="500" value="20" class="w-24 text-xs font-mono text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1" />
+                </div>
+              </div>
             </div>
 
             <button id="btnSaveTranslationSettings" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
@@ -937,6 +965,65 @@
     </div>
   </div>
 
+  <!-- MODAL: MID-STORY PREP (SUMMARIZE PRIOR N CHAPTERS + EXTRACT GLOSSARY FROM ALL PRIOR CHAPTERS) -->
+  <div id="modalMidStoryPrep" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base flex items-center gap-2">
+          <i data-lucide="fast-forward" class="w-5 h-5 text-cyan-500"></i> Khởi tạo ngữ cảnh giữa truyện
+        </h3>
+        <button data-close-modal="modalMidStoryPrep" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+        Dành cho trường hợp bạn đã đọc trước một số chương và muốn bắt đầu dịch từ giữa truyện. Hệ thống sẽ gọi AI tóm tắt ngữ cảnh các chương ngay trước điểm bắt đầu, sau đó quét Glossary toàn bộ các chương trước đó.
+      </p>
+
+      <div class="space-y-3">
+        <div>
+          <label for="midStoryStartChapterSelect" class="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">Chọn chương bạn muốn bắt đầu đọc / dịch:</label>
+          <select id="midStoryStartChapterSelect" class="w-full text-xs sm:text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500"></select>
+        </div>
+
+        <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-2.5">
+          <label class="flex items-start gap-2.5 cursor-pointer">
+            <input id="midStoryRunSummaries" type="checkbox" checked class="mt-0.5 rounded border-slate-400 text-cyan-600 focus:ring-cyan-500" />
+            <div class="flex-1 min-w-0">
+              <p class="text-xs font-semibold">Bước 1: Tự động tóm tắt ngữ cảnh các chương ngay trước đó</p>
+              <div class="flex items-center gap-2 mt-1.5 flex-wrap">
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">Số chương cần tóm tắt:</span>
+                <input id="midStorySummaryCount" type="number" min="1" max="100" value="15" class="w-20 text-xs font-mono text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1" />
+                <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 cursor-pointer ml-1">
+                  <input id="midStorySkipExistingSummaries" type="checkbox" checked class="rounded border-slate-400 text-cyan-600" />
+                  Bỏ qua chương đã có tóm tắt
+                </label>
+              </div>
+            </div>
+          </label>
+
+          <label class="flex items-start gap-2.5 pt-2 border-t border-slate-200/70 dark:border-slate-800 cursor-pointer">
+            <input id="midStoryRunGlossary" type="checkbox" checked class="mt-0.5 rounded border-slate-400 text-cyan-600 focus:ring-cyan-500" />
+            <div class="flex-1 min-w-0">
+              <p class="text-xs font-semibold">Bước 2: Quét lấy Glossary từ toàn bộ các chương trước đó</p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Tự động chia lô hợp lý từ Chương 1 đến ngay trước chương bắt đầu, lọc trùng và phân loại tự động.</p>
+            </div>
+          </label>
+        </div>
+
+        <div id="midStoryPlanPreview" class="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/25 text-xs text-cyan-700 dark:text-cyan-300 leading-relaxed"></div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+        <button data-close-modal="modalMidStoryPrep" class="px-3.5 py-2 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Hủy</button>
+        <button id="btnRunMidStoryPrep" class="px-4 py-2 rounded-xl text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white flex items-center gap-1.5 shadow-sm transition">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Bắt đầu khởi tạo
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: CONFIRM CLEAR PROJECT -->
   <div id="modalClearConfirm" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
@@ -1055,6 +1142,8 @@ Quy tắc thuật ngữ & xưng hô:
         autoAddGlossary: true,
         autoUpdateSummary: true,
         useCornerQuotes: false,
+        hideInactiveGlossary: false,
+        glossaryInactiveWindow: 20,
         viewMode: 'side',
         readerPrefs: {
           fontSize: 18,
@@ -1258,9 +1347,95 @@ Quy tắc thuật ngữ & xưng hô:
       }));
     }
 
+    function getChapterCombinedText(ch) {
+      if (!ch) return '';
+      const parts = [ch.title || '', ch.translatedTitle || '', ch.summary || ''];
+      if (Array.isArray(ch.paragraphs)) {
+        for (const p of ch.paragraphs) {
+          if (p.source) parts.push(p.source);
+          if (p.translated) parts.push(p.translated);
+        }
+      }
+      return parts.join('\n');
+    }
+
+    function getActiveGlossaryAnchorIdx() {
+      if (!state.chapters.length) return -1;
+      const activeIdx = state.chapters.findIndex(c => c.id === state.activeChapterId);
+      if (activeIdx >= 0) return activeIdx;
+      for (let i = state.chapters.length - 1; i >= 0; i--) {
+        if (state.chapters[i].status === 'translated') return i;
+      }
+      return state.chapters.length - 1;
+    }
+
+    function isGlossaryTermActiveInText(term, combinedText, combinedLower) {
+      const srcTerm = (term.source || '').trim();
+      const tgtTerm = (term.target || '').trim();
+      if (srcTerm && combinedText.includes(srcTerm)) return true;
+      if (tgtTerm && tgtTerm.length >= 2 && combinedLower.includes(tgtTerm.toLowerCase())) return true;
+      return false;
+    }
+
+    function getFilteredActiveGlossary(anchorIdx, extraChapters = []) {
+      if (!state.hideInactiveGlossary || !state.chapters.length) {
+        return { active: state.glossary.slice(), hiddenCount: 0, windowSize: Math.max(1, Number(state.glossaryInactiveWindow) || 20), anchorIdx };
+      }
+      const windowSize = Math.max(1, Number(state.glossaryInactiveWindow) || 20);
+      const safeAnchor = anchorIdx >= 0 ? Math.min(anchorIdx, state.chapters.length - 1) : state.chapters.length - 1;
+      const startIdx = Math.max(0, safeAnchor - windowSize + 1);
+      const windowChapters = state.chapters.slice(startIdx, safeAnchor + 1);
+      const allRelevant = [...windowChapters, ...extraChapters];
+      const combinedText = allRelevant.map(getChapterCombinedText).join('\n');
+      const combinedLower = combinedText.toLowerCase();
+
+      const active = [];
+      let hiddenCount = 0;
+      for (const g of state.glossary) {
+        if (isGlossaryTermActiveInText(g, combinedText, combinedLower)) {
+          active.push(g);
+        } else {
+          hiddenCount++;
+        }
+      }
+      return { active, hiddenCount, windowSize, anchorIdx: safeAnchor };
+    }
+
+    function buildBatchSummaryPayload(chapters) {
+      const systemInstruction = `${state.corePrompt.trim()}\n\nSummarize each novel chapter concisely in the target language for rolling translation context (2-4 factual sentences capturing plot progression, key characters, locations, items, and unresolved hooks) and list character names appearing in each chapter. Return ONLY JSON matching the schema.`;
+      const userPayload = {
+        task: 'BATCH_CHAPTER_CONTEXT_SUMMARIZATION',
+        target_language: state.storyMeta.targetLang || 'Tiếng Việt',
+        story_genre: state.storyMeta.genre || undefined,
+        story_premise: state.storyMeta.premise || undefined,
+        glossary: state.glossary.slice(0, 200).map(g => ({ source: g.source, target: g.target, category: g.category })),
+        chapters_to_summarize: chapters.map(ch => ({
+          chapter_id: ch.id,
+          original_title: ch.title,
+          text: ch.paragraphs.map(p => p.source).join('\n')
+        })),
+        required_output_json_schema: {
+          summaries: [
+            {
+              chapter_id: 'string (must match input)',
+              translated_title: 'string (concise chapter title in target language)',
+              summary: 'string (2-4 concise sentences in target language)',
+              characters: ['string (names of characters appearing in this chapter, in target language)']
+            }
+          ]
+        }
+      };
+      return { systemInstruction, userContent: JSON.stringify(userPayload, null, 2) };
+    }
+
     function buildBatchTranslationPayload(chapterIds) {
       const targetChapters = state.chapters.filter(c => chapterIds.includes(c.id));
       const summaries = getRelevantDynamicSummaries(chapterIds);
+      const firstTargetIdx = state.chapters.findIndex(c => chapterIds.includes(c.id));
+      const anchorForGlossary = firstTargetIdx > 0 ? firstTargetIdx - 1 : firstTargetIdx;
+      const glossaryForPayload = state.hideInactiveGlossary
+        ? getFilteredActiveGlossary(anchorForGlossary, targetChapters).active
+        : state.glossary;
 
       const systemInstruction = `${state.corePrompt.trim()}\n\n[STORY TRANSLATION DIRECTIVES]\n${state.storyPrompt.trim()}`;
 
@@ -1269,7 +1444,7 @@ Quy tắc thuật ngữ & xưng hô:
         target_language: state.storyMeta.targetLang || 'Tiếng Việt',
         story_genre: state.storyMeta.genre || undefined,
         story_premise: state.storyMeta.premise || undefined,
-        glossary: state.glossary.map(g => ({
+        glossary: glossaryForPayload.map(g => ({
           source: g.source,
           target: g.target,
           category: g.category,
@@ -2374,6 +2549,221 @@ Quy tắc thuật ngữ & xưng hô:
       }
     }
 
+    function openMidStoryPrepModal() {
+      if (state.chapters.length < 2) {
+        showToast('Cần có ít nhất 2 chương trong dự án để khởi tạo từ giữa truyện.', 'warn');
+        return;
+      }
+      const sel = document.getElementById('midStoryStartChapterSelect');
+      sel.innerHTML = state.chapters.map((ch, idx) =>
+        `<option value="${ch.id}">CH-${String(idx + 1).padStart(2, '0')} — ${escapeHtml(ch.translatedTitle || ch.title)}</option>`
+      ).join('');
+      const activeIdx = state.chapters.findIndex(c => c.id === state.activeChapterId);
+      const defaultIdx = activeIdx > 0 ? activeIdx : Math.min(1, state.chapters.length - 1);
+      sel.value = state.chapters[defaultIdx].id;
+      document.getElementById('midStorySummaryCount').value = Math.min(15, defaultIdx) || 15;
+      updateMidStoryPlanPreview();
+      openModal('modalMidStoryPrep');
+    }
+
+    function updateMidStoryPlanPreview() {
+      const previewEl = document.getElementById('midStoryPlanPreview');
+      if (!previewEl || !state.chapters.length) return;
+      const startId = document.getElementById('midStoryStartChapterSelect').value;
+      const startIdx = state.chapters.findIndex(c => c.id === startId);
+      const runSum = document.getElementById('midStoryRunSummaries').checked;
+      const skipExisting = document.getElementById('midStorySkipExistingSummaries').checked;
+      const runGlos = document.getElementById('midStoryRunGlossary').checked;
+      const sumCount = Math.max(1, Math.min(100, Number(document.getElementById('midStorySummaryCount').value) || 15));
+
+      if (startIdx <= 0) {
+        previewEl.innerHTML = 'Bạn đang chọn <strong>Chương 1</strong> nên chưa có chương trước đó để tóm tắt hoặc quét Glossary. Hãy chọn từ <strong>Chương 2</strong> trở đi.';
+        return;
+      }
+
+      const sumStart = Math.max(0, startIdx - sumCount);
+      const sumSlice = state.chapters.slice(sumStart, startIdx);
+      const sumNeed = skipExisting ? sumSlice.filter(c => !(c.summary && c.summary.trim())) : sumSlice;
+      const parts = [];
+      if (runSum) {
+        parts.push(`<strong>Bước 1 (Tóm tắt):</strong> Chương ${sumStart + 1} → ${startIdx} (${sumNeed.length}/${sumSlice.length} chương cần gọi AI).`);
+      }
+      if (runGlos) {
+        parts.push(`<strong>Bước 2 (Glossary):</strong> Quét toàn bộ Chương 1 → ${startIdx} (${startIdx} chương, tự động chia lô an toàn).`);
+      }
+      if (!parts.length) {
+        previewEl.innerHTML = 'Hãy chọn ít nhất một bước để thực hiện.';
+      } else {
+        previewEl.innerHTML = parts.join('<br/>');
+      }
+    }
+
+    function chunkChaptersByChars(chapters, maxChars = 26000, maxChapters = 8) {
+      const chunks = [];
+      let current = [];
+      let currentChars = 0;
+      for (const ch of chapters) {
+        const chLen = ch.paragraphs.reduce((acc, p) => acc + (p.source || '').length, 0) + (ch.title || '').length;
+        if (current.length && (current.length >= maxChapters || currentChars + chLen > maxChars)) {
+          chunks.push(current);
+          current = [];
+          currentChars = 0;
+        }
+        current.push(ch);
+        currentChars += chLen;
+      }
+      if (current.length) chunks.push(current);
+      return chunks;
+    }
+
+    async function runMidStoryPreparation() {
+      const startId = document.getElementById('midStoryStartChapterSelect').value;
+      const startIdx = state.chapters.findIndex(c => c.id === startId);
+      if (startIdx <= 0) {
+        showToast('Hãy chọn chương bắt đầu từ Chương 2 trở đi.', 'warn');
+        return;
+      }
+      const runSum = document.getElementById('midStoryRunSummaries').checked;
+      const skipExisting = document.getElementById('midStorySkipExistingSummaries').checked;
+      const runGlos = document.getElementById('midStoryRunGlossary').checked;
+      const sumCount = Math.max(1, Math.min(100, Number(document.getElementById('midStorySummaryCount').value) || 15));
+
+      if (!runSum && !runGlos) {
+        showToast('Hãy chọn ít nhất 1 bước (Tóm tắt hoặc Quét Glossary).', 'warn');
+        return;
+      }
+
+      closeModal('modalMidStoryPrep');
+      stopAutoTranslateFlag = false;
+      const stopBtn = document.getElementById('btnStopAutoTranslate');
+      stopBtn.classList.remove('hidden');
+
+      const delayMs = Math.max(0, Number(state.batchCallDelaySec ?? 5)) * 1000;
+      let summarizedTotal = 0;
+      let glossaryAddedTotal = 0;
+
+      try {
+        // STEP 1: Summarize preceding N chapters (default 15)
+        if (runSum && !stopAutoTranslateFlag) {
+          const sumStart = Math.max(0, startIdx - sumCount);
+          const candidates = state.chapters.slice(sumStart, startIdx);
+          const toSummarize = skipExisting
+            ? candidates.filter(c => !(c.summary && c.summary.trim()))
+            : candidates;
+          const sumChunks = chunkChaptersByChars(toSummarize, 24000, 5);
+
+          for (let i = 0; i < sumChunks.length; i++) {
+            if (stopAutoTranslateFlag) break;
+            const chunk = sumChunks[i];
+            const firstNum = state.chapters.indexOf(chunk[0]) + 1;
+            const lastNum = state.chapters.indexOf(chunk[chunk.length - 1]) + 1;
+            setLoading(
+              true,
+              `Bước 1/2: Đang tóm tắt ngữ cảnh (lô ${i + 1}/${sumChunks.length})...`,
+              `Chương ${firstNum}–${lastNum} (trước Chương ${startIdx + 1})`
+            );
+            const { systemInstruction, userContent } = buildBatchSummaryPayload(chunk);
+            const result = await callLLM(systemInstruction, userContent, () => ({
+              summaries: chunk.map(c => ({
+                chapter_id: c.id,
+                translated_title: c.translatedTitle || c.title,
+                summary: `[Demo] Tóm tắt diễn biến chính của ${c.title}, cập nhật nhân vật và bối cảnh cho các chương sau.`,
+                characters: []
+              }))
+            }));
+
+            const items = Array.isArray(result?.summaries) ? result.summaries : [];
+            for (const item of items) {
+              const ch = state.chapters.find(c => c.id === item.chapter_id);
+              if (!ch) continue;
+              if (item.summary && String(item.summary).trim()) {
+                ch.summary = String(item.summary).trim();
+                summarizedTotal++;
+              }
+              if (item.translated_title && !ch.translatedTitle) {
+                ch.translatedTitle = String(item.translated_title).trim();
+              }
+              if (Array.isArray(item.characters) && item.characters.length) {
+                ch.characters = item.characters.map(x => String(x).trim()).filter(Boolean);
+              }
+            }
+            saveProject();
+            renderAll();
+
+            if (i < sumChunks.length - 1 && delayMs > 0 && !stopAutoTranslateFlag) {
+              setLoading(true, `Bước 1/2: Chờ ${delayMs / 1000}s trước lô tóm tắt tiếp theo...`, `Đã tóm tắt ${summarizedTotal} chương`);
+              await new Promise(r => setTimeout(r, delayMs));
+            }
+          }
+        }
+
+        // STEP 2: Extract Glossary from ALL chapters prior to startIdx
+        if (runGlos && !stopAutoTranslateFlag) {
+          const allPrior = state.chapters.slice(0, startIdx);
+          const glosChunks = chunkChaptersByChars(allPrior, 28000, 10);
+
+          for (let i = 0; i < glosChunks.length; i++) {
+            if (stopAutoTranslateFlag) break;
+            const chunk = glosChunks[i];
+            const firstNum = state.chapters.indexOf(chunk[0]) + 1;
+            const lastNum = state.chapters.indexOf(chunk[chunk.length - 1]) + 1;
+            setLoading(
+              true,
+              `Bước 2/2: Đang quét Glossary (lô ${i + 1}/${glosChunks.length})...`,
+              `Chương ${firstNum}–${lastNum} / ${startIdx} chương trước đó`
+            );
+            const { systemInstruction, userContent } = buildGlossaryExtractionPayload(chunk);
+            const result = await callLLM(systemInstruction, userContent, () => ({
+              terms: [
+                { source: `Thuật ngữ CH-${firstNum}`, target: `Bản dịch CH-${firstNum}`, category: 'Thuật ngữ', note: `Trích xuất demo từ lô Chương ${firstNum}-${lastNum}` }
+              ]
+            }));
+
+            const terms = Array.isArray(result?.terms) ? result.terms : [];
+            for (const t of terms) {
+              if (!t.source || !t.target) continue;
+              const srcKey = String(t.source).trim();
+              const exists = state.glossary.some(g => g.source.trim() === srcKey);
+              if (!exists) {
+                state.glossary.push({
+                  id: 'g_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                  source: srcKey,
+                  target: String(t.target).trim(),
+                  category: normalizeGlossaryCategory(t.category, t.source, t.target, t.note),
+                  note: t.note || ''
+                });
+                glossaryAddedTotal++;
+              }
+            }
+            saveProject();
+            renderAll();
+
+            if (i < glosChunks.length - 1 && delayMs > 0 && !stopAutoTranslateFlag) {
+              setLoading(true, `Bước 2/2: Chờ ${delayMs / 1000}s trước lô quét Glossary tiếp theo...`, `Đã thêm ${glossaryAddedTotal} thuật ngữ mới`);
+              await new Promise(r => setTimeout(r, delayMs));
+            }
+          }
+        }
+
+        // Jump active chapter to the chosen starting chapter
+        state.activeChapterId = state.chapters[startIdx].id;
+        state.selectedChapterIds = state.chapters.slice(startIdx, startIdx + (state.batchSize || 3)).map(c => c.id);
+        saveProject();
+        renderAll();
+
+        if (stopAutoTranslateFlag) {
+          showToast(`Đã dừng giữa chừng. Đã lưu ${summarizedTotal} tóm tắt và ${glossaryAddedTotal} thuật ngữ mới.`, 'info');
+        } else {
+          showToast(`Hoàn tất khởi tạo trước Chương ${startIdx + 1}: ${summarizedTotal} tóm tắt mới, ${glossaryAddedTotal} thuật ngữ Glossary!`, 'success');
+        }
+      } catch (err) {
+        showToast(err.message || 'Lỗi khi khởi tạo ngữ cảnh giữa truyện.', 'error');
+      } finally {
+        stopBtn.classList.add('hidden');
+        setLoading(false);
+      }
+    }
+
     async function runGenerateSystemPrompt() {
       const { systemInstruction, userContent } = buildSystemPromptGenPayload();
       setLoading(true, 'AI đang phân tích bối cảnh & tạo System Prompt...', 'Tự điền Thể loại, Mô tả bối cảnh và Quy tắc dịch');
@@ -3048,7 +3438,28 @@ Quy tắc dịch:
           }).join('');
       }
 
-      const filtered = state.glossary.filter(g => {
+      const hideWindow = Math.max(1, Number(state.glossaryInactiveWindow) || 20);
+      const quickHideCb = document.getElementById('glossaryQuickHideInactive');
+      const quickHideLabel = document.getElementById('glossaryQuickHideInactiveLabel');
+      if (quickHideCb) quickHideCb.checked = !!state.hideInactiveGlossary;
+      if (quickHideLabel) quickHideLabel.textContent = `Ẩn từ cũ (>${hideWindow} ch)`;
+
+      const anchorIdx = getActiveGlossaryAnchorIdx();
+      const activity = getFilteredActiveGlossary(anchorIdx);
+      const baseGlossary = state.hideInactiveGlossary ? activity.active : state.glossary;
+
+      const bannerEl = document.getElementById('glossaryHiddenBanner');
+      if (bannerEl) {
+        if (state.hideInactiveGlossary && activity.hiddenCount > 0 && state.chapters.length > 0) {
+          bannerEl.classList.remove('hidden');
+          bannerEl.innerHTML = `<span>Đang ẩn <strong>${activity.hiddenCount}/${state.glossary.length}</strong> thuật ngữ không xuất hiện trong <strong>${activity.windowSize} chương</strong> gần nhất (tính đến <strong>CH-${String(activity.anchorIdx + 1).padStart(2, '0')}</strong>).</span><button id="btnBannerShowAllGlossary" type="button" class="px-2 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 font-semibold transition">Hiện toàn bộ</button>`;
+        } else {
+          bannerEl.classList.add('hidden');
+          bannerEl.innerHTML = '';
+        }
+      }
+
+      const filtered = baseGlossary.filter(g => {
         const matchCat = cat === 'ALL' || g.category === cat;
         const matchText = !query ||
           (g.source || '').toLowerCase().includes(query) ||
@@ -3187,6 +3598,8 @@ Quy tắc dịch:
       document.getElementById('settingAutoAddGlossary').checked = state.autoAddGlossary !== false;
       document.getElementById('settingAutoUpdateSummary').checked = state.autoUpdateSummary !== false;
       document.getElementById('settingUseCornerQuotes').checked = !!state.useCornerQuotes;
+      document.getElementById('settingHideInactiveGlossary').checked = !!state.hideInactiveGlossary;
+      document.getElementById('settingGlossaryInactiveWindow').value = state.glossaryInactiveWindow ?? 20;
     }
 
     function renderGlossaryDiffModal() {
@@ -4343,6 +4756,8 @@ Quy tắc dịch:
         state.autoAddGlossary = document.getElementById('settingAutoAddGlossary').checked;
         state.autoUpdateSummary = document.getElementById('settingAutoUpdateSummary').checked;
         state.useCornerQuotes = document.getElementById('settingUseCornerQuotes').checked;
+        state.hideInactiveGlossary = document.getElementById('settingHideInactiveGlossary').checked;
+        state.glossaryInactiveWindow = Math.max(1, Math.min(500, Number(document.getElementById('settingGlossaryInactiveWindow').value) || 20));
         saveProject();
         renderAll();
         showToast(`Đã lưu cài đặt dịch thuật (${state.batchSize} chương/lượt, ngữ cảnh ${state.contextWindow} chương)!`, 'success');
@@ -4354,6 +4769,47 @@ Quy tắc dịch:
         renderReaderTab();
         showToast(state.useCornerQuotes ? 'Đã bật thay thế "" bằng 「」.' : 'Đã tắt thay thế 「」.', 'info');
       });
+
+      document.getElementById('settingHideInactiveGlossary').addEventListener('change', e => {
+        state.hideInactiveGlossary = e.target.checked;
+        saveProject();
+        renderGlossaryTable();
+        showToast(state.hideInactiveGlossary ? `Đã bật ẩn Glossary quá ${state.glossaryInactiveWindow || 20} chương không xuất hiện.` : 'Đã tắt tự động ẩn Glossary.', 'info');
+      });
+
+      document.getElementById('settingGlossaryInactiveWindow').addEventListener('change', e => {
+        state.glossaryInactiveWindow = Math.max(1, Math.min(500, Number(e.target.value) || 20));
+        e.target.value = state.glossaryInactiveWindow;
+        saveProject();
+        renderGlossaryTable();
+      });
+
+      document.getElementById('glossaryQuickHideInactive').addEventListener('change', e => {
+        state.hideInactiveGlossary = e.target.checked;
+        const setCb = document.getElementById('settingHideInactiveGlossary');
+        if (setCb) setCb.checked = state.hideInactiveGlossary;
+        saveProject();
+        renderGlossaryTable();
+      });
+
+      document.getElementById('glossaryHiddenBanner').addEventListener('click', e => {
+        if (e.target.closest('#btnBannerShowAllGlossary')) {
+          state.hideInactiveGlossary = false;
+          const setCb = document.getElementById('settingHideInactiveGlossary');
+          if (setCb) setCb.checked = false;
+          saveProject();
+          renderGlossaryTable();
+        }
+      });
+
+      // Mid-story context & glossary initialization
+      document.getElementById('btnOpenMidStoryPrep').addEventListener('click', openMidStoryPrepModal);
+      document.getElementById('btnOpenMidStoryPrepTranslate').addEventListener('click', openMidStoryPrepModal);
+      ['midStoryStartChapterSelect', 'midStorySummaryCount', 'midStoryRunSummaries', 'midStorySkipExistingSummaries', 'midStoryRunGlossary'].forEach(id => {
+        document.getElementById(id).addEventListener('change', updateMidStoryPlanPreview);
+        document.getElementById(id).addEventListener('input', updateMidStoryPlanPreview);
+      });
+      document.getElementById('btnRunMidStoryPrep').addEventListener('click', runMidStoryPreparation);
 
       document.getElementById('toggleDemoMode').addEventListener('change', e => {
         apiConfig.demoMode = e.target.checked;
