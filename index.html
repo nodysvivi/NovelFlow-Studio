@@ -77,6 +77,12 @@
     .rdlg {
       color: var(--reader-dialogue-color, inherit);
     }
+    /* Hiệu năng: bỏ qua layout/paint cho phần tử đang nằm ngoài màn hình */
+    [data-chapter-row], [data-acc-chapter], [data-g-card], [data-ctx-card] { content-visibility: auto; }
+    [data-chapter-row] { contain-intrinsic-size: auto 64px; }
+    [data-acc-chapter] { contain-intrinsic-size: auto 60px; }
+    [data-g-card] { contain-intrinsic-size: auto 46px; }
+    [data-ctx-card] { contain-intrinsic-size: auto 150px; }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col overflow-x-hidden">
@@ -1243,7 +1249,9 @@ Quy tắc thuật ngữ & xưng hô:
     const IDB_NAME = 'NovelFlowStudioDB';
     const IDB_VERSION = 1;
     const IDB_STORE = 'projects';
-    const IDB_PROJECT_KEY = 'current_project';
+    const IDB_PROJECT_KEY = 'current_project';          // định dạng cũ: 1 record chứa toàn bộ truyện
+    const IDB_META_KEY = 'project_meta_v3';            // định dạng mới: metadata + thứ tự chương
+    const IDB_CH_PREFIX = 'project_ch_v3:';            // định dạng mới: mỗi chương 1 record
 
     function mergeLoadedProject(saved) {
       const base = createEmptyState();
@@ -1315,38 +1323,145 @@ Quy tắc thuật ngữ & xưng hô:
       return _idbPromise;
     }
 
+    let _projectLoaded = false;              // chặn ghi đè khi chưa nạp xong dữ liệu
+    let _legacyRecordInIDB = false;          // còn record kiểu cũ cần dọn sau khi chuyển đổi
+    const _savedChapterSig = new Map();      // id chương -> chữ ký tại lần lưu gần nhất
+    const _forcedDirtyChapterIds = new Set();
+
+    function markChapterDirty(chId) {
+      if (chId) _forcedDirtyChapterIds.add(chId);
+    }
+
+    // Chữ ký rẻ (không cấp phát chuỗi lớn) để biết chương nào đã đổi kể từ lần lưu trước.
+    function chapterSignature(ch) {
+      let h = 17;
+      const mixNum = n => { h = (Math.imul(h, 31) + (n | 0)) | 0; };
+      const mixStr = s => {
+        if (typeof s !== 'string' || !s) { mixNum(0); return; }
+        const L = s.length;
+        mixNum(L);
+        mixNum(s.charCodeAt(0));
+        mixNum(s.charCodeAt(L >> 1));
+        mixNum(s.charCodeAt(L - 1));
+      };
+      mixStr(ch.title);
+      mixStr(ch.translatedTitle);
+      mixStr(ch.summary);
+      mixStr(ch.status);
+      mixNum(ch.pinned ? 1 : 0);
+      if (Array.isArray(ch.characters)) {
+        mixNum(ch.characters.length);
+        for (const c of ch.characters) mixStr(c);
+      }
+      const ps = Array.isArray(ch.paragraphs) ? ch.paragraphs : [];
+      mixNum(ps.length);
+      for (let i = 0; i < ps.length; i++) {
+        const p = ps[i];
+        mixNum(typeof p.source === 'string' ? p.source.length : 0); // nguồn gần như không đổi sau khi nhập
+        mixStr(p.text);
+        mixStr(p.aiText);
+        mixNum((p.modified ? 1 : 0) | (p.manualOpen ? 2 : 0));
+      }
+      return h;
+    }
+
     async function loadProjectFromIDB() {
       try {
         const db = await openProjectIDB();
         return await new Promise((resolve, reject) => {
           const tx = db.transaction(IDB_STORE, 'readonly');
           const store = tx.objectStore(IDB_STORE);
-          const req = store.get(IDB_PROJECT_KEY);
-          req.onsuccess = () => resolve(req.result?.data || null);
-          req.onerror = () => reject(req.error);
+          let result = null;
+          const metaReq = store.get(IDB_META_KEY);
+          metaReq.onsuccess = () => {
+            const meta = metaReq.result?.data;
+            if (meta && Array.isArray(meta.chapterOrder)) {
+              const allReq = store.getAll(IDBKeyRange.bound(IDB_CH_PREFIX, IDB_CH_PREFIX + '\uffff'));
+              allReq.onsuccess = () => {
+                const byId = new Map();
+                for (const rec of allReq.result || []) {
+                  if (rec && rec.data && rec.data.id) byId.set(rec.data.id, rec.data);
+                }
+                const chapters = [];
+                for (const id of meta.chapterOrder) {
+                  const c = byId.get(id);
+                  if (c) chapters.push(c);
+                }
+                const { chapterOrder, ...rest } = meta;
+                result = { ...rest, chapters };
+                _savedChapterSig.clear();
+                for (const c of chapters) _savedChapterSig.set(c.id, chapterSignature(c));
+              };
+            } else {
+              const legacyReq = store.get(IDB_PROJECT_KEY);
+              legacyReq.onsuccess = () => {
+                result = legacyReq.result?.data || null;
+                if (result) _legacyRecordInIDB = true;
+              };
+            }
+          };
+          tx.oncomplete = () => resolve(result);
+          tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error || new Error('IDB read aborted'));
         });
       } catch (e) {
         return null;
       }
     }
 
+    // Chỉ ghi metadata + những chương thực sự thay đổi (thay vì clone toàn bộ ~50MB mỗi lần lưu).
     async function flushProjectToIDB() {
+      if (!_projectLoaded) return;
       if (_idbWriteInFlight) {
         _idbWritePending = true;
         return;
       }
       _idbWriteInFlight = true;
+      let forcedSnapshot = null;
       try {
         const db = await openProjectIDB();
+
+        const curIds = new Set();
+        const dirty = [];
+        for (const ch of state.chapters) {
+          curIds.add(ch.id);
+          const sig = chapterSignature(ch);
+          if (_forcedDirtyChapterIds.has(ch.id) || _savedChapterSig.get(ch.id) !== sig) {
+            dirty.push({ ch, sig });
+          }
+        }
+        const removedIds = [];
+        for (const id of _savedChapterSig.keys()) {
+          if (!curIds.has(id)) removedIds.push(id);
+        }
+        forcedSnapshot = new Set(_forcedDirtyChapterIds);
+        _forcedDirtyChapterIds.clear();
+        const dropLegacy = _legacyRecordInIDB;
+
         await new Promise((resolve, reject) => {
           const tx = db.transaction(IDB_STORE, 'readwrite');
-          tx.objectStore(IDB_STORE).put({ id: IDB_PROJECT_KEY, data: state, updatedAt: Date.now() });
+          const store = tx.objectStore(IDB_STORE);
+          const { chapters, ...rest } = state;
+          store.put({
+            id: IDB_META_KEY,
+            data: { ...rest, chapterOrder: state.chapters.map(c => c.id) },
+            updatedAt: Date.now()
+          });
+          for (const { ch } of dirty) store.put({ id: IDB_CH_PREFIX + ch.id, data: ch });
+          for (const id of removedIds) store.delete(IDB_CH_PREFIX + id);
+          if (dropLegacy) store.delete(IDB_PROJECT_KEY);
           tx.oncomplete = () => resolve();
           tx.onerror = () => reject(tx.error);
           tx.onabort = () => reject(tx.error || new Error('IDB transaction aborted'));
         });
+
+        for (const { ch, sig } of dirty) _savedChapterSig.set(ch.id, sig);
+        for (const id of removedIds) _savedChapterSig.delete(id);
+        if (dropLegacy) _legacyRecordInIDB = false;
+        forcedSnapshot = null;
       } catch (e) {
-        // Fallback silently if IDB is blocked in restricted iframe
+        // Lỗi (IDB bị chặn, hết dung lượng...): giữ lại đánh dấu để lần lưu sau thử lại.
+        if (forcedSnapshot) for (const id of forcedSnapshot) _forcedDirtyChapterIds.add(id);
       } finally {
         _idbWriteInFlight = false;
         if (_idbWritePending) {
@@ -1421,6 +1536,65 @@ Quy tắc thuật ngữ & xưng hô:
     // =========================================================================
     // 3. UI HELPERS (Toasts, Modals, Loading, Escaping)
     // =========================================================================
+    function debounce(fn, ms = 200) {
+      let t = null;
+      return (...args) => {
+        if (t) clearTimeout(t);
+        t = setTimeout(() => { t = null; fn(...args); }, ms);
+      };
+    }
+
+    // Đếm đoạn đã sửa tay: vòng lặp thường, không cấp phát mảng trung gian
+    function countEditedParagraphs() {
+      let n = 0;
+      for (const c of state.chapters) {
+        const ps = c.paragraphs;
+        if (!ps) continue;
+        for (let i = 0; i < ps.length; i++) if (ps[i].modified) n++;
+      }
+      return n;
+    }
+    let _editedCountTimer = null;
+    function scheduleEditedCountRefresh() {
+      if (_editedCountTimer) clearTimeout(_editedCountTimer);
+      _editedCountTimer = setTimeout(() => {
+        _editedCountTimer = null;
+        const el = document.getElementById('editedParaCount');
+        if (el) el.textContent = countEditedParagraphs();
+      }, 300);
+    }
+
+    // Ước lượng token cho lô đã chọn: dời sang sau (debounce) để không chặn thao tác click/gõ
+    let _tokenEstimateTimer = null;
+    function scheduleTokenEstimate() {
+      if (_tokenEstimateTimer) clearTimeout(_tokenEstimateTimer);
+      _tokenEstimateTimer = setTimeout(() => {
+        _tokenEstimateTimer = null;
+        const badge = document.getElementById('tokenEstimateBadge');
+        if (!badge) return;
+        const selIds = state.selectedChapterIds;
+        const previewIds = selIds.length ? selIds : (state.activeChapterId ? [state.activeChapterId] : []);
+        if (!previewIds.length) { badge.textContent = '~0 tok'; return; }
+        try {
+          if (previewIds.length > 30) {
+            // Chọn quá nhiều chương: ước lượng nhanh theo số ký tự, không dựng payload JSON
+            const idSet = new Set(previewIds);
+            let chars = 0;
+            for (const ch of state.chapters) {
+              if (!idSet.has(ch.id)) continue;
+              for (const p of ch.paragraphs) chars += (p.source ? p.source.length : 0) + 40;
+            }
+            badge.textContent = `~${Math.ceil(chars / 2.6).toLocaleString()} tok`;
+          } else {
+            const payload = buildBatchTranslationPayload(previewIds);
+            badge.textContent = `~${estimateTokens(payload.systemInstruction + payload.userContent).toLocaleString()} tok`;
+          }
+        } catch (e) {
+          badge.textContent = '~? tok';
+        }
+      }, 250);
+    }
+
     function escapeHtml(str) {
       return String(str ?? '')
         .replace(/&/g, '&amp;')
@@ -2354,6 +2528,7 @@ Quy tắc thuật ngữ & xưng hô:
       }
       if (resCh.summary && (state.autoUpdateSummary !== false || !ch.summary)) ch.summary = resCh.summary;
       ch.status = 'translated';
+      markChapterDirty(ch.id);
 
       if (Array.isArray(resCh.paragraphs)) {
         resCh.paragraphs.forEach((rp, idx) => {
@@ -2681,6 +2856,7 @@ Quy tắc thuật ngữ & xưng hô:
                   if (targetP && typeof pp.translated === 'string' && pp.translated !== targetP.text) {
                     targetP.text = pp.translated;
                     targetP.aiText = pp.translated;
+                    markChapterDirty(ch.id);
                     targetP.modified = false;
                     updatedParasCount++;
                     updatedChaptersSet.add(ch.id);
@@ -3411,15 +3587,8 @@ Quy tắc dịch:
       }
       bSel.value = bVal;
 
-      // Estimate tokens for selected batch (or active chapter)
-      const previewIds = selIds.length ? selIds : (state.activeChapterId ? [state.activeChapterId] : []);
-      if (previewIds.length) {
-        const payload = buildBatchTranslationPayload(previewIds);
-        const tokens = estimateTokens(payload.systemInstruction + payload.userContent);
-        document.getElementById('tokenEstimateBadge').textContent = `~${tokens.toLocaleString()} tok`;
-      } else {
-        document.getElementById('tokenEstimateBadge').textContent = '~0 tok';
-      }
+      // Estimate tokens for selected batch (or active chapter) — chạy trễ/debounce
+      scheduleTokenEstimate();
 
       if (!state.chapters.length) {
         listEl.innerHTML = `<div class="p-4 text-center text-xs text-slate-400">Chưa có chương nào. Nhấn "Nhập file" để bắt đầu.</div>`;
@@ -3556,8 +3725,7 @@ Quy tắc dịch:
       const batchLbl = document.getElementById('btnTranslateBatchFromCurrentLabel');
       if (batchLbl) batchLbl.textContent = `Dịch lô ${state.batchSize || 3} chương`;
 
-      const totalEdited = state.chapters.reduce((acc, c) => acc + c.paragraphs.filter(p => p.modified).length, 0);
-      document.getElementById('editedParaCount').textContent = totalEdited;
+      document.getElementById('editedParaCount').textContent = countEditedParagraphs();
 
       if (!state.chapters.length) {
         renderTranslatePaginationBars([], 1);
@@ -4396,11 +4564,11 @@ Quy tắc dịch:
 
 
 
-      document.getElementById('translateChapterSearch').addEventListener('input', () => {
+      document.getElementById('translateChapterSearch').addEventListener('input', debounce(() => {
         translateCurrentPage = 1;
         renderTranslateWorkspace();
         if (typeof lucide !== 'undefined') lucide.createIcons();
-      });
+      }, 220));
 
       document.getElementById('translateStatusFilter').addEventListener('change', () => {
         translateCurrentPage = 1;
@@ -4443,6 +4611,7 @@ Quy tắc dịch:
           const ch = state.chapters.find(c => c.id === titleInput.dataset.chTitleInput);
           if (ch) {
             ch.translatedTitle = titleInput.value;
+            markChapterDirty(ch.id);
             scheduleSaveProject(400);
           }
           return;
@@ -4452,6 +4621,7 @@ Quy tắc dịch:
           const ch = state.chapters.find(c => c.id === sumInput.dataset.chSummaryInput);
           if (ch) {
             ch.summary = sumInput.value;
+            markChapterDirty(ch.id);
             scheduleSaveProject(400);
             renderHeaderBadges();
           }
@@ -4465,8 +4635,8 @@ Quy tắc dịch:
         p.text = ta.value;
         p.modified = p.aiText ? (p.text.trim() !== p.aiText.trim()) : Boolean(p.text.trim());
         scheduleSaveProject(400);
-        const totalEdited = state.chapters.reduce((acc, c) => acc + c.paragraphs.filter(x => x.modified).length, 0);
-        document.getElementById('editedParaCount').textContent = totalEdited;
+        markChapterDirty(ch.id);
+        scheduleEditedCountRefresh();
       });
 
       paraList.addEventListener('change', e => {
@@ -4899,6 +5069,7 @@ Quy tắc dịch:
           ...activePhraseTokens.slice(activePhraseEnd + 1)
         ];
         p.text = updatedTokens.join('');
+        markChapterDirty(ch.id);
         p.modified = p.aiText ? (p.text.trim() !== p.aiText.trim()) : Boolean(p.text.trim());
         if (ch.status !== 'translated' && p.text.trim()) {
           ch.status = 'translated';
@@ -5084,10 +5255,10 @@ Quy tắc dịch:
         showToast('Đã xuất file glossary.json!', 'success');
       });
 
-      document.getElementById('glossarySearch').addEventListener('input', () => {
+      document.getElementById('glossarySearch').addEventListener('input', debounce(() => {
         renderGlossaryTable();
         if (typeof lucide !== 'undefined') lucide.createIcons();
-      });
+      }, 180));
       document.getElementById('glossaryCategoryFilter').addEventListener('change', () => {
         renderGlossaryTable();
         if (typeof lucide !== 'undefined') lucide.createIcons();
@@ -5292,6 +5463,7 @@ Quy tắc dịch:
         const ch = state.chapters.find(c => c.id === ta.dataset.ctxSummary);
         if (ch) {
           ch.summary = ta.value;
+          markChapterDirty(ch.id);
           scheduleSaveProject(400);
           renderHeaderBadges();
           const inlineSum = document.querySelector(`[data-ch-summary-input="${ch.id}"]`);
@@ -5679,7 +5851,7 @@ Quy tắc dịch:
         }
       });
 
-      document.getElementById('btnConfirmImport').addEventListener('click', () => {
+      document.getElementById('btnConfirmImport').addEventListener('click', async () => {
         const raw = importFullRawText || document.getElementById('pasteRawInput').value;
         const mode = document.getElementById('splitPresetSelect').value;
         const regexStr = document.getElementById('splitRegexInput').value;
@@ -5689,6 +5861,8 @@ Quy tắc dịch:
           showToast('Hãy chọn file hoặc dán nội dung truyện trước.', 'warn');
           return;
         }
+        setLoading(true, 'Đang tách chương & lưu...', 'Truyện lớn có thể mất vài giây, vui lòng đợi');
+        await new Promise(r => setTimeout(r, 60)); // nhường trình duyệt vẽ spinner trước khi xử lý nặng
         try {
           const newChapters = splitRawTextIntoChapters(raw, regexStr, mode);
           if (!newChapters.length) throw new Error('Không tách được chương nào.');
@@ -5707,6 +5881,8 @@ Quy tắc dịch:
           showToast(`Đã nhập ${newChapters.length} chương thành công!`, 'success');
         } catch (err) {
           showToast(err.message || 'Lỗi tách chương.', 'error');
+        } finally {
+          setLoading(false);
         }
       });
     }
@@ -5721,9 +5897,13 @@ Quy tắc dịch:
       if (savedIDB) {
         state = mergeLoadedProject(savedIDB);
         syncTranslatePageToChapter(state.activeChapterId);
+        _projectLoaded = true;
+        // Dữ liệu cũ (1 record khổng lồ) -> tự chuyển sang định dạng theo từng chương
+        if (_legacyRecordInIDB) saveProject();
         renderAll();
       } else {
         const legacy = loadFromStorage(STORAGE_KEY_PROJECT, null);
+        _projectLoaded = true;
         if (legacy && (Array.isArray(legacy.chapters) || Array.isArray(legacy.glossary))) {
           state = mergeLoadedProject(legacy);
           syncTranslatePageToChapter(state.activeChapterId);
@@ -5733,6 +5913,13 @@ Quy tắc dịch:
         }
       }
     });
+
+    // Không để mất thay đổi đang chờ debounce khi đóng/ẩn tab
+    function flushPendingSaveNow() { if (_saveProjectTimer) saveProject(); }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flushPendingSaveNow();
+    });
+    window.addEventListener('pagehide', flushPendingSaveNow);
   </script>
 </body>
 </html>
