@@ -115,7 +115,7 @@
       <div class="flex items-center gap-1.5 shrink-0">
         <span id="apiModePill" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
           <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-          <span id="apiModeLabel">Chế độ Demo</span>
+          <span id="apiModeLabel">Chưa có API Key</span>
         </span>
         <button id="btnOpenImport" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1.5 transition" title="Nhập file truyện">
           <i data-lucide="upload" class="w-3.5 h-3.5"></i>
@@ -593,23 +593,13 @@
               </div>
             </div>
 
-            <div class="flex items-center justify-between p-3 rounded-xl bg-amber-500/10 border border-amber-500/25">
-              <div>
-                <p class="text-xs font-semibold text-amber-700 dark:text-amber-400">Chế độ Demo (Mô phỏng không cần API Key)</p>
-                <p class="text-[11px] text-slate-600 dark:text-slate-400">Tắt chế độ này khi bạn đã nhập API Key thật để gọi LLM trực tiếp.</p>
-              </div>
-              <label class="relative inline-flex items-center cursor-pointer">
-                <input id="toggleDemoMode" type="checkbox" class="sr-only peer" checked />
-                <div class="w-10 h-5 bg-slate-300 dark:bg-slate-700 peer-checked:bg-amber-500 rounded-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-5"></div>
-              </label>
-            </div>
-
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Nhà cung cấp (Provider)</label>
                 <select id="apiProviderSelect" class="w-full text-xs sm:text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2">
                   <option value="gemini">Google Gemini API (Native JSON)</option>
-                  <option value="openai">OpenAI / Compatible (HTTPS)</option>
+                  <option value="custom">Custom (OpenAI-Compatible / Proxy)</option>
+                  <option value="openai">OpenAI API</option>
                   <option value="deepseek">DeepSeek API</option>
                   <option value="openrouter">OpenRouter API</option>
                 </select>
@@ -627,8 +617,9 @@
             </div>
 
             <div>
-              <label class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Endpoint URL (HTTPS)</label>
-              <input id="apiEndpointInput" type="text" class="w-full text-xs font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2" />
+              <label class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Endpoint URL (HTTPS / Base URL)</label>
+              <input id="apiEndpointInput" type="text" placeholder="VD: https://.../v1 (tự nối /chat/completions nếu thiếu)" class="w-full text-xs font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2" />
+              <p class="text-[10px] text-slate-400 mt-1">Với Custom / OpenAI-Compatible: chỉ cần nhập Base URL (VD: <code>https://.../v1</code>), hệ thống tự nối <code>/chat/completions</code> nếu thiếu.</p>
             </div>
 
             <div>
@@ -664,9 +655,16 @@
               </div>
             </div>
 
-            <button id="btnSaveApiSettings" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
-              Lưu cấu hình API
-            </button>
+            <div id="apiTestStatus" class="hidden text-xs rounded-xl px-3 py-2 border"></div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button id="btnTestApiConnection" type="button" class="w-full py-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                <i data-lucide="plug-zap" class="w-3.5 h-3.5"></i> Test Connection
+              </button>
+              <button id="btnSaveApiSettings" class="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
+                Lưu cấu hình API
+              </button>
+            </div>
           </div>
 
           <!-- Translation Parameters Settings -->
@@ -1188,7 +1186,6 @@ Quy tắc thuật ngữ & xưng hô:
     }
 
     const DEFAULT_API_CONFIG = {
-      demoMode: true,
       provider: 'gemini',
       model: 'gemini-2.5-flash',
       endpoint: 'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent',
@@ -1203,6 +1200,10 @@ Quy tắc thuật ngữ & xưng hô:
       gemini: {
         model: 'gemini-2.5-flash',
         endpoint: 'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent'
+      },
+      custom: {
+        model: '',
+        endpoint: ''
       },
       openai: {
         model: 'gpt-4o-mini',
@@ -1741,6 +1742,13 @@ Quy tắc thuật ngữ & xưng hô:
       return completed;
     }
 
+    function normalizeOpenAIChatEndpoint(rawEndpoint) {
+      let url = String(rawEndpoint || '').trim().replace(/\/+$/, '');
+      if (!url) return '';
+      if (/\/chat\/completions$/i.test(url)) return url;
+      return url + '/chat/completions';
+    }
+
     async function sendSingleLLMRequest(key, systemInstruction, userContent, signal, options = {}) {
       const { stream = false, onStreamText = null, disableEffort = false } = options;
       const effort = disableEffort ? 'default' : (apiConfig.effort || 'default');
@@ -1832,6 +1840,8 @@ Quy tắc thuật ngữ & xưng hô:
         }
         return extractJsonFromText(text);
       } else {
+        const chatUrl = normalizeOpenAIChatEndpoint(apiConfig.endpoint);
+        if (!chatUrl) throw new Error('Chưa nhập Endpoint URL.');
         const headers = {
           'Content-Type': 'application/json',
           'Authorization': `Bearer ${key}`
@@ -1848,11 +1858,12 @@ Quy tắc thuật ngữ & xưng hô:
         };
         const rEffort = buildOpenAIReasoningEffort(apiConfig.model, effort);
         if (rEffort) body.reasoning_effort = rEffort;
-        if (apiConfig.provider === 'openai' || apiConfig.provider === 'deepseek') {
+        const useJsonFormat = !options.disableJsonFormat && (apiConfig.provider === 'openai' || apiConfig.provider === 'deepseek');
+        if (useJsonFormat) {
           body.response_format = { type: 'json_object' };
         }
 
-        const res = await fetch(apiConfig.endpoint.trim(), {
+        const res = await fetch(chatUrl, {
           method: 'POST',
           signal,
           headers,
@@ -1863,7 +1874,10 @@ Quy tắc thuật ngữ & xưng hô:
           if (res.status === 400 && rEffort && !disableEffort && /(reasoning|effort|unsupported|unknown|invalid)/i.test(errText)) {
             return sendSingleLLMRequest(key, systemInstruction, userContent, signal, { ...options, disableEffort: true });
           }
-          throw new Error(`API (${res.status}): ${errText.slice(0, 140)}`);
+          if ((res.status === 400 || res.status === 422) && useJsonFormat && /(response_format|json_object|unsupported|invalid)/i.test(errText)) {
+            return sendSingleLLMRequest(key, systemInstruction, userContent, signal, { ...options, disableJsonFormat: true });
+          }
+          throw new Error(`API (${res.status}): ${errText.slice(0, 160)}`);
         }
 
         if (stream && res.body) {
@@ -1906,22 +1920,10 @@ Quy tắc thuật ngữ & xưng hô:
       currentAbortController = new AbortController();
       const signal = currentAbortController.signal;
 
-      if (apiConfig.demoMode) {
-        await new Promise((resolve, reject) => {
-          const t = setTimeout(resolve, 550);
-          signal.addEventListener('abort', () => {
-            clearTimeout(t);
-            reject(new DOMException('Đã hủy tác vụ.', 'AbortError'));
-          }, { once: true });
-        });
-        currentAbortController = null;
-        return demoHandler();
-      }
-
       const keys = parseApiKeys(apiConfig.apiKey);
       if (!keys.length) {
         currentAbortController = null;
-        throw new Error('Chưa nhập API Key. Hãy vào tab "Cài đặt" để nhập ít nhất 1 key hoặc bật Chế độ Demo.');
+        throw new Error('Chưa nhập API Key. Hãy vào tab "Cài đặt" để nhập ít nhất 1 key.');
       }
 
       const startIdx = (Number(apiConfig.keyIndex) || 0) % keys.length;
@@ -1959,19 +1961,7 @@ Quy tắc thuật ngữ & xưng hô:
       const provider = document.getElementById('apiProviderSelect').value;
       const endpoint = document.getElementById('apiEndpointInput').value.trim();
       const keys = parseApiKeys(document.getElementById('apiKeyInput').value);
-      const isDemo = document.getElementById('toggleDemoMode').checked;
 
-      if (isDemo) {
-        const demoLists = {
-          gemini: ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash'],
-          openai: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini'],
-          deepseek: ['deepseek-chat', 'deepseek-reasoner'],
-          openrouter: ['google/gemini-2.5-flash', 'deepseek/deepseek-chat-v3-0324', 'anthropic/claude-3.7-sonnet']
-        };
-        populateFetchedModels(demoLists[provider] || demoLists.openai);
-        showToast('Đã nạp danh sách model (Chế độ Demo).', 'info');
-        return;
-      }
 
       if (!keys.length) {
         showToast('Hãy nhập ít nhất 1 API Key trước khi Fetch Models.', 'warn');
@@ -2035,6 +2025,95 @@ Quy tắc thuật ngữ & xưng hô:
       } finally {
         currentAbortController = null;
         setLoading(false);
+      }
+    }
+
+    async function testApiConnection() {
+      const provider = document.getElementById('apiProviderSelect').value;
+      const model = document.getElementById('apiModelInput').value.trim();
+      const rawEndpoint = document.getElementById('apiEndpointInput').value.trim();
+      const keys = parseApiKeys(document.getElementById('apiKeyInput').value);
+      const statusEl = document.getElementById('apiTestStatus');
+      const btn = document.getElementById('btnTestApiConnection');
+
+      const showStatus = (ok, text) => {
+        if (!statusEl) return;
+        statusEl.classList.remove('hidden');
+        statusEl.className = ok
+          ? 'text-xs rounded-xl px-3 py-2 border bg-emerald-500/10 border-emerald-500/30 text-emerald-600 dark:text-emerald-400 break-words'
+          : 'text-xs rounded-xl px-3 py-2 border bg-rose-500/10 border-rose-500/30 text-rose-600 dark:text-rose-400 break-words';
+        statusEl.textContent = text;
+      };
+
+      if (!keys.length) {
+        showStatus(false, 'Chưa nhập API Key.');
+        return;
+      }
+      if (!model) {
+        showStatus(false, 'Chưa nhập Tên Model.');
+        return;
+      }
+
+      const key = keys[0];
+      const t0 = performance.now();
+      if (btn) btn.disabled = true;
+      showStatus(true, 'Đang kiểm tra kết nối API...');
+
+      try {
+        if (provider === 'gemini') {
+          const cleanModel = model.replace(/^models\//, '');
+          const base = rawEndpoint || 'https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent';
+          let url = base.replace('{model}', encodeURIComponent(cleanModel));
+          url += (url.includes('?') ? '&' : '?') + `key=${encodeURIComponent(key)}`;
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: 'Reply with OK' }] }],
+              generationConfig: { maxOutputTokens: 16, temperature: 0 }
+            })
+          });
+          const ms = Math.round(performance.now() - t0);
+          if (!res.ok) {
+            const errText = await res.text();
+            throw new Error(`HTTP ${res.status}: ${errText.slice(0, 180)}`);
+          }
+          const data = await res.json();
+          const reply = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+          showStatus(true, `Kết nối thành công! (${ms}ms) · Model: ${cleanModel}${reply ? ` · Phản hồi: "${reply.slice(0, 40)}"` : ''}`);
+          showToast(`Test Connection thành công (${ms}ms)!`, 'success');
+        } else {
+          const chatUrl = normalizeOpenAIChatEndpoint(rawEndpoint);
+          if (!chatUrl) throw new Error('Chưa nhập Endpoint URL.');
+          const res = await fetch(chatUrl, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${key}`
+            },
+            body: JSON.stringify({
+              model,
+              max_tokens: 16,
+              temperature: 0,
+              messages: [{ role: 'user', content: 'Reply with OK' }]
+            })
+          });
+          const ms = Math.round(performance.now() - t0);
+          if (!res.ok) {
+            const errText = await res.text();
+            throw new Error(`HTTP ${res.status} (${chatUrl}): ${errText.slice(0, 180)}`);
+          }
+          const data = await res.json();
+          const reply = String(data?.choices?.[0]?.message?.content || '').trim();
+          showStatus(true, `Kết nối thành công! (${ms}ms) · URL: ${chatUrl}${reply ? ` · Phản hồi: "${reply.slice(0, 40)}"` : ''}`);
+          showToast(`Test Connection thành công (${ms}ms)!`, 'success');
+        }
+      } catch (err) {
+        const msg = err?.message || 'Lỗi kết nối không xác định';
+        showStatus(false, `Kết nối thất bại: ${msg}`);
+        showToast('Test Connection thất bại.', 'error');
+      } finally {
+        if (btn) btn.disabled = false;
       }
     }
 
@@ -3136,12 +3215,13 @@ Quy tắc dịch:
 
       const pill = document.getElementById('apiModePill');
       const label = document.getElementById('apiModeLabel');
-      if (apiConfig.demoMode) {
+      const hasKeys = parseApiKeys(apiConfig.apiKey).length > 0;
+      if (!hasKeys) {
         pill.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30';
-        label.textContent = 'Chế độ Demo';
+        label.textContent = 'Chưa có API Key';
       } else {
         pill.className = 'hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30';
-        label.textContent = `${apiConfig.provider.toUpperCase()} · ${apiConfig.model}`;
+        label.textContent = `${(apiConfig.provider || 'api').toUpperCase()} · ${apiConfig.model || 'model'}`;
       }
     }
 
@@ -3844,7 +3924,6 @@ Quy tắc dịch:
     }
 
     function renderSettingsTab() {
-      document.getElementById('toggleDemoMode').checked = !!apiConfig.demoMode;
       document.getElementById('apiProviderSelect').value = apiConfig.provider || 'gemini';
       document.getElementById('apiModelInput').value = apiConfig.model || '';
       document.getElementById('apiEndpointInput').value = apiConfig.endpoint || '';
@@ -4957,7 +5036,6 @@ Quy tắc dịch:
 
       document.getElementById('btnSaveApiSettings').addEventListener('click', () => {
         apiConfig = {
-          demoMode: document.getElementById('toggleDemoMode').checked,
           provider: document.getElementById('apiProviderSelect').value,
           model: document.getElementById('apiModelInput').value.trim(),
           endpoint: document.getElementById('apiEndpointInput').value.trim(),
@@ -5002,7 +5080,6 @@ Quy tắc dịch:
         const presetData = {
           id: 'preset_' + Date.now(),
           name,
-          demoMode: document.getElementById('toggleDemoMode').checked,
           provider: document.getElementById('apiProviderSelect').value,
           model: document.getElementById('apiModelInput').value.trim(),
           endpoint: document.getElementById('apiEndpointInput').value.trim(),
@@ -5029,7 +5106,6 @@ Quy tắc dịch:
         if (!preset) return;
         apiConfig = {
           ...apiConfig,
-          demoMode: !!preset.demoMode,
           provider: preset.provider,
           model: preset.model,
           endpoint: preset.endpoint,
@@ -5124,11 +5200,7 @@ Quy tắc dịch:
       });
       document.getElementById('btnRunMidStoryPrep').addEventListener('click', runMidStoryPreparation);
 
-      document.getElementById('toggleDemoMode').addEventListener('change', e => {
-        apiConfig.demoMode = e.target.checked;
-        saveApiConfig();
-        renderHeaderBadges();
-      });
+      document.getElementById('btnTestApiConnection').addEventListener('click', testApiConnection);
 
       // Project backup / restore
       document.getElementById('btnBackupProject').addEventListener('click', () => {
