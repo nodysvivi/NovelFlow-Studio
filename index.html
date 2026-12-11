@@ -814,7 +814,7 @@
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Biểu thức Regex</label>
-          <input id="splitRegexInput" type="text" value="^\s*(?:第[0-9零一二三四五六七八九十百千万两]+[章回节卷]|(?:序章|序幕|楔子|引子|前言|番外|外传|尾声|终章|后记|感言)).*$" class="w-full text-xs font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-2" />
+          <input id="splitRegexInput" type="text" value="^\s*(?:第[0-9零一二三四五六七八九十百千万两]+[章回节]|(?:序章|序幕|楔子|引子|前言|番外|外传|尾声|终章|后记|感言)).*$" class="w-full text-xs font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-2" />
         </div>
       </div>
 
@@ -3025,6 +3025,10 @@ Quy tắc dịch:
           body = restLines.join('\n').trim();
         }
 
+        // Skip empty-body headings (e.g. volume/arc titles or TOC entries with no actual story content)
+        const cleanBodyLines = body.split('\n').map(l => l.trim()).filter(l => l && !isSeparatorOnly(l));
+        if (!cleanBodyLines.length) continue;
+
         const chId = 'ch_' + baseTs + '_' + (chapters.length + 1);
         chapters.push({
           id: chId,
@@ -3033,7 +3037,7 @@ Quy tắc dịch:
           status: 'pending',
           pinned: false,
           summary: '',
-          paragraphs: splitIntoParagraphs(body || title, chId)
+          paragraphs: splitIntoParagraphs(cleanBodyLines.join('\n'), chId)
         });
       }
       return chapters;
@@ -5092,9 +5096,9 @@ Quy tắc dịch:
 
       // Import file handling
       const presetRegexes = {
-        zh: '^\\s*(?:第[0-9零一二三四五六七八九十百千万两]+[章回节卷]|(?:序章|序幕|楔子|引子|前言|番外|外传|尾声|终章|后记|感言)).*$',
-        vi: '^\\s*(?:(?:Chương|Hồi|Quyển|Phần|Tiết)\\s+[0-9IVXLCDM]+|(?:Lời mở đầu|Mở đầu|Văn án|Tựa|Ngoại truyện|Phiên ngoại|Vĩ thanh|Lời kết|Hậu ký)\\b).*$',
-        en: '^\\s*(?:(?:Chapter|Part|Episode|Act|Book)\\s+[0-9IVXLCDM]+|(?:Prologue|Epilogue|Interlude|Prelude|Afterword|Extra|Side Story)\\b).*$',
+        zh: '^\\s*(?:第[0-9零一二三四五六七八九十百千万两]+[章回节]|(?:序章|序幕|楔子|引子|前言|番外|外传|尾声|终章|后记|感言)).*$',
+        vi: '^\\s*(?:(?:Chương|Hồi|Phần|Tiết)\\s+[0-9IVXLCDM]+|(?:Lời mở đầu|Mở đầu|Văn án|Tựa|Ngoại truyện|Phiên ngoại|Vĩ thanh|Lời kết|Hậu ký)\\b).*$',
+        en: '^\\s*(?:(?:Chapter|Part|Episode|Act)\\s+[0-9IVXLCDM]+|(?:Prologue|Epilogue|Interlude|Prelude|Afterword|Extra|Side Story)\\b).*$',
         unnumbered: '^\\s*(?:#{1,3}\\s+\\S.*|(?:={3,}|-{3,}|\\*{3,})\\s*)$',
         custom: '',
         single: ''
