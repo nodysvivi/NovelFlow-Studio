@@ -399,6 +399,10 @@
             <button id="btnAddGlossaryRow" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1.5 transition">
               <i data-lucide="plus" class="w-3.5 h-3.5"></i> Thêm từ
             </button>
+            <label class="px-3 py-1.5 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1.5 transition cursor-pointer">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i> Nhập JSON
+              <input id="inputImportGlossaryJson" type="file" accept=".json,application/json" class="hidden" />
+            </label>
             <button id="btnExportGlossary" class="px-3 py-1.5 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center gap-1.5 transition">
               <i data-lucide="download" class="w-3.5 h-3.5"></i> Xuất JSON
             </button>
@@ -447,9 +451,9 @@
             <option value="Xưng hô">Xưng hô</option>
             <option value="Thuật ngữ">Thuật ngữ / Khác</option>
           </select>
-          <label class="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl cursor-pointer shrink-0 select-none hover:border-indigo-500/40 transition" title="Tự động ẩn các thuật ngữ không xuất hiện trong XX chương gần nhất (cài đặt trong tab Cài đặt)">
+          <label class="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl cursor-pointer shrink-0 select-none hover:border-indigo-500/40 transition" title="Chỉ giữ các thuật ngữ xuất hiện trong XX chương tiếp theo kể từ chương hiện tại (cài đặt trong tab Cài đặt)">
             <input id="glossaryQuickHideInactive" type="checkbox" class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500" />
-            <span id="glossaryQuickHideInactiveLabel">Ẩn từ cũ (&gt;20 ch)</span>
+            <span id="glossaryQuickHideInactiveLabel">Lọc theo 20 ch tới</span>
           </label>
         </div>
 
@@ -725,13 +729,13 @@
               <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-2">
                 <label class="flex items-center justify-between gap-3 cursor-pointer">
                   <div>
-                    <p class="text-xs font-semibold">Tự động ẩn Glossary không xuất hiện gần đây</p>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Ẩn các thuật ngữ không xuất hiện trong XX chương trở lại đây (cả trong danh sách Glossary lẫn khi gửi API; từ xuất hiện lại ở chương đang dịch vẫn tự động được gửi).</p>
+                    <p class="text-xs font-semibold">Tự động ẩn Glossary không xuất hiện trong XX chương tới</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Chỉ giữ lại các thuật ngữ xuất hiện trong XX chương tiếp theo tính từ chương hiện tại (áp dụng cho cả tab Glossary lẫn khi gửi API dịch).</p>
                   </div>
                   <input id="settingHideInactiveGlossary" type="checkbox" class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500 w-4 h-4 shrink-0" />
                 </label>
                 <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/70 dark:border-slate-800">
-                  <label for="settingGlossaryInactiveWindow" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Số chương gần nhất để giữ Glossary (XX chương):</label>
+                  <label for="settingGlossaryInactiveWindow" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Số chương tiếp theo để lọc Glossary (XX chương):</label>
                   <input id="settingGlossaryInactiveWindow" type="number" min="1" max="500" value="20" class="w-24 text-xs font-mono text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1" />
                 </div>
               </div>
@@ -749,7 +753,7 @@
               Quản lý Dự án & Sao lưu
             </h2>
             <p class="text-xs text-slate-500 dark:text-slate-400">
-              Toàn bộ chương gốc, bản dịch, đoạn đã sửa tay, Glossary và tóm tắt động đều được tự động lưu trên trình duyệt và có thể xuất thành file dự án <code>.json</code> để chuyển giữa PC và điện thoại / Termux.
+              Toàn bộ truyện (chương gốc, bản dịch, đoạn đã sửa tay, Glossary và tóm tắt động) được tự động lưu vào <strong>IndexedDB</strong> (dung lượng lớn, không bị giới hạn 5 MB như localStorage) và có thể xuất thành file dự án <code>.json</code> để chuyển giữa PC và điện thoại / Termux.
             </p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <button id="btnBackupProject" class="py-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
@@ -1220,13 +1224,42 @@ Quy tắc thuật ngữ & xưng hô:
     };
 
     // =========================================================================
-    // 2. STATE & STORAGE (try/catch safe)
+    // 2. STATE & STORAGE (IndexedDB for novel/project + localStorage for tiny prefs/API)
     // =========================================================================
     const STORAGE_KEY_PROJECT = 'novelflow_project_v2';
+    const STORAGE_KEY_PREFS = 'novelflow_prefs_v1';
     const STORAGE_KEY_API = 'novelflow_api_v1';
     const STORAGE_KEY_PRESETS = 'novelflow_api_presets_v1';
+    const IDB_NAME = 'NovelFlowStudioDB';
+    const IDB_VERSION = 1;
+    const IDB_STORE = 'projects';
+    const IDB_PROJECT_KEY = 'current_project';
 
-    let state = loadFromStorage(STORAGE_KEY_PROJECT, createEmptyState());
+    function mergeLoadedProject(saved) {
+      const base = createEmptyState();
+      if (!saved || typeof saved !== 'object') return base;
+      return {
+        ...base,
+        ...saved,
+        storyMeta: { ...base.storyMeta, ...(saved.storyMeta || {}) },
+        readerPrefs: { ...base.readerPrefs, ...(saved.readerPrefs || {}) },
+        glossary: Array.isArray(saved.glossary) ? saved.glossary : [],
+        chapters: Array.isArray(saved.chapters) ? saved.chapters : [],
+        selectedChapterIds: Array.isArray(saved.selectedChapterIds) ? saved.selectedChapterIds : []
+      };
+    }
+
+    function loadFromStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return fallback;
+        return JSON.parse(raw);
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    let state = mergeLoadedProject(loadFromStorage(STORAGE_KEY_PREFS, null));
     let apiConfig = loadFromStorage(STORAGE_KEY_API, { ...DEFAULT_API_CONFIG });
     let apiPresets = loadFromStorage(STORAGE_KEY_PRESETS, []);
     let keysMasked = false;
@@ -1239,6 +1272,101 @@ Quy tắc thuật ngữ & xưng hô:
     let lastReaderTapTime = 0;
     let lastReaderTapKey = null;
     let pendingGlossaryDiffs = [];
+
+    let _idbPromise = null;
+    let _idbWriteInFlight = false;
+    let _idbWritePending = false;
+
+    function openProjectIDB() {
+      if (_idbPromise) return _idbPromise;
+      _idbPromise = new Promise((resolve, reject) => {
+        try {
+          if (typeof indexedDB === 'undefined') {
+            reject(new Error('IndexedDB not available'));
+            return;
+          }
+          const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+          req.onupgradeneeded = e => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) {
+              db.createObjectStore(IDB_STORE, { keyPath: 'id' });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => {
+            _idbPromise = null;
+            reject(req.error || new Error('IndexedDB open failed'));
+          };
+        } catch (err) {
+          _idbPromise = null;
+          reject(err);
+        }
+      });
+      return _idbPromise;
+    }
+
+    async function loadProjectFromIDB() {
+      try {
+        const db = await openProjectIDB();
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const store = tx.objectStore(IDB_STORE);
+          const req = store.get(IDB_PROJECT_KEY);
+          req.onsuccess = () => resolve(req.result?.data || null);
+          req.onerror = () => reject(req.error);
+        });
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function flushProjectToIDB() {
+      if (_idbWriteInFlight) {
+        _idbWritePending = true;
+        return;
+      }
+      _idbWriteInFlight = true;
+      try {
+        const db = await openProjectIDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put({ id: IDB_PROJECT_KEY, data: state, updatedAt: Date.now() });
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error || new Error('IDB transaction aborted'));
+        });
+      } catch (e) {
+        // Fallback silently if IDB is blocked in restricted iframe
+      } finally {
+        _idbWriteInFlight = false;
+        if (_idbWritePending) {
+          _idbWritePending = false;
+          flushProjectToIDB();
+        }
+      }
+    }
+
+    function saveLightweightPrefs() {
+      try {
+        const prefs = {
+          storyMeta: state.storyMeta,
+          corePrompt: state.corePrompt,
+          storyPrompt: state.storyPrompt,
+          contextWindow: state.contextWindow,
+          batchSize: state.batchSize,
+          glossaryScanCount: state.glossaryScanCount,
+          callDelaySec: state.callDelaySec,
+          batchCallDelaySec: state.batchCallDelaySec,
+          autoAddGlossary: state.autoAddGlossary,
+          autoUpdateSummary: state.autoUpdateSummary,
+          useCornerQuotes: state.useCornerQuotes,
+          hideInactiveGlossary: state.hideInactiveGlossary,
+          glossaryInactiveWindow: state.glossaryInactiveWindow,
+          readerPrefs: state.readerPrefs
+        };
+        localStorage.setItem(STORAGE_KEY_PREFS, JSON.stringify(prefs));
+      } catch (e) {}
+    }
 
     function saveApiPresets() {
       try {
@@ -1253,27 +1381,14 @@ Quy tắc thuật ngữ & xưng hô:
         .filter(Boolean);
     }
 
-    function loadFromStorage(key, fallback) {
-      try {
-        const raw = localStorage.getItem(key);
-        if (!raw) return fallback;
-        return JSON.parse(raw);
-      } catch (e) {
-        return fallback;
-      }
-    }
-
     let _saveProjectTimer = null;
     function saveProject() {
       if (_saveProjectTimer) {
         clearTimeout(_saveProjectTimer);
         _saveProjectTimer = null;
       }
-      try {
-        localStorage.setItem(STORAGE_KEY_PROJECT, JSON.stringify(state));
-      } catch (e) {
-        // Ignore storage quota or sandbox restrictions
-      }
+      saveLightweightPrefs();
+      flushProjectToIDB();
     }
 
     function scheduleSaveProject(delay = 350) {
@@ -1402,10 +1517,8 @@ Quy tắc thuật ngữ & xưng hô:
       if (!state.chapters.length) return -1;
       const activeIdx = state.chapters.findIndex(c => c.id === state.activeChapterId);
       if (activeIdx >= 0) return activeIdx;
-      for (let i = state.chapters.length - 1; i >= 0; i--) {
-        if (state.chapters[i].status === 'translated') return i;
-      }
-      return state.chapters.length - 1;
+      const firstPendingIdx = state.chapters.findIndex(c => c.status !== 'translated');
+      return firstPendingIdx >= 0 ? firstPendingIdx : 0;
     }
 
     function isGlossaryTermActiveInText(term, combinedText, combinedLower) {
@@ -1417,13 +1530,13 @@ Quy tắc thuật ngữ & xưng hô:
     }
 
     function getFilteredActiveGlossary(anchorIdx, extraChapters = []) {
-      if (!state.hideInactiveGlossary || !state.chapters.length) {
-        return { active: state.glossary.slice(), hiddenCount: 0, windowSize: Math.max(1, Number(state.glossaryInactiveWindow) || 20), anchorIdx };
-      }
       const windowSize = Math.max(1, Number(state.glossaryInactiveWindow) || 20);
-      const safeAnchor = anchorIdx >= 0 ? Math.min(anchorIdx, state.chapters.length - 1) : state.chapters.length - 1;
-      const startIdx = Math.max(0, safeAnchor - windowSize + 1);
-      const windowChapters = state.chapters.slice(startIdx, safeAnchor + 1);
+      if (!state.hideInactiveGlossary || !state.chapters.length) {
+        return { active: state.glossary.slice(), hiddenCount: 0, windowSize, anchorIdx: Math.max(0, anchorIdx), endIdx: Math.max(0, anchorIdx) };
+      }
+      const safeAnchor = anchorIdx >= 0 ? Math.min(anchorIdx, state.chapters.length - 1) : 0;
+      const endIdx = Math.min(state.chapters.length - 1, safeAnchor + windowSize - 1);
+      const windowChapters = state.chapters.slice(safeAnchor, endIdx + 1);
       const allRelevant = [...windowChapters, ...extraChapters];
       const combinedText = allRelevant.map(getChapterCombinedText).join('\n');
       const combinedLower = combinedText.toLowerCase();
@@ -1437,7 +1550,7 @@ Quy tắc thuật ngữ & xưng hô:
           hiddenCount++;
         }
       }
-      return { active, hiddenCount, windowSize, anchorIdx: safeAnchor };
+      return { active, hiddenCount, windowSize, anchorIdx: safeAnchor, endIdx };
     }
 
     function buildBatchSummaryPayload(chapters) {
@@ -1471,7 +1584,7 @@ Quy tắc thuật ngữ & xưng hô:
       const targetChapters = state.chapters.filter(c => chapterIds.includes(c.id));
       const summaries = getRelevantDynamicSummaries(chapterIds);
       const firstTargetIdx = state.chapters.findIndex(c => chapterIds.includes(c.id));
-      const anchorForGlossary = firstTargetIdx > 0 ? firstTargetIdx - 1 : firstTargetIdx;
+      const anchorForGlossary = firstTargetIdx >= 0 ? firstTargetIdx : 0;
       const glossaryForPayload = state.hideInactiveGlossary
         ? getFilteredActiveGlossary(anchorForGlossary, targetChapters).active
         : state.glossary;
@@ -3742,7 +3855,7 @@ Quy tắc dịch:
       const quickHideCb = document.getElementById('glossaryQuickHideInactive');
       const quickHideLabel = document.getElementById('glossaryQuickHideInactiveLabel');
       if (quickHideCb) quickHideCb.checked = !!state.hideInactiveGlossary;
-      if (quickHideLabel) quickHideLabel.textContent = `Ẩn từ cũ (>${hideWindow} ch)`;
+      if (quickHideLabel) quickHideLabel.textContent = `Lọc ${hideWindow} ch tới`;
 
       const anchorIdx = getActiveGlossaryAnchorIdx();
       const activity = getFilteredActiveGlossary(anchorIdx);
@@ -3752,7 +3865,9 @@ Quy tắc dịch:
       if (bannerEl) {
         if (state.hideInactiveGlossary && activity.hiddenCount > 0 && state.chapters.length > 0) {
           bannerEl.classList.remove('hidden');
-          bannerEl.innerHTML = `<span>Đang ẩn <strong>${activity.hiddenCount}/${state.glossary.length}</strong> thuật ngữ không xuất hiện trong <strong>${activity.windowSize} chương</strong> gần nhất (tính đến <strong>CH-${String(activity.anchorIdx + 1).padStart(2, '0')}</strong>).</span><button id="btnBannerShowAllGlossary" type="button" class="px-2 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 font-semibold transition">Hiện toàn bộ</button>`;
+          const fromCh = `CH-${String(activity.anchorIdx + 1).padStart(2, '0')}`;
+          const toCh = `CH-${String(activity.endIdx + 1).padStart(2, '0')}`;
+          bannerEl.innerHTML = `<span>Đang ẩn <strong>${activity.hiddenCount}/${state.glossary.length}</strong> thuật ngữ không xuất hiện trong <strong>${activity.windowSize} chương tiếp theo</strong> (<strong>${fromCh} – ${toCh}</strong>).</span><button id="btnBannerShowAllGlossary" type="button" class="px-2 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 font-semibold transition">Hiện toàn bộ</button>`;
         } else {
           bannerEl.classList.add('hidden');
           bannerEl.innerHTML = '';
@@ -4768,6 +4883,73 @@ Quy tắc dịch:
         if (typeof lucide !== 'undefined') lucide.createIcons();
       });
 
+      document.getElementById('inputImportGlossaryJson').addEventListener('change', async e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const parsed = JSON.parse(await file.text());
+          let rawList = [];
+          if (Array.isArray(parsed)) {
+            rawList = parsed;
+          } else if (parsed && Array.isArray(parsed.glossary)) {
+            rawList = parsed.glossary;
+          } else if (parsed && Array.isArray(parsed.terms)) {
+            rawList = parsed.terms;
+          } else if (parsed && typeof parsed === 'object') {
+            rawList = Object.entries(parsed)
+              .filter(([k, v]) => typeof k === 'string' && typeof v === 'string')
+              .map(([source, target]) => ({ source, target }));
+          }
+
+          if (!rawList.length) {
+            throw new Error('File JSON không chứa mục Glossary hợp lệ.');
+          }
+
+          const existingBySource = new Map(state.glossary.map(g => [String(g.source || '').trim(), g]));
+          let added = 0;
+          let updated = 0;
+          for (const item of rawList) {
+            if (!item || typeof item !== 'object') continue;
+            const source = String(item.source ?? item.original ?? item.raw ?? '').trim();
+            const target = String(item.target ?? item.translated ?? item.translation ?? '').trim();
+            if (!source || !target) continue;
+            const note = String(item.note ?? item.context ?? '').trim();
+            const category = normalizeGlossaryCategory(item.category, source, target, note);
+
+            const prev = existingBySource.get(source);
+            if (prev) {
+              prev.target = target;
+              if (item.category) prev.category = category;
+              if (note) prev.note = note;
+              updated++;
+            } else {
+              const created = {
+                id: 'g_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                source,
+                target,
+                category,
+                note
+              };
+              state.glossary.push(created);
+              existingBySource.set(source, created);
+              added++;
+            }
+          }
+
+          if (!added && !updated) {
+            throw new Error('Không tìm thấy cặp từ gốc / bản dịch hợp lệ trong file.');
+          }
+          saveProject();
+          renderGlossaryTable();
+          renderHeaderBadges();
+          showToast(`Đã nhập Glossary: thêm ${added} từ mới, cập nhật ${updated} từ!`, 'success');
+        } catch (err) {
+          showToast(err.message || 'File JSON Glossary không hợp lệ.', 'error');
+        } finally {
+          e.target.value = '';
+        }
+      });
+
       document.getElementById('btnExportGlossary').addEventListener('click', () => {
         downloadFile('glossary.json', JSON.stringify(state.glossary, null, 2), 'application/json');
         showToast('Đã xuất file glossary.json!', 'success');
@@ -5163,7 +5345,7 @@ Quy tắc dịch:
         state.hideInactiveGlossary = e.target.checked;
         saveProject();
         renderGlossaryTable();
-        showToast(state.hideInactiveGlossary ? `Đã bật ẩn Glossary quá ${state.glossaryInactiveWindow || 20} chương không xuất hiện.` : 'Đã tắt tự động ẩn Glossary.', 'info');
+        showToast(state.hideInactiveGlossary ? `Đã bật lọc Glossary theo ${state.glossaryInactiveWindow || 20} chương tiếp theo.` : 'Đã tắt tự động ẩn Glossary.', 'info');
       });
 
       document.getElementById('settingGlossaryInactiveWindow').addEventListener('change', e => {
@@ -5403,9 +5585,24 @@ Quy tắc dịch:
     // =========================================================================
     // 10. INIT
     // =========================================================================
-    document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', async () => {
       bindEvents();
       renderAll();
+      const savedIDB = await loadProjectFromIDB();
+      if (savedIDB) {
+        state = mergeLoadedProject(savedIDB);
+        syncTranslatePageToChapter(state.activeChapterId);
+        renderAll();
+      } else {
+        const legacy = loadFromStorage(STORAGE_KEY_PROJECT, null);
+        if (legacy && (Array.isArray(legacy.chapters) || Array.isArray(legacy.glossary))) {
+          state = mergeLoadedProject(legacy);
+          syncTranslatePageToChapter(state.activeChapterId);
+          saveProject();
+          try { localStorage.removeItem(STORAGE_KEY_PROJECT); } catch (e) {}
+          renderAll();
+        }
+      }
     });
   </script>
 </body>
