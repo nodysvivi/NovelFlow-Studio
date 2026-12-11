@@ -2974,15 +2974,17 @@ Quy tắc dịch:
       const chapters = [];
       const baseTs = Date.now();
 
-      // Preserve any unnumbered preamble / opening text before the first matched chapter
+      // Preserve unnumbered preamble before the first matched chapter ONLY if it has real prose (ignore pure separator lines like --- / === / ***)
+      const isSeparatorOnly = s => /^[\s\-=_*~•·—–#.,:;!?|/\\()\[\]{}]+$/.test(s);
       if (matches[0].index > 0) {
         const preamble = cleaned.slice(0, matches[0].index).trim();
-        if (preamble) {
-          const pLines = preamble.split('\n').map(l => l.trim()).filter(Boolean);
+        const pLines = preamble.split('\n').map(l => l.trim()).filter(l => l && !isSeparatorOnly(l));
+        const meaningfulChars = pLines.join('').replace(/[\s\p{P}\p{S}]/gu, '');
+        if (pLines.length && meaningfulChars.length >= 20) {
           const firstLine = pLines[0] || '';
           const useFirstAsTitle = firstLine.length > 0 && firstLine.length <= 60 && pLines.length > 1;
           const pTitle = useFirstAsTitle ? firstLine.replace(/^#{1,6}\s+/, '') : 'Mở đầu (Phần trước chương đầu)';
-          const pBody = useFirstAsTitle ? pLines.slice(1).join('\n').trim() : preamble;
+          const pBody = useFirstAsTitle ? pLines.slice(1).join('\n').trim() : pLines.join('\n');
           const chId = 'ch_' + baseTs + '_0';
           chapters.push({
             id: chId,
