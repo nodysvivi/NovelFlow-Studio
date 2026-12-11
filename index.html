@@ -1020,8 +1020,8 @@
             <div class="flex-1 min-w-0">
               <p class="text-xs font-semibold">Bước 1: Tự động tóm tắt ngữ cảnh các chương ngay trước đó</p>
               <div class="flex items-center gap-2 mt-1.5 flex-wrap">
-                <span class="text-[11px] text-slate-500 dark:text-slate-400">Số chương cần tóm tắt:</span>
-                <input id="midStorySummaryCount" type="number" min="1" max="100" value="15" class="w-20 text-xs font-mono text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1" />
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">Số chương tóm tắt (theo Cửa sổ ngữ cảnh):</span>
+                <input id="midStorySummaryCount" type="number" min="1" max="999" value="15" class="w-20 text-xs font-mono text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1" />
                 <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 cursor-pointer ml-1">
                   <input id="midStorySkipExistingSummaries" type="checkbox" checked class="rounded border-slate-400 text-cyan-600" />
                   Bỏ qua chương đã có tóm tắt
@@ -2791,9 +2791,15 @@ Quy tắc thuật ngữ & xưng hô:
       const activeIdx = state.chapters.findIndex(c => c.id === state.activeChapterId);
       const defaultIdx = activeIdx > 0 ? activeIdx : Math.min(1, state.chapters.length - 1);
       sel.value = state.chapters[defaultIdx].id;
-      document.getElementById('midStorySummaryCount').value = Math.min(15, defaultIdx) || 15;
+      const ctxWin = Number(state.contextWindow);
+      const defaultSumCount = ctxWin >= 999 ? Math.max(1, state.chapters.length) : Math.max(1, ctxWin || 15);
+      document.getElementById('midStorySummaryCount').value = defaultSumCount;
       updateMidStoryPlanPreview();
       openModal('modalMidStoryPrep');
+    }
+
+    function formatChapterRange(firstNum, lastNum) {
+      return firstNum === lastNum ? `Chương ${firstNum}` : `Chương ${firstNum}–${lastNum}`;
     }
 
     function updateMidStoryPlanPreview() {
@@ -2804,7 +2810,7 @@ Quy tắc thuật ngữ & xưng hô:
       const runSum = document.getElementById('midStoryRunSummaries').checked;
       const skipExisting = document.getElementById('midStorySkipExistingSummaries').checked;
       const runGlos = document.getElementById('midStoryRunGlossary').checked;
-      const sumCount = Math.max(1, Math.min(100, Number(document.getElementById('midStorySummaryCount').value) || 15));
+      const sumCount = Math.max(1, Number(document.getElementById('midStorySummaryCount').value) || Number(state.contextWindow) || 15);
 
       if (startIdx <= 0) {
         previewEl.innerHTML = 'Bạn đang chọn <strong>Chương 1</strong> nên chưa có chương trước đó để tóm tắt hoặc quét Glossary. Hãy chọn từ <strong>Chương 2</strong> trở đi.';
@@ -2816,10 +2822,10 @@ Quy tắc thuật ngữ & xưng hô:
       const sumNeed = skipExisting ? sumSlice.filter(c => !(c.summary && c.summary.trim())) : sumSlice;
       const parts = [];
       if (runSum) {
-        parts.push(`<strong>Bước 1 (Tóm tắt):</strong> Chương ${sumStart + 1} → ${startIdx} (${sumNeed.length}/${sumSlice.length} chương cần gọi AI).`);
+        parts.push(`<strong>Bước 1 (Tóm tắt theo cửa sổ ngữ cảnh):</strong> ${formatChapterRange(sumStart + 1, startIdx)} (${sumNeed.length}/${sumSlice.length} chương cần gọi AI).`);
       }
       if (runGlos) {
-        parts.push(`<strong>Bước 2 (Glossary):</strong> Quét toàn bộ Chương 1 → ${startIdx} (${startIdx} chương, tự động chia lô an toàn).`);
+        parts.push(`<strong>Bước 2 (Glossary):</strong> Quét toàn bộ ${formatChapterRange(1, startIdx)} (${startIdx} chương, tự động chia lô an toàn).`);
       }
       if (!parts.length) {
         previewEl.innerHTML = 'Hãy chọn ít nhất một bước để thực hiện.';
@@ -2856,7 +2862,7 @@ Quy tắc thuật ngữ & xưng hô:
       const runSum = document.getElementById('midStoryRunSummaries').checked;
       const skipExisting = document.getElementById('midStorySkipExistingSummaries').checked;
       const runGlos = document.getElementById('midStoryRunGlossary').checked;
-      const sumCount = Math.max(1, Math.min(100, Number(document.getElementById('midStorySummaryCount').value) || 15));
+      const sumCount = Math.max(1, Number(document.getElementById('midStorySummaryCount').value) || Number(state.contextWindow) || 15);
 
       if (!runSum && !runGlos) {
         showToast('Hãy chọn ít nhất 1 bước (Tóm tắt hoặc Quét Glossary).', 'warn');
@@ -2890,7 +2896,7 @@ Quy tắc thuật ngữ & xưng hô:
             setLoading(
               true,
               `Bước 1/2: Đang tóm tắt ngữ cảnh (lô ${i + 1}/${sumChunks.length})...`,
-              `Chương ${firstNum}–${lastNum} (trước Chương ${startIdx + 1})`
+              `${formatChapterRange(firstNum, lastNum)} (trước Chương ${startIdx + 1})`
             );
             const { systemInstruction, userContent } = buildBatchSummaryPayload(chunk);
             const result = await callLLM(systemInstruction, userContent, () => ({
@@ -2940,7 +2946,7 @@ Quy tắc thuật ngữ & xưng hô:
             setLoading(
               true,
               `Bước 2/2: Đang quét Glossary (lô ${i + 1}/${glosChunks.length})...`,
-              `Chương ${firstNum}–${lastNum} / ${startIdx} chương trước đó`
+              `${formatChapterRange(firstNum, lastNum)} / ${startIdx} chương trước đó`
             );
             const { systemInstruction, userContent } = buildGlossaryExtractionPayload(chunk);
             const result = await callLLM(systemInstruction, userContent, () => ({
