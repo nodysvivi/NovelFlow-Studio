@@ -746,8 +746,16 @@
       </div>
 
       <div>
-        <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Hoặc dán trực tiếp văn bản gốc:</label>
+        <div class="flex items-center justify-between gap-2 mb-1 flex-wrap">
+          <label for="pasteRawInput" class="block text-xs font-medium text-slate-500 dark:text-slate-400">Hoặc dán trực tiếp văn bản gốc:</label>
+          <div class="flex items-center gap-1.5">
+            <span id="importRawCharInfo" class="text-[11px] font-mono text-slate-400"></span>
+            <button id="btnToggleExpandRawImport" type="button" class="hidden px-2 py-0.5 rounded-md text-[11px] font-medium bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/20 border border-indigo-500/25 transition">Mở rộng toàn bộ</button>
+            <button id="btnClearRawImport" type="button" class="hidden px-2 py-0.5 rounded-md text-[11px] font-medium text-rose-500 hover:bg-rose-500/10 border border-rose-500/25 transition">Xóa</button>
+          </div>
+        </div>
         <textarea id="pasteRawInput" rows="5" placeholder="Dán nội dung truyện gốc nhiều chương vào đây..." class="w-full text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl p-3 font-mono"></textarea>
+        <p id="importRawTruncateHint" class="hidden mt-1 text-[11px] text-amber-600 dark:text-amber-400">Đang hiển thị 500 ký tự đầu. Bấm <strong>Mở rộng toàn bộ</strong> để xem hoặc chỉnh sửa toàn bộ (khi tách chương vẫn xử lý đủ 100% văn bản).</p>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -4418,12 +4426,100 @@ Quy tắc dịch:
         }
       });
 
+      const IMPORT_RAW_PREVIEW_LIMIT = 500;
+      let importFullRawText = '';
+      let importRawExpanded = false;
+
+      function syncImportRawTextarea() {
+        const ta = document.getElementById('pasteRawInput');
+        const btnExpand = document.getElementById('btnToggleExpandRawImport');
+        const btnClear = document.getElementById('btnClearRawImport');
+        const charInfo = document.getElementById('importRawCharInfo');
+        const hint = document.getElementById('importRawTruncateHint');
+        const total = importFullRawText.length;
+        const isLong = total > IMPORT_RAW_PREVIEW_LIMIT;
+
+        if (!isLong) {
+          importRawExpanded = false;
+          ta.value = importFullRawText;
+          ta.readOnly = false;
+          ta.rows = 5;
+          btnExpand.classList.add('hidden');
+          hint.classList.add('hidden');
+          charInfo.textContent = total ? `${total.toLocaleString()} ký tự` : '';
+        } else if (!importRawExpanded) {
+          ta.value = importFullRawText.slice(0, IMPORT_RAW_PREVIEW_LIMIT);
+          ta.readOnly = true;
+          ta.rows = 5;
+          ta.scrollTop = 0;
+          btnExpand.textContent = 'Mở rộng toàn bộ';
+          btnExpand.classList.remove('hidden');
+          hint.classList.remove('hidden');
+          charInfo.textContent = `${IMPORT_RAW_PREVIEW_LIMIT.toLocaleString()} / ${total.toLocaleString()} ký tự`;
+        } else {
+          ta.value = importFullRawText;
+          ta.readOnly = false;
+          ta.rows = 12;
+          btnExpand.textContent = `Thu gọn (${IMPORT_RAW_PREVIEW_LIMIT} ký tự)`;
+          btnExpand.classList.remove('hidden');
+          hint.classList.add('hidden');
+          charInfo.textContent = `${total.toLocaleString()} ký tự`;
+        }
+        btnClear.classList.toggle('hidden', total === 0);
+      }
+
+      const pasteRawEl = document.getElementById('pasteRawInput');
+      pasteRawEl.addEventListener('paste', e => {
+        const pasted = (e.clipboardData || window.clipboardData)?.getData('text') || '';
+        if (!pasted) return;
+        const isCollapsed = importFullRawText.length > IMPORT_RAW_PREVIEW_LIMIT && !importRawExpanded;
+        if (isCollapsed) {
+          e.preventDefault();
+          importFullRawText = pasted;
+          importRawExpanded = false;
+          syncImportRawTextarea();
+          return;
+        }
+        if (!importRawExpanded) {
+          const start = pasteRawEl.selectionStart ?? pasteRawEl.value.length;
+          const end = pasteRawEl.selectionEnd ?? pasteRawEl.value.length;
+          const nextVal = pasteRawEl.value.slice(0, start) + pasted + pasteRawEl.value.slice(end);
+          if (nextVal.length > IMPORT_RAW_PREVIEW_LIMIT) {
+            e.preventDefault();
+            importFullRawText = nextVal;
+            importRawExpanded = false;
+            syncImportRawTextarea();
+          }
+        }
+      });
+
+      pasteRawEl.addEventListener('input', () => {
+        if (pasteRawEl.readOnly) return;
+        importFullRawText = pasteRawEl.value;
+        syncImportRawTextarea();
+      });
+
+      document.getElementById('btnToggleExpandRawImport').addEventListener('click', () => {
+        importRawExpanded = !importRawExpanded;
+        syncImportRawTextarea();
+      });
+
+      document.getElementById('btnClearRawImport').addEventListener('click', () => {
+        importFullRawText = '';
+        importRawExpanded = false;
+        document.getElementById('fileImportInput').value = '';
+        document.getElementById('importFileName').textContent = '';
+        syncImportRawTextarea();
+      });
+
       document.getElementById('fileImportInput').addEventListener('change', async e => {
         const file = e.target.files?.[0];
         if (!file) return;
         try {
           const text = await extractTextFromFile(file);
-          document.getElementById('pasteRawInput').value = text;
+          importFullRawText = text;
+          importRawExpanded = false;
+          syncImportRawTextarea();
           document.getElementById('importFileName').textContent = `Đã nạp: ${file.name} (${text.length.toLocaleString()} ký tự)`;
         } catch (err) {
           showToast(err.message || 'Không thể đọc tệp.', 'error');
@@ -4431,7 +4527,7 @@ Quy tắc dịch:
       });
 
       document.getElementById('btnConfirmImport').addEventListener('click', () => {
-        const raw = document.getElementById('pasteRawInput').value;
+        const raw = importFullRawText || document.getElementById('pasteRawInput').value;
         const mode = document.getElementById('splitPresetSelect').value;
         const regexStr = document.getElementById('splitRegexInput').value;
         const replace = document.getElementById('replaceExistingChapters').checked;
@@ -4450,8 +4546,11 @@ Quy tắc dịch:
           saveProject();
           renderAll();
           closeModal('modalImport');
-          document.getElementById('pasteRawInput').value = '';
+          importFullRawText = '';
+          importRawExpanded = false;
+          document.getElementById('fileImportInput').value = '';
           document.getElementById('importFileName').textContent = '';
+          syncImportRawTextarea();
           showToast(`Đã nhập ${newChapters.length} chương thành công!`, 'success');
         } catch (err) {
           showToast(err.message || 'Lỗi tách chương.', 'error');
