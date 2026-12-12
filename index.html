@@ -8,6 +8,27 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@simonwep/pickr/dist/themes/nano.min.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/@simonwep/pickr/dist/pickr.min.js"></script>
+  <style>
+    .pickr .pcr-button {
+      width: 2rem;
+      height: 2rem;
+      border-radius: 0.5rem;
+      border: 1px solid rgba(148, 163, 184, 0.4);
+    }
+    .pcr-app { z-index: 60 !important; }
+    html.dark .pcr-app {
+      background: #0f172a;
+      border: 1px solid #334155;
+      color: #e2e8f0;
+    }
+    html.dark .pcr-app .pcr-interaction .pcr-result {
+      background: #020617;
+      color: #f1f5f9;
+      border: 1px solid #334155;
+    }
+  </style>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -336,32 +357,38 @@
         <!-- Collapsible Reader Color & Theme Panel -->
         <div id="readerThemePanel" class="hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 space-y-3 shadow-sm">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Giao diện & Màu đọc truyện</span>
+            <span class="text-xs font-semibold text-slate-600 dark:text-slate-300">Giao diện &amp; Màu đọc truyện</span>
             <div class="flex flex-wrap items-center gap-1.5">
               <button type="button" data-reader-preset="auto" class="px-2.5 py-1 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-slate-700 hover:border-indigo-500 transition">Mặc định</button>
-              <button type="button" data-reader-preset="dark" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-950 text-slate-200 border border-slate-700 hover:border-indigo-500 transition">Đêm tối</button>
-              <button type="button" data-reader-preset="oled" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-black text-zinc-300 border border-zinc-700 hover:border-indigo-500 transition">Đen OLED</button>
-              <button type="button" data-reader-preset="sepia" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#f6efe2] text-[#3b2f24] border border-[#d8c7ab] hover:border-indigo-500 transition">Giấy vàng</button>
-              <button type="button" data-reader-preset="light" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white text-slate-900 border border-slate-300 hover:border-indigo-500 transition">Nền trắng</button>
+              <button type="button" data-reader-preset="sepia" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#FBF0D9] text-[#3B2F26] border border-[#E4D5B7] hover:border-indigo-500 transition" title="Kindle Sepia &amp; Terracotta · Giấy cổ điển ấm áp">Kindle Sepia</button>
+              <button type="button" data-reader-preset="flexoki_light" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#FFFCF0] text-[#100F0F] border border-[#E6E2D3] hover:border-indigo-500 transition" title="Flexoki Light · Mực in trên giấy">Flexoki Light</button>
+              <button type="button" data-reader-preset="rose_pine_dawn" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#FAF4ED] text-[#575279] border border-[#E2D9CE] hover:border-indigo-500 transition" title="Rosé Pine Dawn · Bình minh nhẹ nhàng">Rosé Pine Dawn</button>
+              <button type="button" data-reader-preset="catppuccin_latte" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#EFF1F5] text-[#4C4F69] border border-[#D5D9E3] hover:border-indigo-500 transition" title="Catppuccin Latte · Pastel hiện đại">Catppuccin Latte</button>
+              <button type="button" data-reader-preset="sage_matcha" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#E8F0E3] text-[#2C362B] border border-[#CBDAC3] hover:border-indigo-500 transition" title="Sage Matcha Paper · Giấy xanh bảo vệ mắt">Sage Matcha</button>
+              <button type="button" data-reader-preset="catppuccin_mocha" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#1E1E2E] text-[#CDD6F4] border border-[#313244] hover:border-indigo-500 transition" title="Catppuccin Mocha · Tối pastel cân bằng nhất">Catppuccin Mocha</button>
+              <button type="button" data-reader-preset="rose_pine_main" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#191724] text-[#E0DEF4] border border-[#2E2A42] hover:border-indigo-500 transition" title="Rosé Pine Main · Tối sang trọng, huyền bí">Rosé Pine Main</button>
+              <button type="button" data-reader-preset="gruvbox_dark" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#282828] text-[#EBDBB2] border border-[#3C3836] hover:border-indigo-500 transition" title="Gruvbox Dark · Tối hoài cổ tông đất">Gruvbox Dark</button>
+              <button type="button" data-reader-preset="nord" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#2E3440] text-[#D8DEE9] border border-[#434C5E] hover:border-indigo-500 transition" title="Nord · Tối Bắc Âu mát lạnh">Nord</button>
+              <button type="button" data-reader-preset="flexoki_dark" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-[#100F0F] text-[#CECDC3] border border-[#282726] hover:border-indigo-500 transition" title="Flexoki Dark (OLED) · Tối sâu thân thiện màn hình OLED">Flexoki Dark</button>
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-slate-200/70 dark:border-slate-800">
-            <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 cursor-pointer">
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
               <div>
                 <p class="text-xs font-medium">Màu nền</p>
                 <p id="readerBgHexLabel" class="text-[10px] font-mono text-slate-400">Mặc định</p>
               </div>
-              <input id="readerBgColorInput" type="color" value="#0f172a" class="w-8 h-8 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent cursor-pointer" />
-            </label>
+              <div id="readerBgColorPicker"></div>
+            </div>
 
-            <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 cursor-pointer">
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
               <div>
                 <p class="text-xs font-medium">Màu chữ</p>
                 <p id="readerTextHexLabel" class="text-[10px] font-mono text-slate-400">Mặc định</p>
               </div>
-              <input id="readerTextColorInput" type="color" value="#e2e8f0" class="w-8 h-8 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent cursor-pointer" />
-            </label>
+              <div id="readerTextColorPicker"></div>
+            </div>
 
             <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
               <div class="min-w-0">
@@ -371,7 +398,7 @@
                 </label>
                 <p id="readerDialogueHexLabel" class="text-[10px] font-mono text-slate-400 mt-0.5">#93c5fd</p>
               </div>
-              <input id="readerDialogueColorInput" type="color" value="#93c5fd" class="w-8 h-8 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent cursor-pointer shrink-0" />
+              <div id="readerDialogueColorPicker"></div>
             </div>
           </div>
         </div>
@@ -5116,27 +5143,45 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       const dialogueEnabled = prefs.dialogueEnabled !== false;
       const dialogueColor = prefs.dialogueColor || (isDarkDoc ? '#93c5fd' : '#4338ca');
 
-      document.getElementById('readerBgColorInput').value = activeBg || fallbackBg;
+      if (typeof syncPickrColors === 'function') {
+        syncPickrColors(activeBg || fallbackBg, activeText || fallbackText, dialogueColor);
+      }
       document.getElementById('readerBgHexLabel').textContent = activeBg ? activeBg.toUpperCase() : 'Mặc định';
-      document.getElementById('readerTextColorInput').value = activeText || fallbackText;
       document.getElementById('readerTextHexLabel').textContent = activeText ? activeText.toUpperCase() : 'Mặc định';
       document.getElementById('readerDialogueEnabled').checked = dialogueEnabled;
-      document.getElementById('readerDialogueColorInput').value = dialogueColor;
       document.getElementById('readerDialogueHexLabel').textContent = dialogueEnabled ? dialogueColor.toUpperCase() : 'Tắt';
 
       // Apply surface theme + custom colors + chosen reading font
       const themeClasses = {
-        auto: 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-800',
-        sepia: 'bg-[#f6efe2] text-[#3b2f24] border-[#e2d4bc]',
-        dark: 'bg-slate-950 text-slate-200 border-slate-800',
-        oled: 'bg-black text-zinc-300 border-zinc-800',
-        light: 'bg-white text-slate-900 border-slate-200'
+        auto:             'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 border-slate-200 dark:border-slate-800',
+        sepia:            'bg-[#FBF0D9] text-[#3B2F26] border-[#E4D5B7]',
+        flexoki_light:    'bg-[#FFFCF0] text-[#100F0F] border-[#E6E2D3]',
+        rose_pine_dawn:   'bg-[#FAF4ED] text-[#575279] border-[#E2D9CE]',
+        catppuccin_latte: 'bg-[#EFF1F5] text-[#4C4F69] border-[#D5D9E3]',
+        sage_matcha:      'bg-[#E8F0E3] text-[#2C362B] border-[#CBDAC3]',
+        catppuccin_mocha: 'bg-[#1E1E2E] text-[#CDD6F4] border-[#313244]',
+        rose_pine_main:   'bg-[#191724] text-[#E0DEF4] border-[#2E2A42]',
+        gruvbox_dark:     'bg-[#282828] text-[#EBDBB2] border-[#3C3836]',
+        nord:             'bg-[#2E3440] text-[#D8DEE9] border-[#434C5E]',
+        flexoki_dark:     'bg-[#100F0F] text-[#CECDC3] border-[#282726]',
+        dark:             'bg-slate-950 text-slate-200 border-slate-800',
+        oled:             'bg-black text-zinc-300 border-zinc-800',
+        light:            'bg-white text-slate-900 border-slate-200'
       };
       surface.className = `max-w-3xl mx-auto rounded-2xl border px-5 sm:px-10 py-8 sm:py-10 shadow-sm transition-colors ${themeClasses[prefs.paperTheme] || themeClasses.auto}`;
       surface.style.backgroundColor = activeBg || '';
       surface.style.color = activeText || '';
       surface.style.fontFamily = activeFont.stack;
       surface.style.setProperty('--reader-dialogue-color', dialogueEnabled ? dialogueColor : 'inherit');
+
+      // Highlight active reader preset button
+      document.querySelectorAll('#readerThemePanel [data-reader-preset]').forEach(btn => {
+        const isActive = btn.dataset.readerPreset === (prefs.paperTheme || 'auto');
+        btn.classList.toggle('ring-2', isActive);
+        btn.classList.toggle('ring-indigo-500', isActive);
+        btn.classList.toggle('ring-offset-1', isActive);
+        btn.classList.toggle('dark:ring-offset-slate-900', isActive);
+      });
 
       if (!state.chapters.length) {
         sel.innerHTML = '<option value="">Chưa có chương</option>';
@@ -6037,12 +6082,27 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       });
 
       const READER_COLOR_PRESETS = {
-        auto:  { paperTheme: 'auto',  bgColor: '',        textColor: '',        dialogueColor: '#93c5fd', dialogueEnabled: true },
-        dark:  { paperTheme: 'dark',  bgColor: '#020617', textColor: '#e2e8f0', dialogueColor: '#93c5fd', dialogueEnabled: true },
-        oled:  { paperTheme: 'oled',  bgColor: '#000000', textColor: '#d4d4d8', dialogueColor: '#a5b4fc', dialogueEnabled: true },
-        sepia: { paperTheme: 'sepia', bgColor: '#f6efe2', textColor: '#3b2f24', dialogueColor: '#9a3412', dialogueEnabled: true },
-        light: { paperTheme: 'light', bgColor: '#ffffff', textColor: '#0f172a', dialogueColor: '#4338ca', dialogueEnabled: true }
+        auto:             { paperTheme: 'auto',             bgColor: '',        textColor: '',        dialogueColor: '#93c5fd', dialogueEnabled: true },
+        sepia:            { paperTheme: 'sepia',            bgColor: '#FBF0D9', textColor: '#3B2F26', dialogueColor: '#8B3A1E', dialogueEnabled: true },
+        flexoki_light:    { paperTheme: 'flexoki_light',    bgColor: '#FFFCF0', textColor: '#100F0F', dialogueColor: '#205EA6', dialogueEnabled: true },
+        rose_pine_dawn:   { paperTheme: 'rose_pine_dawn',   bgColor: '#FAF4ED', textColor: '#575279', dialogueColor: '#286983', dialogueEnabled: true },
+        catppuccin_latte: { paperTheme: 'catppuccin_latte', bgColor: '#EFF1F5', textColor: '#4C4F69', dialogueColor: '#8839EF', dialogueEnabled: true },
+        sage_matcha:      { paperTheme: 'sage_matcha',      bgColor: '#E8F0E3', textColor: '#2C362B', dialogueColor: '#1E607A', dialogueEnabled: true },
+        catppuccin_mocha: { paperTheme: 'catppuccin_mocha', bgColor: '#1E1E2E', textColor: '#CDD6F4', dialogueColor: '#F9E2AF', dialogueEnabled: true },
+        rose_pine_main:   { paperTheme: 'rose_pine_main',   bgColor: '#191724', textColor: '#E0DEF4', dialogueColor: '#F6C177', dialogueEnabled: true },
+        gruvbox_dark:     { paperTheme: 'gruvbox_dark',     bgColor: '#282828', textColor: '#EBDBB2', dialogueColor: '#8EC07C', dialogueEnabled: true },
+        nord:             { paperTheme: 'nord',             bgColor: '#2E3440', textColor: '#D8DEE9', dialogueColor: '#88C0D0', dialogueEnabled: true },
+        flexoki_dark:     { paperTheme: 'flexoki_dark',     bgColor: '#100F0F', textColor: '#CECDC3', dialogueColor: '#DA702C', dialogueEnabled: true },
+        dark:             { paperTheme: 'dark',             bgColor: '#020617', textColor: '#e2e8f0', dialogueColor: '#93c5fd', dialogueEnabled: true },
+        oled:             { paperTheme: 'oled',             bgColor: '#000000', textColor: '#d4d4d8', dialogueColor: '#a5b4fc', dialogueEnabled: true },
+        light:            { paperTheme: 'light',            bgColor: '#ffffff', textColor: '#0f172a', dialogueColor: '#4338ca', dialogueEnabled: true }
       };
+
+      function clearActivePresetRing() {
+        document.querySelectorAll('#readerThemePanel [data-reader-preset]').forEach(btn => {
+          btn.classList.remove('ring-2', 'ring-indigo-500', 'ring-offset-1', 'dark:ring-offset-slate-900');
+        });
+      }
 
       document.getElementById('readerThemePanel').addEventListener('click', e => {
         const btn = e.target.closest('[data-reader-preset]');
@@ -6056,36 +6116,99 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         renderReaderTab();
       });
 
-      document.getElementById('readerBgColorInput').addEventListener('input', e => {
-        if (!state.readerPrefs) state.readerPrefs = { fontSize: 18, fontFamily: 'Bookerly', showOriginal: false };
-        state.readerPrefs.bgColor = e.target.value;
-        state.readerPrefs.paperTheme = 'custom';
-        document.getElementById('readerSurface').style.backgroundColor = e.target.value;
-        document.getElementById('readerBgHexLabel').textContent = e.target.value.toUpperCase();
-        saveLightweightPrefs();
-        scheduleSaveProject(500);
-      });
+      let _pickrSyncing = false;
+      let _bgPickr = null, _textPickr = null, _dialoguePickr = null;
 
-      document.getElementById('readerTextColorInput').addEventListener('input', e => {
-        if (!state.readerPrefs) state.readerPrefs = { fontSize: 18, fontFamily: 'Bookerly', showOriginal: false };
-        state.readerPrefs.textColor = e.target.value;
-        state.readerPrefs.paperTheme = 'custom';
-        document.getElementById('readerSurface').style.color = e.target.value;
-        document.getElementById('readerTextHexLabel').textContent = e.target.value.toUpperCase();
-        saveLightweightPrefs();
-        scheduleSaveProject(500);
-      });
+      function createReaderPickr(elSelector, defaultHex, swatches, onApply) {
+        if (typeof Pickr === 'undefined') return null;
+        const instance = Pickr.create({
+          el: elSelector,
+          theme: 'nano',
+          default: defaultHex,
+          swatches,
+          components: {
+            preview: true,
+            opacity: false,
+            hue: true,
+            interaction: {
+              hex: true,
+              input: true,
+              save: true
+            }
+          }
+        });
+        const handleColor = (color) => {
+          if (_pickrSyncing || !color) return;
+          const hex = color.toHEXA().toString().slice(0, 7);
+          onApply(hex);
+        };
+        instance.on('change', handleColor);
+        instance.on('swatchselect', handleColor);
+        instance.on('save', (color) => {
+          handleColor(color);
+          instance.hide();
+        });
+        return instance;
+      }
 
-      document.getElementById('readerDialogueColorInput').addEventListener('input', e => {
-        if (!state.readerPrefs) state.readerPrefs = { fontSize: 18, fontFamily: 'Bookerly', showOriginal: false };
-        state.readerPrefs.dialogueColor = e.target.value;
-        state.readerPrefs.dialogueEnabled = true;
-        document.getElementById('readerDialogueEnabled').checked = true;
-        document.getElementById('readerDialogueHexLabel').textContent = e.target.value.toUpperCase();
-        document.getElementById('readerSurface').style.setProperty('--reader-dialogue-color', e.target.value);
-        saveLightweightPrefs();
-        scheduleSaveProject(500);
-      });
+      window.syncPickrColors = function(bgHex, textHex, dialogueHex) {
+        _pickrSyncing = true;
+        try {
+          if (_bgPickr && bgHex) _bgPickr.setColor(bgHex, true);
+          if (_textPickr && textHex) _textPickr.setColor(textHex, true);
+          if (_dialoguePickr && dialogueHex) _dialoguePickr.setColor(dialogueHex, true);
+        } finally {
+          _pickrSyncing = false;
+        }
+      };
+
+      _bgPickr = createReaderPickr(
+        '#readerBgColorPicker',
+        '#0f172a',
+        ['#FBF0D9', '#FFFCF0', '#FAF4ED', '#EFF1F5', '#E8F0E3', '#1E1E2E', '#191724', '#282828', '#2E3440', '#100F0F'],
+        (hex) => {
+          if (!state.readerPrefs) state.readerPrefs = { fontSize: 18, fontFamily: 'Bookerly', showOriginal: false };
+          state.readerPrefs.bgColor = hex;
+          state.readerPrefs.paperTheme = 'custom';
+          clearActivePresetRing();
+          document.getElementById('readerSurface').style.backgroundColor = hex;
+          document.getElementById('readerBgHexLabel').textContent = hex.toUpperCase();
+          saveLightweightPrefs();
+          scheduleSaveProject(500);
+        }
+      );
+
+      _textPickr = createReaderPickr(
+        '#readerTextColorPicker',
+        '#e2e8f0',
+        ['#3B2F26', '#100F0F', '#575279', '#4C4F69', '#2C362B', '#CDD6F4', '#E0DEF4', '#EBDBB2', '#D8DEE9', '#CECDC3'],
+        (hex) => {
+          if (!state.readerPrefs) state.readerPrefs = { fontSize: 18, fontFamily: 'Bookerly', showOriginal: false };
+          state.readerPrefs.textColor = hex;
+          state.readerPrefs.paperTheme = 'custom';
+          clearActivePresetRing();
+          document.getElementById('readerSurface').style.color = hex;
+          document.getElementById('readerTextHexLabel').textContent = hex.toUpperCase();
+          saveLightweightPrefs();
+          scheduleSaveProject(500);
+        }
+      );
+
+      _dialoguePickr = createReaderPickr(
+        '#readerDialogueColorPicker',
+        '#93c5fd',
+        ['#8B3A1E', '#205EA6', '#286983', '#8839EF', '#1E607A', '#F9E2AF', '#F6C177', '#8EC07C', '#88C0D0', '#DA702C'],
+        (hex) => {
+          if (!state.readerPrefs) state.readerPrefs = { fontSize: 18, fontFamily: 'Bookerly', showOriginal: false };
+          state.readerPrefs.dialogueColor = hex;
+          state.readerPrefs.dialogueEnabled = true;
+          document.getElementById('readerDialogueEnabled').checked = true;
+          document.getElementById('readerDialogueHexLabel').textContent = hex.toUpperCase();
+          document.getElementById('readerSurface').style.setProperty('--reader-dialogue-color', hex);
+          saveLightweightPrefs();
+          scheduleSaveProject(500);
+        }
+      );
 
       document.getElementById('readerDialogueEnabled').addEventListener('change', e => {
         if (!state.readerPrefs) state.readerPrefs = { fontSize: 18, fontFamily: 'Bookerly', showOriginal: false };
