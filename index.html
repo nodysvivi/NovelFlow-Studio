@@ -800,6 +800,22 @@
             <p class="text-xs text-slate-500 dark:text-slate-400">
               Toàn bộ truyện (chương gốc, bản dịch, đoạn đã sửa tay, Glossary và tóm tắt động) được tự động lưu vào <strong>IndexedDB</strong> (dung lượng lớn, không bị giới hạn 5 MB như localStorage) và có thể xuất thành file dự án <code>.json</code> để chuyển giữa PC và điện thoại / Termux.
             </p>
+            <div class="space-y-2 pb-3 border-b border-slate-200 dark:border-slate-800">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="storyTitleInput" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Tên truyện (tên chuẩn)</label>
+                  <input id="storyTitleInput" type="text" placeholder="VD: Quỷ Bí Chi Chủ" class="w-full text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-2" />
+                </div>
+                <div>
+                  <label for="storyOriginalTitleInput" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Tên gốc (tiếng Trung, tùy chọn)</label>
+                  <div class="flex gap-2">
+                    <input id="storyOriginalTitleInput" type="text" placeholder="VD: 诡秘之主" class="flex-1 min-w-0 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-2" />
+                    <button id="btnTranslateStoryTitle" type="button" class="shrink-0 px-3 rounded-lg border border-indigo-500/40 bg-indigo-500/10 hover:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 text-xs font-semibold transition">Dịch</button>
+                  </div>
+                </div>
+              </div>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Tên chuẩn được dùng làm tên file khi lưu dự án (.json) và xuất truyện (.txt/.md/.html). Nếu chỉ điền tên gốc, app sẽ tự dịch khi bắt đầu dịch.</p>
+            </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <button id="btnBackupProject" class="py-2.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
                 <i data-lucide="save" class="w-4 h-4 text-indigo-500"></i> Lưu file dự án (.json)
@@ -842,6 +858,12 @@
           <input id="fileImportInput" type="file" accept=".txt,.md,.epub,.docx,.html,.htm" class="hidden" />
         </label>
         <p id="importFileName" class="text-[11px] text-emerald-500 font-medium"></p>
+      </div>
+
+      <div>
+        <label for="importStoryTitle" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Tên truyện</label>
+        <input id="importStoryTitle" type="text" placeholder="VD: Quỷ Bí Chi Chủ  hoặc  诡秘之主" class="w-full text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-2" />
+        <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Dùng làm tên file khi tải dự án / xuất truyện. Nhập tên tiếng Việt, hoặc tên gốc tiếng Trung để app tự dịch khi bắt đầu dịch. Sửa lại được trong Cài đặt → Quản lý Dự án.</p>
       </div>
 
       <div>
@@ -1203,6 +1225,8 @@ Quy tắc thuật ngữ & xưng hô:
     function createEmptyState() {
       return {
         storyMeta: {
+          title: '',          // tên chuẩn (tiếng Việt), dùng làm tên file
+          originalTitle: '',  // tên gốc (tiếng Trung), nếu có thì tự dịch khi bắt đầu dịch
           genre: '',
           targetLang: 'Tiếng Việt',
           premise: ''
@@ -2800,6 +2824,9 @@ Quy tắc thuật ngữ & xưng hô:
         return false;
       }
 
+      // Có tên gốc mà chưa có tên chuẩn -> dịch tên truyện trước (chỉ 1 lần, không làm hỏng luồng dịch nếu lỗi)
+      await ensureStoryTitleTranslated();
+
       const { systemInstruction, userContent } = buildBatchTranslationPayload(chapterIds);
       const appliedIds = new Set();
       let totalNewTerms = 0;
@@ -3702,6 +3729,93 @@ Quy tắc dịch:
         }));
     }
 
+    // =========================================================================
+    // TÊN TRUYỆN: dùng làm tên file khi tải dự án / xuất truyện
+    // =========================================================================
+    function getStoryDisplayName() {
+      const sm = state.storyMeta || {};
+      return String(sm.title || '').trim() || String(sm.originalTitle || '').trim();
+    }
+
+    function sanitizeFileName(name) {
+      return String(name || '')
+        .replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .replace(/^\.+/, '')
+        .slice(0, 80)
+        .replace(/[. ]+$/, '')
+        .trim();
+    }
+
+    // Có tên truyện -> "Tên truyện[ - tag].ext"; chưa có -> dùng tên mặc định cũ
+    function storyFileName(ext, fallbackName, tag) {
+      const base = sanitizeFileName(getStoryDisplayName());
+      if (!base) return fallbackName;
+      return `${base}${tag ? ' - ' + tag : ''}.${ext}`;
+    }
+
+    function todayStamp() {
+      const d = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    }
+
+    // Khi nhập truyện: tên tiếng Việt -> tên chuẩn; tên có chữ Hán/Nhật -> coi là tên gốc, chờ dịch khi bắt đầu dịch
+    function applyImportStoryTitle(rawName, replaced) {
+      const name = String(rawName || '').trim().slice(0, 160);
+      if (!name) return;
+      const sm = state.storyMeta;
+      const hasExisting = String(sm.title || '').trim() || String(sm.originalTitle || '').trim();
+      if (hasExisting && !replaced) return; // nhập thêm chương vào truyện đang có: giữ tên cũ
+      if (CJK_TEST_RE.test(name)) {
+        sm.originalTitle = name;
+        sm.title = '';
+      } else {
+        sm.title = name;
+        sm.originalTitle = '';
+      }
+    }
+
+    let _titleTranslateAttemptedFor = null; // mỗi tên gốc chỉ tự thử 1 lần/phiên (tránh gọi lại ở mọi lô)
+
+    async function ensureStoryTitleTranslated(opts = {}) {
+      const sm = state.storyMeta;
+      const orig = String(sm.originalTitle || '').trim();
+      if (!orig) return false;
+      if (!opts.force) {
+        if (String(sm.title || '').trim()) return false; // đã có tên chuẩn
+        if (_titleTranslateAttemptedFor === orig) return false;
+        _titleTranslateAttemptedFor = orig;
+      }
+      try {
+        setLoading(true, 'Đang dịch tên truyện...', orig);
+        const lang = sm.targetLang || 'Tiếng Việt';
+        const systemInstruction =
+          `Bạn là dịch giả tiểu thuyết mạng chuyên nghiệp. Hãy dịch TÊN TRUYỆN sang ${lang}.\n` +
+          `- Dịch tự nhiên như tên truyện đăng trên các trang truyện: ưu tiên cách gọi Hán Việt quen thuộc nếu là tiên hiệp/huyền huyễn/cổ trang, hoặc dịch thoát nghĩa nếu là truyện hiện đại/đô thị.\n` +
+          `- Viết hoa chữ cái đầu mỗi từ chính. Không thêm ngoặc, chú thích hay giải thích.\n` +
+          `Chỉ trả về JSON thuần: {"title":"<tên đã dịch>"}`;
+        const userContent = JSON.stringify({ original_title: orig, genre: sm.genre || undefined });
+        const res = await callLLM(systemInstruction, userContent, () => ({ title: '' }));
+        const t = String((res && typeof res === 'object' ? res.title : res) || '').trim().replace(/^["“「]+|["”」]+$/g, '').slice(0, 120);
+        if (!t || CJK_TEST_RE.test(t)) {
+          if (opts.manual) showToast('Model không trả về tên hợp lệ, hãy thử lại hoặc nhập tay.', 'warn');
+          return false;
+        }
+        sm.title = t;
+        saveProject();
+        renderSettingsTab();
+        showToast(`Tên truyện: ${t}`, 'success');
+        return true;
+      } catch (err) {
+        if (opts.manual) showToast(`Không dịch được tên truyện: ${String((err && err.message) || err).slice(0, 80)}`, 'warn');
+        return false;
+      } finally {
+        if (opts.manual) setLoading(false);
+      }
+    }
+
     function downloadFile(filename, content, mimeType) {
       const blob = new Blob([content], { type: mimeType });
       const url = URL.createObjectURL(blob);
@@ -3721,14 +3835,16 @@ Quy tắc dịch:
           const body = c.paragraphs.map(p => p.text ? formatTranslatedQuotes(p.text) : p.source).join('\n\n');
           return `${title}\n\n${body}`;
         }).join('\n\n====================================\n\n');
-        downloadFile('ban_dich_truyen.txt', out, 'text/plain;charset=utf-8');
+        const storyName = getStoryDisplayName();
+        downloadFile(storyFileName('txt', 'ban_dich_truyen.txt'), storyName ? `${storyName}\n\n====================================\n\n${out}` : out, 'text/plain;charset=utf-8');
       } else if (format === 'md') {
         const out = state.chapters.map(c => {
           const title = c.translatedTitle || c.title;
           const body = c.paragraphs.map(p => p.text ? formatTranslatedQuotes(p.text) : p.source).join('\n\n');
           return `## ${title}\n\n${body}`;
         }).join('\n\n');
-        downloadFile('ban_dich_truyen.md', out, 'text/markdown;charset=utf-8');
+        const storyName = getStoryDisplayName();
+        downloadFile(storyFileName('md', 'ban_dich_truyen.md'), storyName ? `# ${storyName}\n\n${out}` : out, 'text/markdown;charset=utf-8');
       } else if (format === 'html') {
         const toc = state.chapters.map((c, i) => `<li><a href="#ch-${i}">${escapeHtml(c.translatedTitle || c.title)}</a></li>`).join('');
         const body = state.chapters.map((c, i) => `
@@ -3736,8 +3852,8 @@ Quy tắc dịch:
             <h2>${escapeHtml(c.translatedTitle || c.title)}</h2>
             ${c.paragraphs.map(p => `<p>${escapeHtml(p.text ? formatTranslatedQuotes(p.text) : p.source)}</p>`).join('\n')}
           </article>`).join('\n');
-        const html = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Bản Dịch Truyện</title><style>body{max-width:740px;margin:2rem auto;padding:0 1.25rem;font-family:Georgia,serif;line-height:1.85;background:#faf9f6;color:#1e293b}h1,h2{font-family:system-ui,sans-serif}nav{background:#f1f5f9;padding:1rem 1.5rem;border-radius:12px;margin-bottom:2rem}a{color:#4f46e5;text-decoration:none}</style></head><body><h1>Bản Dịch Truyện</h1><nav><strong>Mục lục</strong><ol>${toc}</ol></nav>${body}</body></html>`;
-        downloadFile('ban_dich_truyen.html', html, 'text/html;charset=utf-8');
+        const html = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(getStoryDisplayName() || 'Bản Dịch Truyện')}</title><style>body{max-width:740px;margin:2rem auto;padding:0 1.25rem;font-family:Georgia,serif;line-height:1.85;background:#faf9f6;color:#1e293b}h1,h2{font-family:system-ui,sans-serif}nav{background:#f1f5f9;padding:1rem 1.5rem;border-radius:12px;margin-bottom:2rem}a{color:#4f46e5;text-decoration:none}</style></head><body><h1>${escapeHtml(getStoryDisplayName() || 'Bản Dịch Truyện')}</h1><nav><strong>Mục lục</strong><ol>${toc}</ol></nav>${body}</body></html>`;
+        downloadFile(storyFileName('html', 'ban_dich_truyen.html'), html, 'text/html;charset=utf-8');
       }
       closeModal('modalExport');
       showToast(`Đã xuất file .${format} thành công!`, 'success');
@@ -4563,6 +4679,10 @@ Quy tắc dịch:
 
     function renderSettingsTab() {
       renderApiProfileBar();
+      const stTitle = document.getElementById('storyTitleInput');
+      if (stTitle && stTitle.value !== (state.storyMeta.title || '')) stTitle.value = state.storyMeta.title || '';
+      const stOrig = document.getElementById('storyOriginalTitleInput');
+      if (stOrig && stOrig.value !== (state.storyMeta.originalTitle || '')) stOrig.value = state.storyMeta.originalTitle || '';
       const editing = getEditingCfg();
       document.getElementById('apiProviderSelect').value = editing.provider || 'gemini';
       document.getElementById('apiModelInput').value = editing.model || '';
@@ -5566,7 +5686,7 @@ Quy tắc dịch:
       });
 
       document.getElementById('btnExportGlossary').addEventListener('click', () => {
-        downloadFile('glossary.json', JSON.stringify(state.glossary, null, 2), 'application/json');
+        downloadFile(storyFileName('json', 'glossary.json', 'glossary'), JSON.stringify(state.glossary, null, 2), 'application/json');
         showToast('Đã xuất file glossary.json!', 'success');
       });
 
@@ -6063,9 +6183,28 @@ Quy tắc dịch:
 
       document.getElementById('btnTestApiConnection').addEventListener('click', testApiConnection);
 
+      // Tên truyện (Quản lý dự án)
+      document.getElementById('storyTitleInput').addEventListener('input', e => {
+        state.storyMeta.title = e.target.value;
+        scheduleSaveProject(400);
+      });
+      document.getElementById('storyOriginalTitleInput').addEventListener('input', e => {
+        state.storyMeta.originalTitle = e.target.value;
+        scheduleSaveProject(400);
+      });
+      document.getElementById('btnTranslateStoryTitle').addEventListener('click', async () => {
+        if (!String(state.storyMeta.originalTitle || '').trim()) {
+          showToast('Hãy nhập tên gốc trước.', 'warn');
+          return;
+        }
+        if (String(state.storyMeta.title || '').trim() && !confirm('Đã có tên chuẩn. Dịch lại tên gốc và thay thế?')) return;
+        await ensureStoryTitleTranslated({ force: true, manual: true });
+      });
+
       // Project backup / restore
       document.getElementById('btnBackupProject').addEventListener('click', () => {
-        downloadFile('novelflow_project_backup.json', JSON.stringify(state, null, 2), 'application/json');
+        // JSON gọn (không thụt dòng) để file nhỏ và tạo nhanh hơn với truyện lớn
+        downloadFile(storyFileName('json', 'novelflow_project_backup.json', `dự án ${todayStamp()}`), JSON.stringify(state), 'application/json');
         showToast('Đã lưu file dự án JSON!', 'success');
       });
 
@@ -6075,7 +6214,7 @@ Quy tắc dịch:
         try {
           const parsed = JSON.parse(await file.text());
           if (!Array.isArray(parsed.chapters)) throw new Error('File dự án không hợp lệ.');
-          state = parsed;
+          state = mergeLoadedProject(parsed);
           saveProject();
           renderAll();
           showToast('Đã khôi phục dự án thành công!', 'success');
@@ -6215,6 +6354,8 @@ Quy tắc dịch:
         syncImportRawTextarea();
       });
 
+      document.getElementById('importStoryTitle').addEventListener('input', e => { e.target.dataset.auto = '0'; });
+
       document.getElementById('fileImportInput').addEventListener('change', async e => {
         const file = e.target.files?.[0];
         if (!file) return;
@@ -6224,6 +6365,12 @@ Quy tắc dịch:
           importRawExpanded = false;
           syncImportRawTextarea();
           document.getElementById('importFileName').textContent = `Đã nạp: ${file.name} (${text.length.toLocaleString()} ký tự)`;
+          // Gợi ý tên truyện từ tên file (chỉ khi người dùng chưa tự gõ)
+          const titleEl = document.getElementById('importStoryTitle');
+          if (titleEl && (!titleEl.value.trim() || titleEl.dataset.auto === '1')) {
+            titleEl.value = file.name.replace(/\.[^.]+$/, '').trim();
+            titleEl.dataset.auto = '1';
+          }
         } catch (err) {
           showToast(err.message || 'Không thể đọc tệp.', 'error');
         }
@@ -6246,6 +6393,7 @@ Quy tắc dịch:
           if (!newChapters.length) throw new Error('Không tách được chương nào.');
 
           state.chapters = replace ? newChapters : [...state.chapters, ...newChapters];
+          applyImportStoryTitle(document.getElementById('importStoryTitle').value, replace);
           state.activeChapterId = newChapters[0].id;
           state.selectedChapterIds = newChapters.slice(0, state.batchSize || 3).map(c => c.id);
           saveProject();
@@ -6255,6 +6403,8 @@ Quy tắc dịch:
           importRawExpanded = false;
           document.getElementById('fileImportInput').value = '';
           document.getElementById('importFileName').textContent = '';
+          document.getElementById('importStoryTitle').value = '';
+          document.getElementById('importStoryTitle').dataset.auto = '0';
           syncImportRawTextarea();
           showToast(`Đã nhập ${newChapters.length} chương thành công!`, 'success');
         } catch (err) {
