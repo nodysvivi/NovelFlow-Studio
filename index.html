@@ -28,6 +28,19 @@
       color: #f1f5f9;
       border: 1px solid #334155;
     }
+    .reader-char-badge {
+      color: var(--reader-char-text, #4338ca);
+      background-color: var(--reader-char-bg, rgba(67, 56, 202, 0.12));
+      border: 1px solid var(--reader-char-border, rgba(67, 56, 202, 0.30));
+    }
+    .reader-backfill-btn {
+      color: var(--reader-warn-text, #b45309);
+      background-color: var(--reader-warn-bg, rgba(180, 83, 9, 0.12));
+      border: 1px solid var(--reader-warn-border, rgba(180, 83, 9, 0.32));
+    }
+    .reader-backfill-btn:hover {
+      background-color: var(--reader-warn-bg-hover, rgba(180, 83, 9, 0.20));
+    }
   </style>
   <script>
     tailwind.config = {
@@ -5120,6 +5133,55 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       });
     }
 
+    function parseHexRgb(hex) {
+      if (!hex || typeof hex !== 'string') return null;
+      let h = hex.trim().replace(/^#/, '');
+      if (h.length === 3) h = h.split('').map(c => c + c).join('');
+      if (h.length !== 6) return null;
+      const num = parseInt(h, 16);
+      if (Number.isNaN(num)) return null;
+      return { r: (num >> 16) & 255, g: (num >> 8) & 255, b: num & 255 };
+    }
+
+    function relativeLuminance(rgb) {
+      const toLin = v => {
+        const s = v / 255;
+        return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4);
+      };
+      return 0.2126 * toLin(rgb.r) + 0.7152 * toLin(rgb.g) + 0.0722 * toLin(rgb.b);
+    }
+
+    function contrastRatioHex(hex1, hex2) {
+      const c1 = parseHexRgb(hex1), c2 = parseHexRgb(hex2);
+      if (!c1 || !c2) return 0;
+      const l1 = relativeLuminance(c1), l2 = relativeLuminance(c2);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    }
+
+    function updateReaderAdaptiveVars(surface, bgHex, accentHex) {
+      if (!surface) return;
+      const isAppDark = document.documentElement.classList.contains('dark');
+      const resolvedBg = parseHexRgb(bgHex) ? bgHex : (isAppDark ? '#0f172a' : '#ffffff');
+      const bgRgb = parseHexRgb(resolvedBg);
+      const isLightBg = relativeLuminance(bgRgb) > 0.35;
+
+      // Dùng màu nhấn của theme nếu đủ tương phản (>= 4.2:1) trên nền hiện tại, ngược lại tự chọn màu nổi bật theo độ sáng nền
+      let badgeHex = accentHex;
+      if (!parseHexRgb(badgeHex) || contrastRatioHex(badgeHex, resolvedBg) < 4.2) {
+        badgeHex = isLightBg ? '#4338ca' : '#a5b4fc';
+      }
+      const bRgb = parseHexRgb(badgeHex);
+      surface.style.setProperty('--reader-char-text', badgeHex);
+      surface.style.setProperty('--reader-char-bg', `rgba(${bRgb.r}, ${bRgb.g}, ${bRgb.b}, ${isLightBg ? '0.12' : '0.16'})`);
+      surface.style.setProperty('--reader-char-border', `rgba(${bRgb.r}, ${bRgb.g}, ${bRgb.b}, ${isLightBg ? '0.32' : '0.36'})`);
+
+      const warnRgb = isLightBg ? { r: 180, g: 83, b: 9, hex: '#b45309' } : { r: 251, g: 191, b: 36, hex: '#fbbf24' };
+      surface.style.setProperty('--reader-warn-text', warnRgb.hex);
+      surface.style.setProperty('--reader-warn-bg', `rgba(${warnRgb.r}, ${warnRgb.g}, ${warnRgb.b}, ${isLightBg ? '0.12' : '0.16'})`);
+      surface.style.setProperty('--reader-warn-bg-hover', `rgba(${warnRgb.r}, ${warnRgb.g}, ${warnRgb.b}, ${isLightBg ? '0.20' : '0.25'})`);
+      surface.style.setProperty('--reader-warn-border', `rgba(${warnRgb.r}, ${warnRgb.g}, ${warnRgb.b}, ${isLightBg ? '0.32' : '0.36'})`);
+    }
+
     function renderReaderTab() {
       if (!state.readerPrefs) {
         state.readerPrefs = { fontSize: 18, fontFamily: 'serif', paperTheme: 'auto', showOriginal: false };
@@ -5173,6 +5235,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       surface.style.color = activeText || '';
       surface.style.fontFamily = activeFont.stack;
       surface.style.setProperty('--reader-dialogue-color', dialogueEnabled ? dialogueColor : 'inherit');
+      updateReaderAdaptiveVars(surface, activeBg || fallbackBg, dialogueColor);
 
       // Highlight active reader preset button
       document.querySelectorAll('#readerThemePanel [data-reader-preset]').forEach(btn => {
@@ -5228,11 +5291,11 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           ${ch.translatedTitle && ch.translatedTitle !== ch.title ? `<p class="text-xs opacity-60 font-sans">${escapeHtml(ch.title)}</p>` : ''}
           ${!hasTranslation ? `<p class="text-xs text-amber-500 font-sans pt-1">Chương này chưa được dịch — đang hiển thị văn bản gốc.</p>` : ''}
           <div class="pt-1.5 flex items-center justify-center flex-wrap gap-1.5 font-sans">
-            <span class="text-[11px] opacity-60">Nhân vật xuất hiện:</span>
+            <span class="text-[11px] opacity-75">Nhân vật xuất hiện:</span>
             ${Array.isArray(ch.characters) && ch.characters.length
-              ? ch.characters.map(name => `<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 border border-indigo-500/20">${escapeHtml(name)}</span>`).join('')
+              ? ch.characters.map(name => `<span class="reader-char-badge px-2.5 py-0.5 rounded-full text-[11px] font-semibold">${escapeHtml(name)}</span>`).join('')
               : (hasTranslation
-                  ? `<button data-backfill-chars="${ch.id}" type="button" class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 hover:bg-amber-500/25 transition">+ Cập nhật nhân vật (không dịch lại)</button>`
+                  ? `<button data-backfill-chars="${ch.id}" type="button" class="reader-backfill-btn px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition">+ Cập nhật nhân vật (không dịch lại)</button>`
                   : '<span class="text-[11px] opacity-50">—</span>')}
           </div>
         </header>`;
@@ -6171,7 +6234,9 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           state.readerPrefs.bgColor = hex;
           state.readerPrefs.paperTheme = 'custom';
           clearActivePresetRing();
-          document.getElementById('readerSurface').style.backgroundColor = hex;
+          const surf = document.getElementById('readerSurface');
+          surf.style.backgroundColor = hex;
+          updateReaderAdaptiveVars(surf, hex, state.readerPrefs.dialogueColor || '#93c5fd');
           document.getElementById('readerBgHexLabel').textContent = hex.toUpperCase();
           saveLightweightPrefs();
           scheduleSaveProject(500);
@@ -6204,7 +6269,9 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           state.readerPrefs.dialogueEnabled = true;
           document.getElementById('readerDialogueEnabled').checked = true;
           document.getElementById('readerDialogueHexLabel').textContent = hex.toUpperCase();
-          document.getElementById('readerSurface').style.setProperty('--reader-dialogue-color', hex);
+          const surf = document.getElementById('readerSurface');
+          surf.style.setProperty('--reader-dialogue-color', hex);
+          updateReaderAdaptiveVars(surf, state.readerPrefs.bgColor, hex);
           saveLightweightPrefs();
           scheduleSaveProject(500);
         }
