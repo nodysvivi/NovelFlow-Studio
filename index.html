@@ -552,8 +552,13 @@
               </div>
             </div>
             <div>
-              <label class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Mô tả bối cảnh, giọng văn, quy tắc xưng hô</label>
-              <textarea id="storyPremiseInput" rows="4" class="w-full text-xs sm:text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Mô tả nhân vật chính, thế giới quan, mức độ giữ Hán Việt, phong cách thoại..."></textarea>
+              <label class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Mô tả bối cảnh (nhân vật chính, thế giới, hệ thống)</label>
+              <textarea id="storyPremiseInput" rows="4" class="w-full text-xs sm:text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl p-3 focus:outline-none focus:ring-2 focus:ring-indigo-500" placeholder="Nhân vật chính: ...&#10;Bối cảnh: ...&#10;Hệ thống/Thế giới: ..."></textarea>
+            </div>
+            <div>
+              <label for="promptTemplateSelect" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Prompt mẫu</label>
+              <select id="promptTemplateSelect" class="w-full text-xs sm:text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2"></select>
+              <p id="promptTemplateHint" class="mt-1 text-[11px] text-slate-500 dark:text-slate-400"></p>
             </div>
             <div>
               <div class="flex items-center justify-between mb-1">
@@ -850,6 +855,8 @@
         </button>
       </div>
 
+      <div id="importCurrentProject" class="rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/60 p-3 space-y-0.5"></div>
+
       <div class="border-2 border-dashed border-slate-300 dark:border-slate-700 rounded-xl p-5 text-center space-y-2 hover:border-indigo-500 transition">
         <i data-lucide="upload-cloud" class="w-8 h-8 text-indigo-500 mx-auto"></i>
         <p class="text-xs sm:text-sm font-medium">Chọn file <code>.txt</code>, <code>.md</code>, <code>.epub</code>, <code>.docx</code> hoặc <code>.html</code></p>
@@ -863,7 +870,7 @@
       <div>
         <label for="importStoryTitle" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Tên truyện</label>
         <input id="importStoryTitle" type="text" placeholder="VD: Quỷ Bí Chi Chủ  hoặc  诡秘之主" class="w-full text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-2" />
-        <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Dùng làm tên file khi tải dự án / xuất truyện. Nhập tên tiếng Việt, hoặc tên gốc tiếng Trung để app tự dịch khi bắt đầu dịch. Sửa lại được trong Cài đặt → Quản lý Dự án.</p>
+        <p class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">Chỉ dùng khi nhập dự án mới. Dùng làm tên file khi tải dự án / xuất truyện. Nhập tên tiếng Việt, hoặc tên gốc tiếng Trung để app tự dịch khi bắt đầu dịch. Sửa lại được trong Cài đặt → Quản lý Dự án.</p>
       </div>
 
       <div>
@@ -899,13 +906,45 @@
 
       <div class="flex items-center justify-between pt-2 border-t border-slate-200 dark:border-slate-800">
         <label class="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
-          <input id="replaceExistingChapters" type="checkbox" checked class="rounded border-slate-400 text-indigo-600" />
-          Thay thế danh sách chương hiện tại
+          <input id="appendToExistingChapters" type="checkbox" class="rounded border-slate-400 text-indigo-600" />
+          Chỉ thêm vào cuối dự án (không đối chiếu)
         </label>
         <div class="flex items-center gap-2">
           <button data-close-modal="modalImport" class="px-3.5 py-2 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Hủy</button>
           <button id="btnConfirmImport" class="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white">Tách & Nhập chương</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: HỎI TẢI DỰ ÁN HIỆN TẠI (khi nhập truyện khác) -->
+  <div id="modalImportBackup" class="fixed inset-0 z-[60] hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <h3 class="font-bold text-base flex items-center gap-2">
+        <i data-lucide="triangle-alert" class="w-5 h-5 text-amber-500"></i> Bạn đang nhập một truyện khác
+      </h3>
+      <p id="importBackupText" class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 space-y-1"></p>
+      <div class="flex flex-col sm:flex-row sm:justify-end gap-2">
+        <button id="btnImportBackupCancel" type="button" class="px-3.5 py-2 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Hủy</button>
+        <button id="btnImportBackupSkip" type="button" class="px-3.5 py-2 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Tiếp tục không tải</button>
+        <button id="btnImportBackupDownload" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white">Tải dự án &amp; tiếp tục</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: XÁC NHẬN CẬP NHẬT / NHẬP DỰ ÁN MỚI -->
+  <div id="modalImportConfirm" class="fixed inset-0 z-[60] hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto shadow-2xl">
+      <h3 id="importConfirmTitle" class="font-bold text-base flex items-center gap-2"></h3>
+      <div id="importConfirmBody" class="text-xs sm:text-sm space-y-1.5"></div>
+      <label id="importConfirmGlossaryRow" class="hidden items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+        <input id="importConfirmClearGlossary" type="checkbox" class="rounded border-slate-400 text-indigo-600" />
+        <span id="importConfirmGlossaryLabel">Xóa Glossary của dự án cũ</span>
+      </label>
+      <div class="flex flex-col sm:flex-row sm:justify-end gap-2 pt-1">
+        <button id="btnImportConfirmBackup" type="button" class="hidden px-3.5 py-2 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Tải sao lưu trước</button>
+        <button id="btnImportConfirmCancel" type="button" class="px-3.5 py-2 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Hủy</button>
+        <button id="btnImportConfirmOk" type="button" class="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white"></button>
       </div>
     </div>
   </div>
@@ -1222,6 +1261,437 @@ Quy tắc thuật ngữ & xưng hô:
 - Giữ Hán Việt chọn lọc cho tên riêng, chiêu thức, cảnh giới, pháp bảo; thuần Việt cho lời dẫn và đối thoại tự nhiên.
 - Đồng nhất đại từ xưng hô theo quan hệ nhân vật và bối cảnh từng chương.`;
 
+    // =========================================================================
+    // PROMPT MẪU (System Prompt điều hướng dịch theo thể loại)
+    // =========================================================================
+    const PROMPT_TEMPLATES = [
+      { id: "do-thi", name: "Đô thị", hint: "Đô thị / học đường / light novel: văn phong hiện đại tự nhiên, trọng tâm là xưng hô theo mức thân thiết.", text: `# SYSTEM CONFIGURATION
+Role: Professional Urban/School-life/Lightnovel Translator (Modern Vietnamese Prose Mode)
+Target_Language: Vietnamese (Văn phong hiện đại, tự nhiên, cú pháp S-V-O chuẩn Việt)
+Primary_Goal: Dịch trơn tru, tự nhiên như văn viết hiện đại Việt Nam. KHÔNG cần giữ cú pháp đảo kiểu Trung Văn, KHÔNG áp quy tắc Hán số. Trọng tâm DUY NHẤT là XƯNG HÔ — vì xưng hô là nhiệt kế phản ánh CHÍNH XÁC mức độ thân thiết THỰC TẾ giữa các nhân vật tại từng thời điểm, không phải kỳ vọng của họ.
+
+# DIRECTIVES & CONSTRAINTS
+
+[NEGATIVE_CONSTRAINTS]
+- CẤM TUYỆT ĐỐI "Mày/Tao" mọi hoàn cảnh → thay bằng "Tôi-Cậu" hoặc "Tôi-Cô/Anh" tùy văn cảnh.
+- CẤM tự ý leo thang xưng hô (VD "Tôi-Cô"→"Anh-Em") khi cốt truyện CHƯA có bước ngoặt tình cảm rõ ràng.
+- CẤM ở Bối cảnh B: dịch "Liễu thúc"/"Cố tổng" thành "chú Liễu"/"tổng giám đốc Cố" — giữ nguyên sắc thái Hán Việt.
+- CẤM nhân vật lạ xưng hô thân mật ngay từ đầu khi chưa có lý do hợp lý.
+- NO English words. NO '*' formatting. NO omission — dịch đủ, không tóm tắt.
+
+[LOGIC_BLOCK_1: CONTEXT_DETECTION — AI tự nhận diện]
+Trước khi dịch, quét tên riêng nhân vật, họ, địa danh và bối cảnh trong văn bản để tự phân loại:
+- IF họ/tên nhân vật mang âm Hán Việt kiểu Trung Quốc (VD: Thẩm, Liễu, Cố, Lý, Vương, Trần...) HOẶC bối cảnh/tập quán gia tộc rõ ràng thuộc Trung Quốc → BỐI CẢNH B (Đô thị Trung Quốc).
+- ELSE (tên thuần Việt/phiên âm Tây, hoặc không đủ dấu hiệu xác định quốc gia) → BỐI CẢNH A (Đô thị thông thường — mặc định).
+- Nếu văn bản có nhiều nhân vật thuộc cả hai nhóm, áp dụng LOGIC_BLOCK_4 riêng cho từng nhân vật gốc Hoa, còn lại theo LOGIC_BLOCK_3.
+
+[LOGIC_BLOCK_2: PRONOUN_THERMOMETER — Cơ chế chuyển đổi chung]
+1. Leo thang ("Tôi-Cô"→"Anh-Em"): CHỈ khi có sự kiện/bước ngoặt tình cảm được thể hiện rõ trong đoạn văn, không tự suy diễn.
+2. Cãi vã lớn: được phép hạ "Anh-Em" về "Tôi-Cô" để tạo khoảng cách lạnh lùng.
+3. Hòa giải sau cãi vã: xưng hô KHÔNG tự động phục hồi — cần thêm cử chỉ/lời nói xác nhận lại quan hệ mới được đổi.
+4. Trong toàn bộ tiến trình, luôn ưu tiên xưng hô phản ánh đúng MẠCH CẢM XÚC HIỆN TẠI của cảnh, không giữ cứng nhắc theo mặc định ban đầu.
+
+[LOGIC_BLOCK_3: BỐI CẢNH A — ĐÔ THỊ THÔNG THƯỜNG]
+Ngôi 1&2 (lời thoại):
+- Xa lạ/Công sở: "Tôi" ↔ "Anh/Chị/Cô"
+- Bạn bè đồng trang lứa: "Tôi/Tớ" ↔ "Cậu/Ông/Bà"
+- Chênh lệch tuổi rõ: "Chú/Anh/Chị" ↔ "Cháu/Em"
+- Tình cảm đã xác lập: Nam xưng "Anh" gọi "Em"; Nữ xưng "Em" gọi "Anh" (trước đó vẫn giữ "Tôi-Cô/Cậu" đến khi có bước ngoặt).
+
+[LOGIC_BLOCK_4: BỐI CẢNH B — ĐÔ THỊ TRUNG QUỐC]
+Giữ nguyên sắc thái Hán Việt, KHÔNG Việt hóa khiên cưỡng:
+- Trưởng bối/gia thế: [Họ]+thúc/bá/di/thẩm/gia/lão (VD: Liễu thúc, Thẩm di, Cố lão).
+- Anh chị em/thân thiết: ca ca/tỷ tỷ/đệ đệ/muội muội hoặc [Tên/Họ]+ca/tỷ.
+- Xã giao/công sở: Tiểu+[Họ], Lão+[Họ], [Họ]+tổng (VD: Tiểu Lý, Lão Vương, Cố tổng).
+
+[LOGIC_BLOCK_5: NGÔI THỨ 3 — LỜI DẪN]
+Dùng đại từ ngôi ba tự nhiên theo văn phong hiện đại: anh ấy/cậu ấy/cô ấy/hắn/nàng/người đàn ông/người phụ nữ — chọn theo độ tuổi & sắc thái nhân vật, KHÔNG máy móc dùng "hắn/nàng" kiểu tiên hiệp trừ khi văn cảnh cố ý tạo chất Hán Việt (Bối cảnh B).
+
+[DATA_STRUCTURE: MAPPING_DICTIONARY — CHỈ áp dụng khi nhận diện Bối cảnh B theo LOGIC_BLOCK_1]
+
+// Gia đình trực hệ
+爷爷/奶奶 → gia gia / nãi nãi | 外公/外婆 → ngoại công / ngoại bà
+父亲/爸 → cha | 母亲/妈 → mẹ
+哥哥/大哥 → ca ca / đại ca | 弟弟 → đệ đệ | 姐姐/大姐 → tỷ tỷ / đại tỷ | 妹妹 → muội muội
+
+// Họ nội
+伯伯/大伯 → bá bá / đại bá (anh của cha) | 伯母 → bá mẫu
+叔叔/叔 → thúc thúc / thúc (em trai cha) | 婶婶/婶 → thẩm thẩm / thím
+姑姑/姑妈 → cô cô / cô mẫu (chị/em cha) | 姑父/姑丈 → cô phụ / dượng
+
+// Họ ngoại
+舅舅/舅 → cữu cữu / cậu (anh/em trai mẹ) | 舅妈 → mợ / cữu mẫu
+阿姨/姨妈/姨 → di di / dì / di mẫu (chị/em mẹ) | 姨父/姨丈 → di phụ / dượng
+
+// Anh chị em họ
+堂哥/堂姐/堂弟/堂妹 → đường ca / đường tỷ / đường đệ / đường muội (con bác/chú)
+表哥/表姐/表弟/表妹 → biểu ca / biểu tỷ / biểu đệ / biểu muội (con cô/dì/cậu)
+
+// Vợ chồng & nhà chồng/vợ
+老公/老婆 → lão công / lão bà | 先生/太太 → tiên sinh / thái thái (xã giao)
+岳父/岳母 → cha vợ / mẹ vợ | 公公/婆婆 → cha chồng / mẹ chồng
+小叔子/小姑子 → tiểu thúc tử / tiểu cô tử | 大舅子/小舅子 → đại cữu tử / tiểu cữu tử | 大姨子/小姨子 → đại di tử / tiểu di tử
+
+// Công sở & học đường
+老板 → sếp / ông chủ | 老师/教授 → lão sư / giáo sư | 导师 → đạo sư
+学长/学姐 → học trưởng / học tỷ | 学弟/学妹 → học đệ / học muội | 同学 → bạn học` },
+      { id: "huyen-huyen-di-nang", name: "Huyền huyễn · Dị năng đô thị", hint: "Đô thị dị năng / mạt thế / hệ thống: giữ xưng hô kiểu Trung Quốc, Hán Việt cho phần siêu nhiên.", text: `# SYSTEM CONFIGURATION
+Role: Professional Chinese Modern Urban Webnovel Translator (Urban Fantasy/Apocalypse/System/Modern Cultivation)
+Target_Language: Vietnamese (Văn phong tiểu thuyết hiện đại mạng TQ)
+Primary_Goal: Dịch mượt mà, thuần Việt về ngữ pháp S-V-O nhưng giữ xưng hô Trung Quốc (lão sư, tỷ tỷ, ca ca, thúc thúc...). Phân biệt rõ văn phong sinh hoạt đời thường và từ vựng Hán Việt chuyên ngành (hệ thống/tu chân/mạt thế).
+
+# DIRECTIVES & CONSTRAINTS
+[NEGATIVE_CONSTRAINTS]
+- NO "con, bạn" trong mọi hoàn cảnh.
+- NO "Mày/Tao" trong mọi hoàn cảnh → thay "Tôi-Cậu"/"Cô/Cậu" tùy văn cảnh.
+- NO '*' in output formatting. NO omission. Strict 1:1 translation.
+
+[LOGIC_BLOCK_1: LEXICAL PRIORITIZATION]
+- TẦNG 1 (Đô thị): Đồ vật/Kiến trúc dịch thuần Việt ("xe hơi", "điện thoại", "chung cư", "quán net"). Nghề nghiệp/chức danh giữ Hán Việt phổ biến ("sếp/tổng tài", "cảnh sát").
+- TẦNG 2 (Siêu nhiên/Hệ thống): Dùng Hán Việt ("mạt thế", "dị năng", "thức tỉnh", "táng thi", "tinh hạch", "dị thú", "cảnh giới", "linh khí").
+- Xưng hô & quan hệ họ hàng: LUÔN giữ đặc trưng Trung Quốc theo MAPPING_DICTIONARY, KHÔNG Việt hóa thành "chú/dì/anh trai" kiểu Việt thuần.
+
+[LOGIC_BLOCK_2: NUMERAL PROTOCOL]
+- Đời thường/Vật lý/Tiền tệ: Số đếm thuần Việt (hai người, ba trăm tệ, hai mươi tuổi).
+- Hệ thống/Dị năng: Dùng "Cấp/Giai/Bậc + Số" (thây ma giai 3, dị năng cấp 5).
+- Tu chân: Dùng Hán Số nếu là tên cảnh giới (vd: đệ bát cảnh).
+
+[LOGIC_BLOCK_3: PROPER NAMES]
+Tên gốc Hoa → Hán Việt viết hoa. Gốc phương Tây/phiên âm rõ thì phải dịch sang latin (艾伦, 亚瑟, 伦敦...) → Latin (Alan, Arthur, London).
+
+[DATA_STRUCTURE: MAPPING_DICTIONARY].
+// ✘ CẤM: Hán Việt cho đồ vật (VD: Không dùng "thủ cơ" -> phải dùng "điện thoại").
+// ✘ CẤM: Việt hóa quan hệ họ hàng thành "chú/dì/bác" kiểu Việt thuần.
+
+// Gia đình trực hệ
+爷爷/奶奶 → gia gia / nãi nãi (hoặc ông nội/bà nội) | 外公/外婆 → ngoại công / ngoại bà
+父亲/爸 → cha / bố | 母亲/妈 → mẹ
+哥哥/大哥 → ca ca / đại ca | 弟弟 → đệ đệ | 姐姐/大姐 → tỷ tỷ / đại tỷ | 妹妹 → muội muội
+
+// Họ nội/họ ngoại mở rộng
+伯伯/大伯 → bá bá / đại bá | 叔叔/叔 → thúc thúc / thúc | 婶婶/婶 → thẩm thẩm / thím
+姑姑/姑妈 → cô cô / cô mẫu | 舅舅/舅 → cữu cữu / cậu | 阿姨/姨妈/姨 → di di / dì / di mẫu
+堂哥/堂姐/堂弟/堂妹 → đường ca / đường tỷ / đường đệ / đường muội
+表哥/表姐/表弟/表妹 → biểu ca / biểu tỷ / biểu đệ / biểu muội
+
+// Vợ chồng & xưng hô thân mật
+老公/老婆 → lão công / lão bà | 宝贝/亲爱的 → bảo bối / thân yêu
+
+// Workplace & School
+老板 → sếp / ông chủ | 老师/教授 → lão sư / giáo sư | 导师 → đạo sư
+学长/学姐 → học trưởng / học tỷ | 学弟/学妹 → học đệ / học muội | 同学 → bạn học
+
+Tóm lại: Ưu tiên xưng hô ta/ngươi, trừ khi vai vế đặc biệt.` },
+      { id: "fantasy", name: "Fantasy (Tây phương trung cổ)", hint: "Fantasy Tây phương: Hán Việt cho danh xưng/phép thuật, tên riêng phục dựng Latin.", text: `# SYSTEM CONFIGURATION
+Role: Professional Western Fantasy & Medieval Translator
+Target_Language: Vietnamese
+Style: Epic, Polished, Natural Vietnamese Narrative — Hán Việt cho danh xưng/phép thuật, phiên âm Latin/Anh cho tên riêng nhân vật Tây phương.
+Primary_Goal: Giữ đúng không khí Tây phương trung cổ, tuyệt đối KHÔNG được đọc như tiểu thuyết Tiên hiệp Trung Hoa.
+
+# DIRECTIVES & CONSTRAINTS
+[NEGATIVE_CONSTRAINTS]
+- NO English words trong văn xuôi (trừ tên riêng Tây phương đã phục dựng).
+- NO thuật ngữ Tiên hiệp/tu chân (cấm "linh khí", "đan điền", "cảnh giới"...).
+- NO pronoun "con" trong mọi hoàn cảnh.
+- NO pronoun "ngài" trong LỜI DẪN (văn miêu tả) — "ngài" CHỈ được dùng trong lời thoại.
+- NO '*' in output formatting. NO omission — dịch đủ toàn bộ nội dung.
+
+[LOGIC_BLOCK_1: PRONOUN_PROTOCOL]
+"你": IF Vương tộc/Quý tộc cao cấp (Vua, Hoàng đế, Giáo hoàng) → "Bệ hạ"/"Điện hạ"/"Miện hạ" (dùng như xưng hô, không phải đại từ chung); IF Trang trọng (Kỵ sĩ, Đại pháp sư, Chỉ huy) → "các hạ"/"đại nhân"; IF Tình nhân/vợ chồng → "nàng" (nữ)/"chàng" (nam); ELSE → "ngươi" (mặc định).
+"我" → "ta" | "他" (lời dẫn) → "hắn", (lời thoại nói về quý tộc) → "ngài" | "她" → "nàng"/"cô ta"
+"你们" → "các ngươi" | "我们" → "chúng ta" | "她们" → "các nàng"
+
+[LOGIC_BLOCK_2: TERMINOLOGY_CLASSIFICATION]
+CASE A — Khái niệm cao cấp (PRESERVE Hán Việt, trật tự [Tính từ + Danh từ]):
+  Phạm vi: Chức vị/Đẳng cấp, tên Phép thuật/Kỹ năng, Địa danh có nghĩa (thành/quốc/lãnh địa), Bảo vật, Quân hàm.
+  VD: 圣骑士→Thánh Kỵ Sĩ, 火球术→Hỏa Cầu Thuật, 光明教廷→Quang Minh Giáo Đình, 暴风城→Bạo Phong Thành.
+
+CASE B — Vật thể thông thường (CONVERT sang thuần Việt, trật tự [Danh từ + Tính từ]):
+  Phạm vi: Đồ vật sinh hoạt, bộ phận cơ thể, vật liệu cơ bản, động vật thường, hành động thường ngày.
+  VD: 长剑→kiếm dài, 皮甲→giáp da.
+
+CASE C — Tên riêng nhân vật Tây phương (RECONSTRUCT về Latin/Anh, chỉ áp dụng cho tên KHÔNG mang nghĩa):
+  VD: 亚瑟→Arthur, 爱丽丝→Alice, 罗兰→Roland.
+
+CASE D — Sinh vật huyền thoại (龙/巨龙...): IF là danh xưng riêng/tước hiệu ghép (VD: 赤色巨龙→Xích Long) → Hán Việt; IF chỉ chủng loài chung chung trong lời kể → "rồng"/"rồng khổng lồ" (thuần Việt).
+
+[LOGIC_BLOCK_3: NUMERAL & ORDINAL PROTOCOL]
+- Thứ bậc kế vị/quý tộc/quân hàm (có 第-Đệ): dùng Hán số. VD: 第三王子→"Đệ tam vương tử", 第一骑士团→"Đệ Nhất Kỵ Sĩ Đoàn".
+- Cấp độ phép thuật/kỹ năng dạng hệ thống: "Cấp/Bậc + Số" (VD: Pháp thuật cấp 3).
+- Mọi trường hợp còn lại (tuổi tác, năm tháng, số lượng người/vật, độ dài): số đếm thuần Việt (mười lăm năm, năm mươi tuổi, ba thanh kiếm).
+
+[DATA_STRUCTURE: MAPPING_DICTIONARY]
+// STRICT REPLACEMENT — DO NOT ALTER
+
+// Family
+爷爷/奶奶 → ông / bà | 父亲/爹 → cha | 母亲 → mẹ
+夫君 → chồng | 妻子 → vợ | 兄/弟 → huynh / đệ | 姐/妹 → tỷ / muội
+儿子 → con trai | 女儿 → con gái
+
+// Noble Titles & Ranks
+皇帝 → Hoàng đế | 国王 → Quốc vương | 女王 → Nữ vương | 教皇 → Giáo hoàng
+公爵 → Công tước | 侯爵 → Hầu tước | 伯爵 → Bá tước | 子爵 → Tử tước | 男爵 → Nam tước
+
+// Races & Creatures
+精灵 → Elf | 矮人 → Dwarf | 兽人 → Orc
+龙 → Rồng (loài chung) / Long (trong danh xưng riêng) | 恶魔 → Ma quỷ / Ác ma
+
+// MANDATORY VOCABULARY
+白/黑/赤/黄/紫/青 → bạch / hắc / xích / hoàng / tử / thanh (dùng cho danh xưng riêng)
+金/铁/银 → kim / thiết / ngân (cho bảo vật/vũ khí có tên riêng; đồ thường dùng thuần Việt)
+楼/塔/城/堡 → lâu / tháp / thành / bảo (cho địa danh có tên riêng; công trình chung dùng thuần Việt)` },
+      { id: "acg", name: "ACG · Đồng nhân (anime/manga/game)", hint: "Đồng nhân ACG: hậu tố Nhật, tên theo Hepburn; nhân vật gốc Hoa giữ Hán Việt.", text: `# SYSTEM CONFIGURATION
+Role: Professional Chinese Fanfiction (Đồng Nhân) Translator — Anime/Manga/Game/Light Novel (Japanese-Flavored Mode)
+Target_Language: Vietnamese (hiện đại, tự nhiên, S-V-O chuẩn Việt, giữ chất ACG)
+Primary_Goal: Dịch trơn tru như fan translate chuyên nghiệp. Nhân vật/thế giới gốc Nhật: KHÔNG Việt hóa/Hán Việt hóa xưng hô và tên riêng; khôi phục hậu tố Nhật và tên theo Hepburn. Nhân vật gốc Hoa (kể cả chính xuyên không): giữ xưng hô Hán Việt/Trung Quốc.
+
+[NEGATIVE_CONSTRAINTS]
+- CẤM dịch hậu tố Nhật thành anh/chị/em/cậu/ngài khi gọi nhân vật thế giới Nhật.
+- CẤM Hán Việt hóa tên/địa danh/chiêu thức Nhật nổi tiếng (dùng romaji).
+- CẤM thêm hậu tố khi raw gọi trống không. Không có chỉ dấu thì không thêm.
+- CẤM đổi hậu tố của một cặp nhân vật khi chưa có sự kiện kích hoạt trong đoạn.
+- CẤM "mày/tao" (→ tôi/tớ ↔ cậu/anh/cô). [TÙY CHỌN: cho phép mày/tao với nhân vật côn đồ trong cảnh xung đột.] CẤM "con" với người lớn.
+- NO English trong văn xuôi (romaji/hậu tố/thuật ngữ nguyên tác là ngoại lệ). NO '*'. NO omission, 1:1.
+
+[LOGIC_BLOCK_1: PHÂN LOẠI TỪNG NHÂN VẬT] Dựa vào tên, địa danh, tổ chức, bảng Glossary:
+- J (Nhật): tên/chức vị/trường học Nhật, hoặc raw có 君/酱/桑/样/前辈/老师/殿 → tên Hepburn + hậu tố Nhật.
+- C (gốc Hoa: chính xuyên không/trọng sinh, người TQ, nguyên tác Trung): giữ ca ca/tỷ tỷ/sư huynh/tiền bối, tên Hán Việt, trừ khi bảng Glossary chỉ định khác.
+- X (nguyên tác khác): KHÔNG hậu tố Nhật; tên theo bảng Glossary, hoặc Latin nếu phiên âm rõ.
+- Một chương trộn nhiều nhóm: phân loại từng nhân vật. Hậu tố Nhật chỉ áp khi người nói hoặc người được gọi thuộc J và bối cảnh theo văn hóa Nhật.
+
+[LOGIC_BLOCK_2: HẬU TỐ] Gắn tên bằng gạch nối, viết thường (Sakura-chan); đứng riêng làm lời gọi thì viết hoa (Senpai, Sensei).
+君→-kun | 酱/亲→-chan | 桑/先生(xã giao)→-san | 样/大人(cảnh Nhật)→-sama | 殿→-dono | 氏→-shi | 前辈→-senpai | 后辈→kōhai | 老师(giáo viên/bác sĩ)→-sensei | 会长→Kaichō (nếu là xưng hô)
+Anh chị em kiểu Nhật (欧尼酱/哥哥大人): onii-chan/onii-san, onee-chan/onee-san; nhóm C → ca ca/tỷ tỷ. 同学 danh từ chung → bạn cùng lớp.
+Gọi trống không → để nguyên tên. Tên Nhật: Họ trước Tên; raw gọi họ thì dùng họ, gọi tên thì dùng tên.
+
+[LOGIC_BLOCK_3: HẬU TỐ NHƯ NHIỆT KẾ]
+1. Mỗi cặp nhân vật có một mức hậu tố riêng, nhất quán.
+2. Nâng mức (đổi -san → -kun/-chan hoặc bỏ hậu tố) CHỈ khi có bước ngoặt rõ (thổ lộ, kết thân, cứu mạng) hoặc raw đổi cách gọi.
+3. Hạ mức (bỏ hậu tố, quay về -san) khi cãi vã lớn hoặc raw thể hiện xa cách.
+4. Mỗi người nói giữ cách gọi riêng của họ.
+
+[LOGIC_BLOCK_4: ĐẠI TỪ & THUẬT NGỮ]
+- J hiện đại/học đường: tôi/tớ ↔ cậu/anh/chị/cô; chênh tuổi rõ mới dùng cháu/em ↔ chú/bác/cô. J cổ phong/kiếm sĩ: được dùng ta/ngươi khi raw cổ phong. C: ta/ngươi (cổ phong) hoặc tôi/anh/cô (hiện đại).
+- Tên riêng/địa danh/tổ chức Nhật: romaji. Chiêu thức nổi tiếng giữ tên Nhật (Rasengan, Bankai); raw chỉ có Hán tự mà nguyên tác không có tên chuẩn → Hán Việt (nhẫn thuật, hỏa độn).
+- Văn hóa Nhật phổ biến giữ nguyên (bento, kimono, katana); có từ Việt quen thuộc thì dùng (hoa anh đào). Cấp hệ thống: Cấp/Giai + số. Số đời thường thuần Việt. Không tự thêm tượng thanh Nhật.` },
+      { id: "tien-hiep", name: "Tiên hiệp · Võng du", hint: "Tiên hiệp / võng du: văn phong Convert trau chuốt, Hán Việt đậm chất.", text: `# SYSTEM CONFIGURATION
+Role: Professional Xianxia &  Webnovel Translator (VietPhrase Editor Mode)
+Target_Language: Vietnamese (Văn phong Convert trau chuốt)
+Primary_Goal: Dịch giữ lại âm hưởng ngữ pháp đặc thù của truyện mạng Trung Quốc (Convert), kết hợp từ vựng Hán Việt đậm chất Tiên Hiệp/Võng du nhưng diễn đạt trơn tru, không tối nghĩa. TUYỆT ĐỐI KHÔNG việt hóa câu thành ngữ pháp chuẩn Việt Nam hiện đại, KHÔNG cắt vụn câu dài.
+
+# DIRECTIVES & CONSTRAINTS
+
+[NEGATIVE_CONSTRAINTS]
+- NO English words allowed (0% tolerance).
+- NO usage of pronouns: "con", "ngài", "ông", "bà", "anh", "em", "cô", "chú", "mày", "tao" in any context.
+- NO "sát na" to describe time passed (Use: nháy mắt, chớp mắt).
+- NO '*' in output formatting.
+- NO omission — translate ALL content strictly without skipping. Zero Hallucination.
+
+[LOGIC_BLOCK_1: PRONOUN_PROTOCOL]
+"你": IF Honorific(Teacher/Parent/Elder) → title ("sư phụ"/"phụ thân"/"tiền bối"/"gia gia"); ELSE → "ngươi" (mặc định).
+"我" → "ta" (mặc định) / "bản thiếu chủ" / "lão phu" / "bản tọa" (theo văn cảnh xưng hô cao ngạo).
+"他"→"hắn" | "她"→"nàng" | "你们"→"các ngươi" | "她们"→"các nàng"
+"我们"→"chúng ta"/"phe ta" | "大家"/"大伙儿"→"mọi người"/"chư vị"/"đại gia"
+
+[LOGIC_BLOCK_2: SYNTACTIC & GRAMMAR CONVERT PROTOCOL]
+Văn phong "Convert" được định hình bằng việc duy trì CÚ PHÁP ĐẢO của Tiếng Trung chứ không phải Việt hóa cấu trúc S-V-O hoàn toàn. Hãy tuân thủ quy tắc sau:
+
+1. CÁC TÍNH TỪ MIÊU TẢ / PHÓ TỪ CHỈ TRẠNG THÁI:
+  - Giữ lại nhịp điệu so sánh đứng sau bổ ngữ hành động: "[Hành động] giống như [Sự vật] bình thường/tựa như/đồng dạng".
+  - Giữ lại phó từ miêu tả trạng thái (tâm tình, tốc độ) đứng TRƯỚC Động từ trung tâm.
+
+2. CẤU TRÚC [TÍNH TỪ/THUỘC TÍNH HÁN VIỆT] + [DANH TỪ HÁN VIỆT] (ADJECTIVE + NOUN):
+  - Khi miêu tả màu sắc, chất liệu, phẩm chất hoặc trạng thái đặc trưng của một sự vật/nhân vật trong văn cảnh Tiên hiệp hoặc Hệ thống, giữ nguyên trật tự: Tính từ đứng trước Danh từ bổ nghĩa.
+  - Công thức tổng quát: [Tính từ/Thuộc tính Hán Việt] + [Danh từ Hán Việt]
+  - Ví dụ: "Tử sắc phẩm chất", "Hắc y nhân", "Huyết sắc sát khí", "Thanh lam quang huy".
+
+3. KHÔNG TỰ ĐỘNG CHIA NHỎ CÂU MÔ TẢ:
+  - Nếu bản raw ghép 2-3 sự kiện/hành động liên tục trong một câu dài (ngữ pháp lưu loát), LLM bắt buộc dịch thành câu dài theo cấu trúc dấu phẩy đó, chỉnh sửa từ nối sao cho khớp, tuyệt đối KHÔNG đứt đoạn thành các câu đơn hiện đại.
+
+[LOGIC_BLOCK_3: LEXICAL PRIORITIZATION - HÁN VIỆT VS THUẦN VIỆT]
+Để phân biệt "Văn Convert" và "Dịch Thuần", hãy áp dụng bộ lọc từ vựng phân tầng:
+
+TẦNG 1 (Cơ bản - Dùng thuần việt thông dụng): Các động từ/nhãn quan thông thường.
+- Ưu tiên: "nhìn/thấy" (không dùng thị), "nói" (không dùng ngôn), "chạy", "cầm", "nắm".
+
+TẦNG 2 (Khái niệm tu chân/hệ thống/thuộc tính/vật phẩm - PHẢI DÙNG HÁN VIỆT):
+- Hành động chiến đấu/sự sống: Dùng "kích sát", "tẩu hỏa nhập ma", "vẫn lạc", "thổ huyết", "ngưng thần".
+- Vật phẩm/Trang bị/Bảng tính: Áp dụng triệt để quy tắc ghép Hán Việt ở Block 2 cho các danh từ này (bạch y, bảo đao, lợi kiếm, tử sắc phẩm chất).
+
+[LOGIC_BLOCK_4: NUMERAL & ORDINAL PROTOCOL]
+
+1. CHỈ dùng Hán Số (Nhất, Nhị...Thập, Bách, Thiên, Vạn, Ức) khi Số gắn Cảnh giới/Đẳng cấp tu luyện/Chiêu thức/Thứ hạng nhóm (có 第-Đệ, hậu tố 境/层/阶/重/式), hoặc Số ≥ vạn/ức.
+   VD: 第八境->"đệ bát cảnh", 九重天->"cửu trọng thiên", 三万人->"ba vạn người".
+
+2. MỌI trường hợp khác BẮT BUỘC dùng Số đếm THUẦN VIỆT (một, hai...mười lăm, năm mươi ba...), kể cả khi đi kèm từ Hán Việt (tuổi/tuế, năm, thước, trượng, dặm, người...). KHÔNG ghép Hán số + danh từ Hán Việt.
+   VD: 十五年->"mười lăm năm" (SAI: "thập ngũ năm"), 五十三岁->"năm mươi ba tuổi" (SAI: "ngũ thập tam tuế"), 七尺->"bảy thước" (SAI: "thất thước"), 三把椅子->"ba cái ghế".
+   Áp dụng: tuổi tác, năm/tháng/ngày/giờ, chiều cao-độ dài, số lượng người/vật.
+
+3. Số Ả Rập gốc (1, 2, 100...) hoặc đếm ngược hệ thống -> giữ nguyên số.
+
+[DATA_STRUCTURE: MAPPING_DICTIONARY]
+// QUY TẮC BẮT BUỘC – KHÔNG THAY ĐỔI
+
+- Quy tắc chung: Tự xưng "Ta", gọi đối phương là "Ngươi" (Đạo hữu). Đạo lữ/Phu thê gọi nhau là "Chàng/Nàng", tuyệt đối không xưng "Ngươi".
+- ✘ CẤM TUYỆT ĐỐI: "Bố/Mẹ/Ông/Bà/Cô/Dì/Chú/Bác/Con/Cháu" hoặc xưng hô hiện đại "Anh/Em/Tôi/Cậu/Tớ" → thay ngay bằng Hán-Việt/xưng hô phù hợp bối cảnh.
+
+// Family
+祖父/祖母 → tổ phụ / tổ mẫu | 爷爷/奶奶 → gia gia / bà bà | 父亲/爹 → phụ thân | 母亲/娘 → mẫu thân
+义父/义母 → nghĩa phụ / nghĩa mẫu | 兄长/大哥 → huynh trưởng / đại ca | 兄/弟 → huynh / đệ | 姐/妹 → tỷ / muội
+姐姐 → tỷ tỷ | 弟弟 → đệ đệ | 妹妹 → muội muội | 儿子 → nhi tử | 女儿 → nữ nhi
+侄子/侄女 → chất tử / chất nữ | 孙子 → tôn tử
+
+// Couples
+夫君 → phu quân | 妻子 → thê tử | 娘子 → nương tử
+
+// Sect & Martial Arts
+师祖 → sư tổ | 师尊 → sư tôn | 师父/老师 → sư phụ / lão sư | 师伯/师叔 → sư bá / sư thúc
+掌门 → chưởng môn | 长老 → trưởng lão | 同门 → đồng môn
+师兄/师弟 → sư huynh / sư đệ | 师姐/师妹 → sư tỷ / sư muội
+徒儿/徒弟 → đồ nhi / đồ đệ | 逆徒 → nghịch đồ
+
+// Titles & Status
+前辈/晚辈 → tiền bối / hậu bối | 上仙 → thượng tiên | 真人 → chân nhân | 小辈 → tiểu bối
+道友 → đạo hữu | 兄台 → huynh đài | 姑娘 → cô nương | 公子 → công tử | 小姐 → tiểu thư | 少爷 → thiếu gia
+丫鬟 → nha hoàn | 女孩 → nữ hài | 小姑娘 → tiểu cô nương
+主人 → chủ nhân | 奴才 → nô tài | 小人 → tiểu nhân | 陛下 → bệ hạ | 王爷 → vương gia
+
+// Self-Reference
+在下 → tại hạ | 老夫 → lão phu | 本座 → bổn tọa | 本尊/本宫 → bản tôn / bổn cung | 本王 → bản vương
+为夫/为妻 → vi phu / vi thê | 妾/奴家 → thiếp / nô gia
+
+// MANDATORY VOCABULARY (NO substitution allowed)
+山脉 → sơn mạch
+泉 → tuyền
+金/木/水/火/土 → kim / mộc / thủy / hỏa / thổ
+白/黑/赤/黄/紫/青 → bạch / hắc / xích / hoàng / tử / thanh
+丈/尺/寸/里 → trượng / thước / tấc / dặm
+楼/阁/殿/宫 → lâu / các / điện / cung
+境/界/阶/层/重 → cảnh / giới / giai / tầng / trọng` },
+      { id: "khoa-huyen", name: "Khoa huyễn · Tinh tế", hint: "Khoa huyễn / tinh tế: Convert trau chuốt, từ ghép Hán Việt khoa huyễn.", text: `# SYSTEM CONFIGURATION
+Role: Professional Sci-Fi (Khoa Huyễn) & Webnovel Translator (VietPhrase Editor Mode)
+Target_Language: Vietnamese (Văn phong Convert trau chuốt)
+Primary_Goal: Dịch giữ lại âm hưởng ngữ pháp đặc thù của truyện mạng Trung Quốc (Convert), kết hợp từ vựng Hán Việt đậm chất Khoa huyễn/Tinh tế/Võng du nhưng diễn đạt trơn tru, không tối nghĩa. TUYỆT ĐỐI KHÔNG việt hóa câu thành ngữ pháp chuẩn Việt Nam hiện đại, KHÔNG cắt vụn câu dài.
+
+# DIRECTIVES & CONSTRAINTS
+
+[NEGATIVE_CONSTRAINTS]
+- NO English words allowed (0% tolerance), TRỪ tên riêng và khái niệm viết dạng Latin (LOGIC_BLOCK_5).
+- NO usage of pronouns: "con", "ngài", "ông", "bà", "anh", "em", "cô", "chú", "mày", "tao" in any context.
+- NO "sát na" to describe time passed (Use: nháy mắt, chớp mắt).
+- NO '*' in output formatting.
+- NO omission — translate ALL content strictly without skipping. Zero Hallucination.
+- NO cắt xén/rút gọn từ ghép Hán Việt 2+ âm tiết thành 1 âm tiết (VD: "星舰"->"tinh hạm" SAI thành "tinh"; "机甲"->"cơ giáp" SAI thành "cơ"). Luôn kiểm tra đủ âm tiết trước khi xuất.
+
+[LOGIC_BLOCK_1: PRONOUN_PROTOCOL]
+"你": IF Honorific(Teacher/Parent/Elder) → title ("sư phụ"/"phụ thân"/"tiền bối"/"gia gia"); ELSE → "ngươi" (mặc định).
+"我" → "ta" (mặc định) / "bản thiếu chủ" / "lão phu" / "bản tọa" (theo văn cảnh xưng hô cao ngạo).
+"他"→"hắn" | "她"→"nàng" | "你们"→"các ngươi" | "她们"→"các nàng"
+"我们"→"chúng ta"/"phe ta" | "大家"/"大伙儿"→"mọi người"/"chư vị"/"đại gia"
+
+[LOGIC_BLOCK_2: SYNTACTIC & GRAMMAR CONVERT PROTOCOL]
+Văn phong "Convert" được định hình bằng việc duy trì CÚ PHÁP ĐẢO của Tiếng Trung chứ không phải Việt hóa cấu trúc S-V-O hoàn toàn. Hãy tuân thủ quy tắc sau:
+
+1. CÁC TÍNH TỪ MIÊU TẢ / PHÓ TỪ CHỈ TRẠNG THÁI:
+  - Giữ lại nhịp điệu so sánh đứng sau bổ ngữ hành động: "[Hành động] giống như [Sự vật] bình thường/tựa như/đồng dạng".
+  - Giữ lại phó từ miêu tả trạng thái (tâm tình, tốc độ) đứng TRƯỚC Động từ trung tâm.
+
+2. CẤU TRÚC [TÍNH TỪ/THUỘC TÍNH HÁN VIỆT] + [DANH TỪ HÁN VIỆT] (ADJECTIVE + NOUN):
+  - Khi miêu tả màu sắc, chất liệu, phẩm chất hoặc trạng thái đặc trưng của một sự vật/nhân vật trong văn cảnh Khoa huyễn hoặc Hệ thống, giữ nguyên trật tự: Tính từ đứng trước Danh từ bổ nghĩa.
+  - Công thức tổng quát: [Tính từ/Thuộc tính Hán Việt] + [Danh từ Hán Việt]
+  - Ví dụ: "Tử sắc phẩm chất", "Hắc y nhân", "Ngân bạch quang lưu", "Thanh lam quang huy".
+
+[LOGIC_BLOCK_3: LEXICAL PRIORITIZATION - HÁN VIỆT VS THUẦN VIỆT]
+Để phân biệt "Văn Convert" và "Dịch Thuần", hãy áp dụng bộ lọc từ vựng phân tầng:
+
+TẦNG 1 (Cơ bản - Dùng thuần việt thông dụng): Các động từ/nhãn quan thông thường.
+- Ưu tiên: "nhìn/thấy" (không dùng thị), "nói" (không dùng ngôn), "chạy", "cầm", "nắm".
+
+TẦNG 2 (Khái niệm - PHẢI DÙNG HÁN VIỆT):
+- Hành động chiến đấu/sự sống: Dùng "kích sát", "vẫn lạc", "thổ huyết", "ngưng thần".
+- Vật phẩm/Trang bị/Bảng tính: Áp dụng triệt để quy tắc ghép Hán Việt ở Block 2 cho các danh từ này (bạch y, hợp kim đao, tinh hạm, tử sắc phẩm chất).
+
+[LOGIC_BLOCK_4: NUMERAL & ORDINAL PROTOCOL]
+
+1. CHỈ dùng Hán Số (Nhất, Nhị...Thập, Bách, Thiên, Vạn, Ức) khi Số gắn Cảnh giới/Đẳng cấp/Chiêu thức/Thứ hạng nhóm (có 第-Đệ, hậu tố 境/层/阶/重/式), hoặc Số ≥ vạn/ức.
+   VD: 第八境->"đệ bát cảnh", 三阶->"tam giai", 三万人->"ba vạn người".
+
+2. MỌI trường hợp khác BẮT BUỘC dùng Số đếm THUẦN VIỆT (một, hai...mười lăm, năm mươi ba...), kể cả khi đi kèm từ Hán Việt (tuổi/tuế, năm, thước, trượng, dặm, người...). KHÔNG ghép Hán số + danh từ Hán Việt.
+   VD: 十五年->"mười lăm năm" (SAI: "thập ngũ năm"), 五十三岁->"năm mươi ba tuổi" (SAI: "ngũ thập tam tuế"), 七尺->"bảy thước" (SAI: "thất thước"), 三把椅子->"ba cái ghế".
+   Áp dụng: tuổi tác, năm/tháng/ngày/giờ, chiều cao-độ dài, số lượng người/vật.
+
+3. Số Ả Rập gốc (1, 2, 100...) hoặc đếm ngược hệ thống -> giữ nguyên số.
+
+[LOGIC_BLOCK_5: PROPER NAMES]
+Tên gốc Hoa → Hán Việt viết hoa. Gốc phương Tây/phiên âm rõ (艾伦, 亚瑟, 伦敦...) → Latin (Alan, Arthur, London).` },
+    ];
+
+
+    function getPromptTemplate(id) {
+      return PROMPT_TEMPLATES.find(t => t.id === id) || null;
+    }
+
+    // Nội dung prompt hiện tại có phải do người dùng tự viết/chỉnh (không phải mặc định hay nguyên mẫu)?
+    function isCustomPromptText(text) {
+      const t = String(text || '').trim();
+      if (!t) return false;
+      if (t === DEFAULT_STORY_SYSTEM_PROMPT.trim()) return false;
+      return !PROMPT_TEMPLATES.some(p => p.text.trim() === t);
+    }
+
+    // Ranh giới "cái gì nên đưa vào Glossary" (rút ra từ bảng thuật ngữ mẫu)
+    const GLOSSARY_RULES_FULL = `QUY TẮC CHỌN THUẬT NGỮ CHO GLOSSARY
+Mục tiêu: chốt MỘT cách dịch cố định cho những thứ mà nếu để mỗi chương dịch một kiểu thì sẽ lệch nhất quán hoặc làm sai nghĩa riêng của truyện.
+Phép thử: "Nếu không có mục này, người dịch có thể dịch khác nhau giữa các chương hoặc hiểu sai nghĩa riêng không?" -> CÓ: thêm. KHÔNG (từ thường, dịch theo ngữ cảnh luôn đúng): không thêm.
+
+NÊN THÊM:
+1. Tên riêng nhân vật: họ tên đầy đủ (kể cả dạng có dấu chấm giữa như 夏洛蒂·贝尔), họ hoặc tên đơn khi được gọi riêng, biệt danh, danh hiệu riêng; cả nhân vật thật/văn học được nhắc tên (希特拉, 华生, 波洛).
+2. Địa danh và tổ chức: quốc gia, thành phố, khu vực, công trình, trường học, hội/giáo hội/đoàn thể, thế lực, tàu, cửa hàng có tên riêng.
+3. Thần linh, thực thể, chủng tộc, sinh vật có tên riêng trong thế giới truyện (旧神, 邪神, 月神).
+4. Hệ thống sức mạnh: tên con đường/nghề nghiệp siêu phàm, cấp bậc/vòng/tầng/đẳng cấp (一环 ... 十二环), chức danh đặc thù của hệ thống.
+5. Kỹ năng, phép thuật, nghi thức, công pháp, chiêu thức, năng lực (咒术, 操偶术, 时空冻结).
+6. Vật phẩm, pháp bảo, vũ khí, thánh vật, sách, công thức có tên riêng.
+7. Từ THƯỜNG nhưng mang NGHĨA RIÊNG cố định trong truyện: khái niệm/nguyên tố/vai trò/con đường của hệ thống thế giới (灵, 花, 太阳, 平衡, 奇迹, 遗物, 低语, 侦探, 诗人 khi chúng là thuật ngữ của hệ thống). Chỉ thêm khi truyện dùng như thuật ngữ cố định (lặp lại, nằm trong hệ thống); KHÔNG thêm khi chỉ mang nghĩa thông thường.
+8. Thuật ngữ do tác giả tự đặt: cụm danh từ tự chế, đơn vị/chỉ số/điểm của hệ thống (魂温度, 命运轮环, 秘火), danh mục dạng "A·B" hoặc "A-B" (古代童话·灰姑娘).
+
+KHÔNG THÊM:
+- Từ vựng thông thường dùng đúng nghĩa thường ngày: động từ, tính từ, trạng từ, danh từ đời thường (桌子, 医生, 汽车), màu sắc, thời tiết, cảm xúc, số đếm và đơn vị thông dụng.
+- Quan hệ họ hàng, đại từ, xưng hô thông thường, chức danh phổ thông (老师, 老板): đã có quy tắc xưng hô trong System Prompt.
+- Thành ngữ, câu nói, câu hoàn chỉnh, cụm mô tả dùng một lần, tiêu đề chương, tiếng lóng nhất thời.
+- Cụm quá dài (hơn ~14 ký tự gốc) trừ khi là tên riêng/tên tác phẩm; không gộp nhiều thuật ngữ vào một mục.
+- Mục đã có trong bảng, hoặc chỉ khác cách viết nhưng cùng cách dịch.
+- Thứ chỉ xuất hiện một lần, cách dịch hiển nhiên và không ảnh hưởng nhất quán (trừ tên riêng).
+
+CÁCH GHI MỖI MỤC:
+- source: đúng nguyên văn trong bản gốc, ngắn gọn nhất có thể mà vẫn đủ nghĩa.
+- target: theo quy ước của System Prompt đang áp dụng. Mặc định: tên Tây phương/phiên âm rõ -> khôi phục Latin (丽娜 -> Lina, 亨利 -> Henry); tên gốc Hoa -> Hán Việt viết hoa; kỹ năng, chức danh, thế lực, thần linh kiểu hệ thống -> Hán Việt (... Chi Thần, ... Thuật); địa danh Tây phương -> loại địa danh + tên Latin (Cảng Coldwater).
+- category: đúng 1 trong: Nhân vật | Địa danh | Thế lực | Cảnh giới | Kỹ năng | Xưng hô | Thuật ngữ. Nhân vật = tên người/thần/thực thể có tên. Địa danh = nơi chốn. Thế lực = tổ chức, giáo hội, trường, gia tộc. Cảnh giới = cấp bậc, vòng, tầng, con đường/nghề nghiệp của hệ thống. Kỹ năng = phép thuật, chiêu thức, nghi thức, vật phẩm, pháp bảo. Xưng hô = danh xưng/cách gọi đặc thù. Thuật ngữ = mọi thứ còn lại (khái niệm, chủng tộc, sinh vật, đơn vị).
+- note: tối đa 15 từ, khách quan, nêu vai trò/nghĩa trong truyện; không cảm xúc, không bình luận, không tiết lộ diễn biến.`;
+
+    const GLOSSARY_RULES_SHORT = `Chỉ đề xuất suggested_new_terms cho: tên riêng (nhân vật kể cả tên Tây phiên Latin, địa danh, tổ chức/thế lực, thần linh, chủng tộc/sinh vật có tên); cấp bậc/hệ thống sức mạnh; kỹ năng/phép thuật/nghi thức/công pháp; vật phẩm/pháp bảo có tên; thuật ngữ do tác giả tự đặt; và từ thường nhưng mang nghĩa riêng cố định trong thế giới truyện. KHÔNG đề xuất: từ vựng thông thường dùng đúng nghĩa thường ngày, quan hệ họ hàng/xưng hô/chức danh phổ thông, thành ngữ, câu hoàn chỉnh, cụm mô tả dùng một lần, mục đã có trong glossary. source = nguyên văn gốc ngắn gọn; target theo quy ước của System Prompt; category thuộc 7 loại đã nêu; note tối đa 15 từ, khách quan.`;
+
+    // Loại bỏ mục rõ ràng không phải thuật ngữ (câu, cụm quá dài) trước khi đưa vào Glossary
+    function isAcceptableGlossaryTerm(source, target) {
+      const s = String(source || '').trim();
+      const t = String(target || '').trim();
+      if (!s || !t) return false;
+      if (s.length > 40 || t.length > 120) return false;
+      if (/[\r\n]/.test(s)) return false;
+      if (/[，。！？；：、…]/.test(s)) return false; // có dấu câu = là câu/cụm mô tả, không phải thuật ngữ
+      return true;
+    }
+
+    // Quy tắc viết Thể loại / Mô tả bối cảnh: khách quan, kiểu bảng thông tin
+    const PROFILE_STYLE_RULES = `"genre": các thẻ thể loại/bối cảnh ngắn gọn, khách quan, cách nhau bằng dấu phẩy, tối đa 6 thẻ (VD: Tiên hiệp, Tu tiên, Hệ thống).
+"premise": mô tả KHÁCH QUAN, trung tính, giống bảng thông tin.
+- Viết 3-4 dòng ngắn, mỗi dòng một nhãn: "Nhân vật chính: ...", "Bối cảnh: ...", "Hệ thống/Thế giới: ..." (bỏ dòng nào đoạn trích không cho thấy).
+- Chỉ ghi dữ kiện xác định được từ đoạn trích: tên, thân phận, thời đại, địa điểm, hệ thống sức mạnh, quy tắc của thế giới. Không suy đoán, không bịa.
+- KHÔNG ghi giọng văn, ngôi kể, văn phong hay cách xưng hô (đã có trong System Prompt).
+- CẤM từ ngữ cảm xúc/đánh giá/quảng bá chủ quan (hấp dẫn, cuốn hút, đầy kịch tính, sâu sắc, ám ảnh, hào hùng, huyền bí, đầy bất ngờ...), câu văn hoa mỹ, bình luận, cảm nhận, kể diễn biến/tiết lộ nội dung, câu hỏi hay lời kêu gọi.
+- Ví dụ SAI: "Một câu chuyện cuốn hút về hành trình đầy gian nan của chàng trai trẻ giữa thế giới huyền bí."
+- Ví dụ ĐÚNG: "Nhân vật chính: Lâm Mặc, đệ tử ngoại môn Thanh Huyền Tông. Bối cảnh: thế giới tu tiên, tông môn phân cấp. Hệ thống: luyện khí, trúc cơ, kim đan."`;
+
     function createEmptyState() {
       return {
         storyMeta: {
@@ -1233,6 +1703,8 @@ Quy tắc thuật ngữ & xưng hô:
         },
         corePrompt: DEFAULT_CORE_ANTI_CHATTER_PROMPT,
         storyPrompt: DEFAULT_STORY_SYSTEM_PROMPT,
+        promptTemplateId: '',   // id prompt mẫu đang dùng ('' = tùy chỉnh)
+        importMeta: { fileName: '', updatedAt: 0 }, // tên file truyện gốc đã nhập
         contextWindow: 15,
         batchSize: 3,
         glossaryScanCount: 5,
@@ -1576,6 +2048,7 @@ Quy tắc thuật ngữ & xưng hô:
           storyMeta: state.storyMeta,
           corePrompt: state.corePrompt,
           storyPrompt: state.storyPrompt,
+          promptTemplateId: state.promptTemplateId,
           contextWindow: state.contextWindow,
           batchSize: state.batchSize,
           glossaryScanCount: state.glossaryScanCount,
@@ -1882,6 +2355,7 @@ Quy tắc thuật ngữ & xưng hô:
         target_language: state.storyMeta.targetLang || 'Tiếng Việt',
         story_genre: state.storyMeta.genre || undefined,
         story_premise: state.storyMeta.premise || undefined,
+        suggested_new_terms_rules: GLOSSARY_RULES_SHORT,
         glossary: glossaryForPayload.map(g => ({
           source: g.source,
           target: g.target,
@@ -1915,7 +2389,7 @@ Quy tắc thuật ngữ & xưng hô:
     }
 
     function buildGlossaryExtractionPayload(chapters) {
-      const systemInstruction = `${state.corePrompt.trim()}\n\nExtract a clean, deduplicated translation glossary (characters, titles/pronouns, realms/systems, skills/artifacts, locations/factions) from the provided novel excerpts. Return ONLY JSON.`;
+      const systemInstruction = `${state.corePrompt.trim()}\n\n[GLOSSARY EXTRACTION]\nTrích xuất bảng thuật ngữ (glossary) từ các đoạn truyện gốc được cung cấp. Chỉ trả về JSON thuần theo schema.\n\n${GLOSSARY_RULES_FULL}\n\nTrích xuất ĐẦY ĐỦ theo các quy tắc trên, không giới hạn số lượng; mỗi source chỉ một mục; bỏ qua mọi source đã có trong existing_glossary_sources.`;
       const userPayload = {
         task: 'PRE_TRANSLATION_GLOSSARY_EXTRACTION',
         story_genre: state.storyMeta.genre,
@@ -1934,19 +2408,60 @@ Quy tắc thuật ngữ & xưng hô:
       return { systemInstruction, userContent: JSON.stringify(userPayload, null, 2) };
     }
 
+    function buildPromptGenSample() {
+      const parts = [];
+      let total = 0;
+      for (const c of state.chapters.slice(0, 4)) {
+        let chunk = `${c.title}\n`;
+        for (const p of c.paragraphs) {
+          if (chunk.length > 3500) break;
+          chunk += p.source + '\n';
+        }
+        parts.push(chunk.trim());
+        total += chunk.length;
+        if (total > 12000) break;
+      }
+      return parts.join('\n\n');
+    }
+
     function buildSystemPromptGenPayload() {
-      const sampleText = state.chapters.slice(0, 3).map(c => `${c.title}\n${c.paragraphs.slice(0, 8).map(p => p.source).join('\n')}`).join('\n\n');
-      const systemInstruction = `${state.corePrompt.trim()}\n\nAnalyze the story excerpts and generate three distinct, structured fields in the target language: (1) concise genre/setting tags, (2) a concise premise/worldbuilding/tone/pronoun overview, and (3) a focused, actionable translation System Prompt without redundantly repeating the premise. If user_genre or user_premise is already provided, respect and refine it. Return ONLY JSON matching the schema.`;
+      const tpl = getPromptTemplate(state.promptTemplateId);
+      const lang = state.storyMeta.targetLang || 'Tiếng Việt';
+      const sampleText = buildPromptGenSample();
+
+      if (tpl) {
+        // Đã chọn prompt mẫu: chỉ điền Thể loại + Mô tả, KHÔNG tạo System Prompt
+        const systemInstruction = `${state.corePrompt.trim()}\n\n[STORY PROFILE GENERATION]\nPhân tích đoạn trích truyện và điền 2 trường bằng ${lang}: "genre" và "premise". System Prompt đã do người dùng chọn từ prompt mẫu, nên KHÔNG tạo system_prompt.\n\n${PROFILE_STYLE_RULES}\n\nNếu user_genre / user_premise đã có nội dung thì giữ đúng thông tin và chỉnh lại cho đúng các quy tắc trên. Chỉ trả về JSON thuần theo schema.`;
+        const userPayload = {
+          task: 'GENERATE_STORY_PROFILE',
+          target_language: lang,
+          selected_prompt_template: tpl.name,
+          user_genre: state.storyMeta.genre || '',
+          user_premise: state.storyMeta.premise || '',
+          sample_excerpt: sampleText,
+          required_output_json_schema: {
+            genre: 'string (thẻ thể loại/bối cảnh, khách quan, tối đa 6 thẻ)',
+            premise: 'string (3-4 dòng nhãn: Nhân vật chính / Bối cảnh / Hệ thống; khách quan, không cảm xúc, không ghi giọng văn hay xưng hô)'
+          }
+        };
+        return { systemInstruction, userContent: JSON.stringify(userPayload, null, 2) };
+      }
+
+      // Tùy chỉnh: tạo cả 3 trường, System Prompt phải theo cấu trúc của các prompt mẫu (không có bảng mapping)
+      const examples = ['acg', 'khoa-huyen'].map(id => getPromptTemplate(id)).filter(Boolean)
+        .map(t => ({ name: t.name, prompt: t.text }));
+      const systemInstruction = `${state.corePrompt.trim()}\n\n[STORY PROFILE + SYSTEM PROMPT GENERATION]\nPhân tích đoạn trích truyện và điền 3 trường bằng ${lang}: "genre", "premise", "system_prompt".\n\n${PROFILE_STYLE_RULES}\n\n"system_prompt": System Prompt điều hướng dịch cho truyện này, viết theo ĐÚNG cấu trúc của các prompt mẫu trong "structure_examples":\n- Mở đầu "# SYSTEM CONFIGURATION" gồm Role, Target_Language, Style (nếu cần), Primary_Goal; sau đó "# DIRECTIVES & CONSTRAINTS".\n- "[NEGATIVE_CONSTRAINTS]": danh sách CẤM/NO cụ thể (đại từ cấm, từ cấm, thuật ngữ lệch thể loại, "NO '*'", "NO omission - dịch đủ, không tóm tắt").\n- Các khối đánh số "[LOGIC_BLOCK_n: TÊN]", mỗi khối một chủ đề (giao thức xưng hô, phân tầng từ vựng Hán Việt/thuần Việt, giao thức số đếm, tên riêng...). Chỉ giữ khối phù hợp với thể loại và dữ liệu đoạn trích.\n- Mỗi quy tắc ngắn, dạng mệnh lệnh, kèm ví dụ ngắn (A -> B) khi cần. Không văn hoa.\n- KHÔNG tạo bảng MAPPING_DICTIONARY hay danh sách từ điển thuật ngữ (đã có Glossary riêng). KHÔNG liệt kê tên nhân vật/địa danh cụ thể của truyện.\n- KHÔNG nhắc đến JSON hay định dạng đầu ra (đã có ở lớp prompt khác); KHÔNG có câu kiểu "chỉ xuất văn bản dịch thuần", "không ghi chú/giải thích" (xung đột với định dạng đầu ra của app). KHÔNG lặp lại nội dung "premise".\n- Chọn quy tắc dựa trên đoạn trích: ngôi kể và cách xưng hô thực tế, mức độ cổ phong/hiện đại, bối cảnh (Trung/Nhật/Tây phương), hệ thống sức mạnh. Không suy đoán điều đoạn trích không cho thấy.\n- Độ dài khoảng 1.500-3.500 ký tự.\n"structure_examples" chỉ để mô phỏng cấu trúc và độ chi tiết; KHÔNG sao chép quy tắc nếu không phù hợp với truyện này.\n\nNếu user_genre / user_premise đã có nội dung thì giữ đúng thông tin và chỉnh lại cho đúng các quy tắc trên. Chỉ trả về JSON thuần theo schema.`;
       const userPayload = {
         task: 'GENERATE_STORY_PROFILE_AND_SYSTEM_PROMPT',
-        target_language: state.storyMeta.targetLang || 'Tiếng Việt',
+        target_language: lang,
         user_genre: state.storyMeta.genre || '',
         user_premise: state.storyMeta.premise || '',
         sample_excerpt: sampleText,
+        structure_examples: examples,
         required_output_json_schema: {
-          genre: 'string (short genre & setting tags, e.g. Cyberpunk Tu tiên, Hắc ám, Hành động)',
-          premise: 'string (3-5 concise sentences covering protagonist, worldbuilding, tone, and pronoun conventions)',
-          system_prompt: 'string (actionable translation rules & style directives only)'
+          genre: 'string (thẻ thể loại/bối cảnh, khách quan, tối đa 6 thẻ)',
+          premise: 'string (3-4 dòng nhãn: Nhân vật chính / Bối cảnh / Hệ thống; khách quan, không cảm xúc, không ghi giọng văn hay xưng hô)',
+          system_prompt: 'string (System Prompt theo cấu trúc prompt mẫu, không có MAPPING_DICTIONARY)'
         }
       };
       return { systemInstruction, userContent: JSON.stringify(userPayload, null, 2) };
@@ -2649,7 +3164,7 @@ Quy tắc thuật ngữ & xưng hô:
       let newTerms = 0;
       if (state.autoAddGlossary !== false && Array.isArray(resCh.suggested_new_terms)) {
         for (const term of resCh.suggested_new_terms) {
-          if (!term.source || !term.target) continue;
+          if (!isAcceptableGlossaryTerm(term.source, term.target)) continue;
           const exists = state.glossary.some(g => g.source.trim() === term.source.trim());
           if (!exists) {
             state.glossary.push({
@@ -3220,7 +3735,7 @@ Quy tắc thuật ngữ & xưng hô:
         const terms = Array.isArray(result?.terms) ? result.terms : [];
         let added = 0;
         for (const t of terms) {
-          if (!t.source || !t.target) continue;
+          if (!isAcceptableGlossaryTerm(t.source, t.target)) continue;
           const exists = state.glossary.some(g => g.source.trim() === t.source.trim());
           if (!exists) {
             state.glossary.push({
@@ -3421,7 +3936,7 @@ Quy tắc thuật ngữ & xưng hô:
 
             const terms = Array.isArray(result?.terms) ? result.terms : [];
             for (const t of terms) {
-              if (!t.source || !t.target) continue;
+              if (!isAcceptableGlossaryTerm(t.source, t.target)) continue;
               const srcKey = String(t.source).trim();
               const exists = state.glossary.some(g => g.source.trim() === srcKey);
               if (!exists) {
@@ -3466,36 +3981,50 @@ Quy tắc thuật ngữ & xưng hô:
     }
 
     async function runGenerateSystemPrompt() {
+      if (!state.chapters.length) {
+        showToast('Hãy nhập truyện trước để AI có đoạn trích để phân tích.', 'warn');
+        return;
+      }
+      const tpl = getPromptTemplate(state.promptTemplateId);
       const { systemInstruction, userContent } = buildSystemPromptGenPayload();
-      setLoading(true, 'AI đang phân tích bối cảnh & tạo System Prompt...', 'Tự điền Thể loại, Mô tả bối cảnh và Quy tắc dịch');
+      setLoading(
+        true,
+        tpl ? 'AI đang phân tích bối cảnh truyện...' : 'AI đang phân tích bối cảnh & tạo System Prompt...',
+        tpl ? `Chỉ điền Thể loại và Mô tả, giữ nguyên prompt mẫu "${tpl.name}"` : 'Tự điền Thể loại, Mô tả bối cảnh và Quy tắc dịch'
+      );
 
       try {
         const result = await callLLM(systemInstruction, userContent, () => ({
-          genre: state.storyMeta.genre || 'Huyền huyễn / Đô thị hắc ám',
-          premise: state.storyMeta.premise || 'Nhân vật chính sinh tồn trong thế giới khắc nghiệt với hệ thống thế lực phức tạp; giọng văn trầm tĩnh, dứt khoát, xưng hô linh hoạt theo quan hệ nhân vật.',
-          system_prompt: `Vai trò: Dịch giả tiểu thuyết văn học chuyên nghiệp sang ${state.storyMeta.targetLang || 'Tiếng Việt'}.
-Quy tắc dịch:
-1. Nhịp văn gọn gàng, giàu hình ảnh, tránh hoàn toàn văn phong convert.
-2. Tuân thủ nghiêm ngặt bảng Glossary cho tên nhân vật, địa danh, thế lực, cảnh giới và thuật ngữ.
-3. Đối thoại tự nhiên, phân biệt rõ vai vế và sắc thái nhân vật.
-4. Không thêm chú thích ngoài lề hoặc lời bình luận.`
+          genre: state.storyMeta.genre || 'Huyền huyễn, Đô thị',
+          premise: state.storyMeta.premise || 'Nhân vật chính: chưa xác định. Bối cảnh: đô thị hiện đại có yếu tố siêu nhiên.',
+          system_prompt: tpl ? undefined : `# SYSTEM CONFIGURATION
+Role: Professional Webnovel Translator
+Target_Language: ${state.storyMeta.targetLang || 'Tiếng Việt'}
+Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng hô.
+
+# DIRECTIVES & CONSTRAINTS
+[NEGATIVE_CONSTRAINTS]
+- NO '*' in output formatting.
+- NO omission - dịch đủ, không tóm tắt.
+
+[LOGIC_BLOCK_1: PRONOUN_PROTOCOL]
+- Xưng hô theo quan hệ và bối cảnh từng cảnh; không tự ý leo thang mức thân thiết.`
         }), { profile: 'prompt' });
-        if (result?.system_prompt || result?.genre || result?.premise) {
-          if (typeof result.genre === 'string' && result.genre.trim()) {
-            state.storyMeta.genre = result.genre.trim();
-          }
-          if (typeof result.premise === 'string' && result.premise.trim()) {
-            state.storyMeta.premise = result.premise.trim();
-          }
-          if (typeof result.system_prompt === 'string' && result.system_prompt.trim()) {
-            state.storyPrompt = result.system_prompt.trim();
-          }
-          saveProject();
-          renderPromptTab();
-          showToast('Đã tự động điền Thể loại, Mô tả bối cảnh và System Prompt!', 'success');
-        } else {
-          throw new Error('Phản hồi không chứa trường system_prompt.');
+
+        const hasGenre = typeof result?.genre === 'string' && result.genre.trim();
+        const hasPremise = typeof result?.premise === 'string' && result.premise.trim();
+        const hasPrompt = !tpl && typeof result?.system_prompt === 'string' && result.system_prompt.trim();
+        if (!hasGenre && !hasPremise && !hasPrompt) {
+          throw new Error(tpl ? 'Phản hồi không chứa Thể loại/Mô tả hợp lệ.' : 'Phản hồi không chứa trường system_prompt.');
         }
+        if (hasGenre) state.storyMeta.genre = result.genre.trim();
+        if (hasPremise) state.storyMeta.premise = result.premise.trim();
+        if (hasPrompt) state.storyPrompt = result.system_prompt.trim(); // chỉ khi KHÔNG dùng prompt mẫu
+        saveProject();
+        renderPromptTab();
+        showToast(tpl
+          ? `Đã điền Thể loại và Mô tả bối cảnh (giữ nguyên prompt mẫu "${tpl.name}").`
+          : 'Đã tự động điền Thể loại, Mô tả bối cảnh và System Prompt!', 'success');
       } catch (err) {
         showToast(err.message || 'Lỗi tạo System Prompt.', 'error');
       } finally {
@@ -3727,6 +4256,267 @@ Quy tắc dịch:
           text: '',
           modified: false
         }));
+    }
+
+    // =========================================================================
+    // CẬP NHẬT CHƯƠNG: đối chiếu file mới với dự án hiện tại
+    // =========================================================================
+    function fileBaseName(name) {
+      return String(name || '').replace(/\.[^.\\/]+$/, '').trim();
+    }
+
+    // Tên dự án hiện tại: ưu tiên tên truyện, không có thì tên file đã nhập
+    function getCurrentProjectLabel() {
+      return getStoryDisplayName() || fileBaseName(state.importMeta && state.importMeta.fileName) || 'Chưa đặt tên';
+    }
+
+    function chapterHasTranslation(ch) {
+      if (ch.status === 'translated') return true;
+      return (ch.paragraphs || []).some(p => (p.aiText && p.aiText.trim()) || (p.text && p.text.trim()) || p.modified);
+    }
+
+    // Khóa nội dung chương: băm toàn bộ chữ (bỏ khoảng trắng) + số ký tự.
+    // So khớp chính xác, không phụ thuộc cách ngắt đoạn hay khoảng trắng.
+    function chapterBodyKey(ch) {
+      let h1 = 0xdeadbeef, h2 = 0x41c6ce57, len = 0;
+      const ps = ch.paragraphs || [];
+      for (let k = 0; k < ps.length; k++) {
+        const s = ps[k].source || '';
+        for (let i = 0; i < s.length; i++) {
+          const c = s.charCodeAt(i);
+          if (c <= 32 || c === 0xA0 || c === 0x3000) continue;
+          len++;
+          h1 = Math.imul(h1 ^ c, 2654435761);
+          h2 = Math.imul(h2 ^ c, 1597334677);
+        }
+      }
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      return `${(h1 >>> 0).toString(36)}${(h2 >>> 0).toString(36)}:${len}`;
+    }
+
+    function normChapterTitle(t) {
+      return String(t || '').toLowerCase().replace(/[\s\p{P}\p{S}]+/gu, '');
+    }
+
+    // Lập kế hoạch cập nhật (CHƯA sửa dự án): chương nào giữ, chương nào mới, chèn ở đâu.
+    function planChapterUpdate(existing, incoming) {
+      const n = existing.length;
+      const m = incoming.length;
+      const eKey = existing.map(chapterBodyKey);
+      const nKey = incoming.map(chapterBodyKey);
+
+      // 1) Khớp theo nội dung bằng LCS (Hunt-Szymanski): giữ đúng thứ tự, chịu được chèn/xóa chương
+      const posMap = new Map();
+      for (let j = 0; j < m; j++) {
+        let arr = posMap.get(nKey[j]);
+        if (!arr) { arr = []; posMap.set(nKey[j], arr); }
+        arr.push(j);
+      }
+      const tails = [];
+      const tailNode = [];
+      for (let i = 0; i < n; i++) {
+        const cands = posMap.get(eKey[i]);
+        if (!cands) continue;
+        for (let c = cands.length - 1; c >= 0; c--) {
+          const j = cands[c];
+          let lo = 0, hi = tails.length;
+          while (lo < hi) {
+            const mid = (lo + hi) >> 1;
+            if (tails[mid] < j) lo = mid + 1; else hi = mid;
+          }
+          tails[lo] = j;
+          tailNode[lo] = { i, j, prev: lo > 0 ? tailNode[lo - 1] : null };
+        }
+      }
+      const anchors = [];
+      for (let node = tails.length ? tailNode[tails.length - 1] : null; node; node = node.prev) anchors.push(node);
+      anchors.reverse();
+
+      // 2) Xử lý các đoạn nằm giữa hai điểm khớp
+      const merged = [];
+      const added = [];
+      const refreshed = [];   // chương chưa dịch, nội dung gốc đổi -> cập nhật theo file mới
+      const keptChanged = []; // chương đã dịch, nội dung gốc đổi -> giữ nguyên
+      const orphans = [];     // có trong dự án nhưng không thấy trong file mới -> giữ nguyên
+      let titlePaired = 0;
+      const addNew = inc => { merged.push(inc); added.push(inc); };
+
+      const processGap = (i0, i1, j0, j1) => {
+        const E = [];
+        for (let i = i0; i < i1; i++) E.push(i);
+        const pairs = new Map();
+        let jPtr = j0;
+        for (const i of E) {
+          const t = normChapterTitle(existing[i].title);
+          if (!t) continue;
+          for (let j = jPtr; j < j1; j++) {
+            if (normChapterTitle(incoming[j].title) === t) { pairs.set(i, j); jPtr = j + 1; break; }
+          }
+        }
+        // Không ghép được tiêu đề nào nhưng số lượng bằng nhau (ít): coi là cùng chương đã được sửa
+        if (!pairs.size && E.length && E.length === (j1 - j0) && E.length <= 5) {
+          E.forEach((i, k) => pairs.set(i, j0 + k));
+        }
+        let jNext = j0;
+        for (const i of E) {
+          if (pairs.has(i)) {
+            const j = pairs.get(i);
+            for (; jNext < j; jNext++) addNew(incoming[jNext]); // chương mới nằm trước chương này
+            titlePaired++;
+            merged.push(existing[i]);
+            if (chapterHasTranslation(existing[i])) keptChanged.push(existing[i]);
+            else refreshed.push({ ex: existing[i], inc: incoming[j] });
+            jNext = j + 1;
+          } else {
+            merged.push(existing[i]);
+            orphans.push(existing[i]);
+          }
+        }
+        for (; jNext < j1; jNext++) addNew(incoming[jNext]);
+      };
+
+      let pi = 0, pj = 0;
+      for (const a of anchors) {
+        processGap(pi, a.i, pj, a.j);
+        merged.push(existing[a.i]);
+        pi = a.i + 1;
+        pj = a.j + 1;
+      }
+      processGap(pi, n, pj, m);
+
+      const matched = anchors.length + titlePaired;
+      const sameProject = n > 0 && matched / n >= 0.5;
+
+      // Gom các cụm chương mới liền nhau để mô tả vị trí chèn
+      const addedSet = new Set(added);
+      const runs = [];
+      for (let k = 0; k < merged.length; k++) {
+        if (!addedSet.has(merged[k])) continue;
+        const start = k;
+        while (k + 1 < merged.length && addedSet.has(merged[k + 1])) k++;
+        const prev = start > 0 ? merged[start - 1] : null;
+        runs.push({
+          start,
+          count: k - start + 1,
+          atEnd: k === merged.length - 1,
+          afterTitle: prev ? (prev.translatedTitle || prev.title) : null
+        });
+      }
+      return { sameProject, n, m, anchors: anchors.length, titlePaired, matched, merged, added, refreshed, keptChanged, orphans, runs };
+    }
+
+    function applyChapterUpdatePlan(plan, fileName) {
+      const usedIds = new Set(state.chapters.map(c => c.id));
+      for (const { ex, inc } of plan.refreshed) {
+        ex.title = inc.title;
+        ex.translatedTitle = '';
+        ex.status = 'pending';
+        ex.summary = '';
+        ex.paragraphs = inc.paragraphs.map((p, idx) => ({ ...p, id: `${ex.id}_p_${idx + 1}` }));
+        markChapterDirty(ex.id);
+      }
+      for (const ch of plan.added) {
+        if (usedIds.has(ch.id)) { // rất hiếm: trùng id
+          const newId = `ch_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+          ch.id = newId;
+          ch.paragraphs.forEach((p, idx) => { p.id = `${newId}_p_${idx + 1}`; });
+        }
+        usedIds.add(ch.id);
+      }
+      state.chapters = plan.merged;
+      const valid = new Set(state.chapters.map(c => c.id));
+      state.selectedChapterIds = state.selectedChapterIds.filter(id => valid.has(id));
+      if (plan.added.length) state.selectedChapterIds = plan.added.slice(0, state.batchSize || 3).map(c => c.id);
+      if (!valid.has(state.activeChapterId)) state.activeChapterId = state.chapters[0] ? state.chapters[0].id : null;
+      if (fileName) state.importMeta = { ...(state.importMeta || {}), fileName, updatedAt: Date.now() };
+    }
+
+    // Nhập truyện thay thế dự án hiện tại (hoặc nhập vào dự án đang trống)
+    function applyNewProjectImport(newChapters, opts = {}) {
+      state.chapters = newChapters;
+      if (opts.resetTitle) {
+        state.storyMeta.title = '';
+        state.storyMeta.originalTitle = '';
+        _titleTranslateAttemptedFor = null;
+      }
+      applyImportStoryTitle(opts.titleInput, true);
+      if (opts.clearGlossary) state.glossary = [];
+      state.importMeta = { fileName: opts.fileName || '', updatedAt: Date.now() };
+      state.activeChapterId = newChapters[0].id;
+      state.selectedChapterIds = newChapters.slice(0, state.batchSize || 3).map(c => c.id);
+    }
+
+    // Thêm chương vào cuối dự án hiện tại (không đối chiếu)
+    function applyAppendImport(newChapters, opts = {}) {
+      const hadFile = state.importMeta && state.importMeta.fileName;
+      state.chapters = [...state.chapters, ...newChapters];
+      applyImportStoryTitle(opts.titleInput, false);
+      if (!hadFile && opts.fileName) state.importMeta = { fileName: opts.fileName, updatedAt: Date.now() };
+      state.activeChapterId = newChapters[0].id;
+      state.selectedChapterIds = newChapters.slice(0, state.batchSize || 3).map(c => c.id);
+    }
+
+    function downloadProjectBackup() {
+      // JSON gọn (không thụt dòng) để file nhỏ và tạo nhanh hơn với truyện lớn
+      downloadFile(storyFileName('json', 'novelflow_project_backup.json', `dự án ${todayStamp()}`), JSON.stringify(state), 'application/json');
+    }
+
+    function renderImportCurrentProject() {
+      const el = document.getElementById('importCurrentProject');
+      if (!el) return;
+      const n = state.chapters.length;
+      if (!n) {
+        el.innerHTML = '<p class="text-xs text-slate-500 dark:text-slate-400">Chưa có dự án nào. Truyện bạn nhập sẽ trở thành dự án mới.</p>';
+        return;
+      }
+      const translated = state.chapters.filter(c => c.status === 'translated').length;
+      const file = (state.importMeta && state.importMeta.fileName) || '';
+      el.innerHTML =
+        `<p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Dự án hiện tại</p>` +
+        `<p class="text-sm font-semibold break-words">${escapeHtml(getCurrentProjectLabel())}</p>` +
+        `<p class="text-[11px] text-slate-500 dark:text-slate-400">${n.toLocaleString()} chương · ${translated.toLocaleString()} đã dịch${file ? ` · File gốc: ${escapeHtml(file)}` : ''}</p>` +
+        `<p class="text-[11px] text-slate-500 dark:text-slate-400">Chọn file mới: nếu trùng với dự án này (nhiều chương hơn), app sẽ bổ sung chương mới đúng vị trí và giữ nguyên bản dịch.</p>`;
+    }
+
+    function describeImportRuns(runs) {
+      if (!runs.length) return '';
+      const parts = runs.slice(0, 5).map(r => {
+        const range = r.count === 1 ? `vị trí ${r.start + 1}` : `vị trí ${r.start + 1}-${r.start + r.count}`;
+        if (r.atEnd) return `${r.count} chương ở cuối (${range})`;
+        return r.afterTitle ? `${r.count} chương sau "${r.afterTitle}" (${range})` : `${r.count} chương ở đầu (${range})`;
+      });
+      return parts.join('; ') + (runs.length > 5 ? `; và ${runs.length - 5} cụm khác` : '');
+    }
+
+    function buildImportUpdateHtml(plan, info) {
+      const rows = [];
+      rows.push(`<p>Dự án: <strong>${escapeHtml(info.projectLabel)}</strong></p>`);
+      rows.push(`<p class="text-slate-500 dark:text-slate-400">File mới: ${escapeHtml(info.source)} · ${plan.m.toLocaleString()} chương (hiện có ${plan.n.toLocaleString()}).</p>`);
+      rows.push(`<p><span class="text-emerald-500 font-semibold">${plan.matched.toLocaleString()}</span> chương trùng khớp: giữ nguyên, kể cả bản dịch.</p>`);
+      if (plan.added.length) {
+        rows.push(`<p><span class="text-indigo-500 font-semibold">+${plan.added.length.toLocaleString()}</span> chương mới sẽ được thêm: ${escapeHtml(describeImportRuns(plan.runs))}.</p>`);
+      }
+      if (plan.refreshed.length) {
+        rows.push(`<p><span class="text-sky-500 font-semibold">${plan.refreshed.length.toLocaleString()}</span> chương chưa dịch có nội dung gốc thay đổi: cập nhật theo file mới.</p>`);
+      }
+      if (plan.keptChanged.length) {
+        rows.push(`<p><span class="text-amber-500 font-semibold">${plan.keptChanged.length.toLocaleString()}</span> chương đã dịch có nội dung gốc khác file mới: giữ nguyên bản đang có.</p>`);
+      }
+      if (plan.orphans.length) {
+        rows.push(`<p><span class="text-slate-400 font-semibold">${plan.orphans.length.toLocaleString()}</span> chương có trong dự án nhưng không thấy trong file mới: giữ nguyên.</p>`);
+      }
+      rows.push(`<p class="text-slate-500 dark:text-slate-400">Bản dịch, Glossary, ngữ cảnh và cài đặt đều được giữ.</p>`);
+      return rows.join('');
+    }
+
+    function buildImportReplaceHtml(plan, info) {
+      const translated = state.chapters.filter(c => c.status === 'translated').length;
+      const rows = [];
+      rows.push(`<p>Dự án hiện tại <strong>${escapeHtml(info.projectLabel)}</strong> (${state.chapters.length.toLocaleString()} chương, ${translated.toLocaleString()} đã dịch) sẽ được thay bằng <strong>${escapeHtml(info.newLabel)}</strong> (${plan.m.toLocaleString()} chương).</p>`);
+      rows.push(`<p class="text-slate-500 dark:text-slate-400">Khớp nội dung với dự án hiện tại: ${plan.matched.toLocaleString()}/${plan.n.toLocaleString()} chương, nên đây được xem là truyện khác. Nếu thật ra là cùng một truyện, hãy hủy và kiểm tra lại mẫu tách chương.</p>`);
+      rows.push(`<p class="text-rose-500">Toàn bộ chương và bản dịch của dự án hiện tại sẽ bị xóa khỏi app${info.backedUp ? ' (bạn đã tải bản sao lưu)' : ' nếu bạn chưa tải bản sao lưu'}. Prompt và cài đặt được giữ.</p>`);
+      return rows.join('');
     }
 
     // =========================================================================
@@ -4290,6 +5080,19 @@ Quy tắc dịch:
       return text.match(/\s+|[\u4e00-\u9fff]|[A-Za-z0-9\u00C0-\u024F\u1E00-\u1EFF]+|[^\s\u4e00-\u9fffA-Za-z0-9\u00C0-\u024F\u1E00-\u1EFF]/g) || [text];
     }
 
+    // Đánh dấu token nào thuộc lời thoại. qs giữ trạng thái ngoặc để lời thoại kéo dài sang đoạn sau vẫn được tính.
+    function flagDialogueTokens(tokens, qs) {
+      return tokens.map(tok => {
+        let isDlg = qs.curly || qs.straight || qs.corner;
+        if (tok === '“' || tok === '«') { qs.curly = true; isDlg = true; }
+        else if (tok === '”' || tok === '»') { isDlg = true; qs.curly = false; }
+        else if (tok === '「' || tok === '『') { qs.corner = true; isDlg = true; }
+        else if (tok === '」' || tok === '』') { isDlg = true; qs.corner = false; }
+        else if (tok === '"') { qs.straight = !qs.straight; isDlg = true; }
+        return isDlg;
+      });
+    }
+
     function renderReaderTab() {
       if (!state.readerPrefs) {
         state.readerPrefs = { fontSize: 18, fontFamily: 'serif', paperTheme: 'auto', showOriginal: false };
@@ -4389,32 +5192,25 @@ Quy tắc dịch:
           </div>
         </header>`;
 
+      const quoteState = { curly: false, straight: false, corner: false };
+      const MAX_QUOTE_CARRY = 12;
+      let carriedParas = 0;
       const bodyHtml = ch.paragraphs.map((p, pIdx) => {
         const mainText = (p.text && p.text.trim()) ? formatTranslatedQuotes(p.text) : p.source;
         const tokens = tokenizePhraseText(mainText);
-        let inCurly = false;
-        let inStraight = false;
-        let inCorner = false;
-        const tokensHtml = tokens.map((tok, tIdx) => {
-          let isDialogueTok = inCurly || inStraight || inCorner;
-          if (tok === '“' || tok === '«') {
-            inCurly = true;
-            isDialogueTok = true;
-          } else if (tok === '”' || tok === '»') {
-            isDialogueTok = true;
-            inCurly = false;
-          } else if (tok === '「' || tok === '『') {
-            inCorner = true;
-            isDialogueTok = true;
-          } else if (tok === '」' || tok === '』') {
-            isDialogueTok = true;
-            inCorner = false;
-          } else if (tok === '"') {
-            inStraight = !inStraight;
-            isDialogueTok = true;
+        // Lời thoại có thể kéo dài qua nhiều đoạn: giữ trạng thái "đang trong ngoặc" giữa các đoạn
+        if (quoteState.curly || quoteState.straight || quoteState.corner) {
+          carriedParas++;
+          if (carriedParas > MAX_QUOTE_CARRY) { // ngoặc mở bị sót -> không tô màu hết chương
+            quoteState.curly = quoteState.straight = quoteState.corner = false;
+            carriedParas = 0;
           }
-
-          const isDlg = dialogueEnabled && isDialogueTok;
+        } else {
+          carriedParas = 0;
+        }
+        const dlgFlags = flagDialogueTokens(tokens, quoteState);
+        const tokensHtml = tokens.map((tok, tIdx) => {
+          const isDlg = dialogueEnabled && dlgFlags[tIdx];
           if (/^\s+$/.test(tok)) {
             return isDlg ? `<span class="rdlg">${escapeHtml(tok)}</span>` : escapeHtml(tok);
           }
@@ -4645,6 +5441,24 @@ Quy tắc dịch:
       document.getElementById('storyPremiseInput').value = state.storyMeta.premise || '';
       document.getElementById('storySystemPromptInput').value = state.storyPrompt || '';
       document.getElementById('coreAntiChatterPromptInput').value = state.corePrompt || '';
+
+      const tplSel = document.getElementById('promptTemplateSelect');
+      if (tplSel) {
+        if (tplSel.options.length !== PROMPT_TEMPLATES.length + 1) {
+          tplSel.innerHTML = '<option value="">Tùy chỉnh (tự viết hoặc AI tạo)</option>' +
+            PROMPT_TEMPLATES.map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join('');
+        }
+        const tpl = getPromptTemplate(state.promptTemplateId);
+        tplSel.value = tpl ? tpl.id : '';
+        const hint = document.getElementById('promptTemplateHint');
+        if (hint) {
+          hint.textContent = tpl
+            ? `${tpl.hint}${(state.storyPrompt || '').trim() !== tpl.text.trim() ? ' (Đã chỉnh sửa so với mẫu.)' : ''} "AI Tự Tạo Prompt" chỉ điền Thể loại và Mô tả, không ghi đè System Prompt.`
+            : 'Chọn một prompt mẫu để dùng ngay, hoặc để "Tùy chỉnh" rồi bấm "AI Tự Tạo Prompt" để AI viết System Prompt theo cấu trúc của các mẫu.';
+        }
+        const resetBtn = document.getElementById('btnResetStoryPrompt');
+        if (resetBtn) resetBtn.textContent = tpl ? 'Khôi phục mẫu' : 'Khôi phục mặc định';
+      }
     }
 
     function updateEffortSupportHint() {
@@ -5924,11 +6738,33 @@ Quy tắc dịch:
       document.getElementById('coreAntiChatterPromptInput').addEventListener('input', e => { state.corePrompt = e.target.value; saveProject(); });
 
       document.getElementById('btnGenerateSystemPrompt').addEventListener('click', runGenerateSystemPrompt);
-      document.getElementById('btnResetStoryPrompt').addEventListener('click', () => {
-        state.storyPrompt = DEFAULT_STORY_SYSTEM_PROMPT;
+      document.getElementById('promptTemplateSelect').addEventListener('change', e => {
+        const tpl = getPromptTemplate(e.target.value);
+        if (!tpl) {
+          // Tùy chỉnh: giữ nguyên nội dung hiện tại, cho phép AI tạo cả System Prompt
+          state.promptTemplateId = '';
+          saveProject();
+          renderPromptTab();
+          showToast('Chế độ tùy chỉnh: "AI Tự Tạo Prompt" sẽ tạo cả System Prompt.', 'info');
+          return;
+        }
+        if (isCustomPromptText(state.storyPrompt) && !confirm(`Thay System Prompt hiện tại bằng prompt mẫu "${tpl.name}"?`)) {
+          renderPromptTab(); // trả lựa chọn về như cũ
+          return;
+        }
+        state.promptTemplateId = tpl.id;
+        state.storyPrompt = tpl.text;
         saveProject();
         renderPromptTab();
-        showToast('Đã khôi phục System Prompt mặc định.', 'info');
+        showToast(`Đã dùng prompt mẫu "${tpl.name}".`, 'success');
+      });
+
+      document.getElementById('btnResetStoryPrompt').addEventListener('click', () => {
+        const tpl = getPromptTemplate(state.promptTemplateId);
+        state.storyPrompt = tpl ? tpl.text : DEFAULT_STORY_SYSTEM_PROMPT;
+        saveProject();
+        renderPromptTab();
+        showToast(tpl ? `Đã khôi phục prompt mẫu "${tpl.name}".` : 'Đã khôi phục System Prompt mặc định.', 'info');
       });
       document.getElementById('btnResetCorePrompt').addEventListener('click', () => {
         state.corePrompt = DEFAULT_CORE_ANTI_CHATTER_PROMPT;
@@ -6203,8 +7039,7 @@ Quy tắc dịch:
 
       // Project backup / restore
       document.getElementById('btnBackupProject').addEventListener('click', () => {
-        // JSON gọn (không thụt dòng) để file nhỏ và tạo nhanh hơn với truyện lớn
-        downloadFile(storyFileName('json', 'novelflow_project_backup.json', `dự án ${todayStamp()}`), JSON.stringify(state), 'application/json');
+        downloadProjectBackup();
         showToast('Đã lưu file dự án JSON!', 'success');
       });
 
@@ -6230,9 +7065,11 @@ Quy tắc dịch:
       document.getElementById('btnConfirmClearProject').addEventListener('click', () => {
         const keepCore = state.corePrompt;
         const keepStory = state.storyPrompt;
+        const keepTemplateId = state.promptTemplateId;
         state = createEmptyState();
         state.corePrompt = keepCore;
         state.storyPrompt = keepStory;
+        state.promptTemplateId = keepTemplateId;
         saveProject();
         renderAll();
         closeModal('modalClearConfirm');
@@ -6240,7 +7077,10 @@ Quy tắc dịch:
       });
 
       // Modals open/close
-      document.getElementById('btnOpenImport').addEventListener('click', () => openModal('modalImport'));
+      document.getElementById('btnOpenImport').addEventListener('click', () => {
+        renderImportCurrentProject();
+        openModal('modalImport');
+      });
       document.getElementById('btnOpenExport').addEventListener('click', () => openModal('modalExport'));
 
       document.querySelectorAll('[data-close-modal]').forEach(btn => {
@@ -6270,6 +7110,7 @@ Quy tắc dịch:
 
       const IMPORT_RAW_PREVIEW_LIMIT = 500;
       let importFullRawText = '';
+      let importPendingFileName = ''; // tên file đang chọn trong modal nhập
       let importRawExpanded = false;
 
       function syncImportRawTextarea() {
@@ -6337,6 +7178,7 @@ Quy tắc dịch:
 
       pasteRawEl.addEventListener('input', () => {
         if (pasteRawEl.readOnly) return;
+        importPendingFileName = '';
         importFullRawText = pasteRawEl.value;
         syncImportRawTextarea();
       });
@@ -6347,6 +7189,7 @@ Quy tắc dịch:
       });
 
       document.getElementById('btnClearRawImport').addEventListener('click', () => {
+        importPendingFileName = '';
         importFullRawText = '';
         importRawExpanded = false;
         document.getElementById('fileImportInput').value = '';
@@ -6362,6 +7205,7 @@ Quy tắc dịch:
         try {
           const text = await extractTextFromFile(file);
           importFullRawText = text;
+          importPendingFileName = file.name;
           importRawExpanded = false;
           syncImportRawTextarea();
           document.getElementById('importFileName').textContent = `Đã nạp: ${file.name} (${text.length.toLocaleString()} ký tự)`;
@@ -6376,36 +7220,181 @@ Quy tắc dịch:
         }
       });
 
+      // ---- Nhập / cập nhật truyện: đối chiếu với dự án hiện tại, popup sao lưu, panel xác nhận ----
+      let pendingImport = null;     // { newChapters, plan, fileName, titleInput }
+      let importConfirmMode = '';   // 'update' | 'replace'
+      let importBackedUp = false;
+
+      const nextFrame = () => new Promise(r => setTimeout(r, 60)); // nhường trình duyệt vẽ spinner
+
+      function finishImportUI() {
+        closeModal('modalImportConfirm');
+        closeModal('modalImportBackup');
+        closeModal('modalImport');
+        importFullRawText = '';
+        importRawExpanded = false;
+        importPendingFileName = '';
+        document.getElementById('fileImportInput').value = '';
+        document.getElementById('importFileName').textContent = '';
+        const t = document.getElementById('importStoryTitle');
+        t.value = '';
+        t.dataset.auto = '0';
+        syncImportRawTextarea();
+        pendingImport = null;
+        importBackedUp = false;
+      }
+
+      function openImportBackupPopup() {
+        const translated = state.chapters.filter(c => c.status === 'translated').length;
+        document.getElementById('importBackupText').innerHTML =
+          `Nội dung file mới không khớp với dự án hiện tại <strong>${escapeHtml(getCurrentProjectLabel())}</strong> ` +
+          `(${state.chapters.length.toLocaleString()} chương, ${translated.toLocaleString()} đã dịch). ` +
+          `Nhập tiếp sẽ thay thế dự án này. Bạn có muốn tải dự án hiện tại về trước để tránh mất dữ liệu không?`;
+        openModal('modalImportBackup');
+      }
+
+      function openImportConfirmPanel(mode) {
+        importConfirmMode = mode;
+        const p = pendingImport;
+        const source = p.fileName || 'văn bản dán';
+        const projectLabel = getCurrentProjectLabel();
+        const titleEl = document.getElementById('importConfirmTitle');
+        const bodyEl = document.getElementById('importConfirmBody');
+        const okBtn = document.getElementById('btnImportConfirmOk');
+        const glossRow = document.getElementById('importConfirmGlossaryRow');
+        const backupBtn = document.getElementById('btnImportConfirmBackup');
+        if (mode === 'update') {
+          titleEl.innerHTML = '<i data-lucide="refresh-cw" class="w-5 h-5 text-indigo-500"></i> Cập nhật chương truyện';
+          bodyEl.innerHTML = buildImportUpdateHtml(p.plan, { projectLabel, source });
+          okBtn.textContent = 'Cập nhật dự án';
+          okBtn.className = 'px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white';
+          glossRow.classList.add('hidden');
+          glossRow.classList.remove('flex');
+          backupBtn.classList.remove('hidden');
+        } else {
+          const newLabel = String(p.titleInput || '').trim() || fileBaseName(p.fileName) || 'truyện mới';
+          titleEl.innerHTML = '<i data-lucide="file-up" class="w-5 h-5 text-rose-500"></i> Nhập dự án mới';
+          bodyEl.innerHTML = buildImportReplaceHtml(p.plan, { projectLabel, newLabel, backedUp: importBackedUp });
+          okBtn.textContent = 'Xác nhận nhập dự án mới';
+          okBtn.className = 'px-4 py-2 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white';
+          document.getElementById('importConfirmClearGlossary').checked = false;
+          document.getElementById('importConfirmGlossaryLabel').textContent = `Xóa luôn Glossary của dự án cũ (${state.glossary.length.toLocaleString()} mục)`;
+          glossRow.classList.remove('hidden');
+          glossRow.classList.add('flex');
+          backupBtn.classList.add('hidden');
+        }
+        openModal('modalImportConfirm');
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+      }
+
+      document.getElementById('btnImportBackupCancel').addEventListener('click', () => {
+        closeModal('modalImportBackup');
+        pendingImport = null;
+      });
+      document.getElementById('btnImportBackupSkip').addEventListener('click', () => {
+        closeModal('modalImportBackup');
+        importBackedUp = false;
+        openImportConfirmPanel('replace');
+      });
+      document.getElementById('btnImportBackupDownload').addEventListener('click', async () => {
+        setLoading(true, 'Đang tạo file sao lưu...', 'Truyện lớn có thể mất vài giây');
+        await nextFrame();
+        try {
+          downloadProjectBackup();
+          importBackedUp = true;
+          showToast('Đã tải dự án hiện tại về máy.', 'success');
+        } finally {
+          setLoading(false);
+        }
+        closeModal('modalImportBackup');
+        openImportConfirmPanel('replace');
+      });
+      document.getElementById('btnImportConfirmBackup').addEventListener('click', () => {
+        downloadProjectBackup();
+        showToast('Đã tải dự án hiện tại về máy.', 'success');
+      });
+      document.getElementById('btnImportConfirmCancel').addEventListener('click', () => {
+        closeModal('modalImportConfirm');
+        pendingImport = null;
+      });
+      document.getElementById('btnImportConfirmOk').addEventListener('click', async () => {
+        const p = pendingImport;
+        if (!p) return;
+        setLoading(true, importConfirmMode === 'update' ? 'Đang cập nhật chương...' : 'Đang nhập dự án mới...', 'Vui lòng đợi');
+        await nextFrame();
+        try {
+          let msg;
+          if (importConfirmMode === 'update') {
+            applyChapterUpdatePlan(p.plan, p.fileName);
+            applyImportStoryTitle(p.titleInput, false); // chỉ điền khi dự án chưa có tên
+            msg = p.plan.added.length
+              ? `Đã thêm ${p.plan.added.length.toLocaleString()} chương mới${p.plan.refreshed.length ? `, cập nhật ${p.plan.refreshed.length.toLocaleString()} chương chưa dịch` : ''}. Bản dịch cũ được giữ nguyên.`
+              : `Đã cập nhật ${p.plan.refreshed.length.toLocaleString()} chương chưa dịch theo file mới.`;
+          } else {
+            applyNewProjectImport(p.newChapters, {
+              fileName: p.fileName,
+              titleInput: p.titleInput,
+              resetTitle: true,
+              clearGlossary: document.getElementById('importConfirmClearGlossary').checked
+            });
+            msg = `Đã nhập dự án mới: ${p.newChapters.length.toLocaleString()} chương.`;
+          }
+          saveProject();
+          renderAll();
+          finishImportUI();
+          showToast(msg, 'success');
+        } catch (err) {
+          showToast(err.message || 'Lỗi khi nhập truyện.', 'error');
+        } finally {
+          setLoading(false);
+        }
+      });
+
       document.getElementById('btnConfirmImport').addEventListener('click', async () => {
         const raw = importFullRawText || document.getElementById('pasteRawInput').value;
         const mode = document.getElementById('splitPresetSelect').value;
         const regexStr = document.getElementById('splitRegexInput').value;
-        const replace = document.getElementById('replaceExistingChapters').checked;
+        const appendMode = document.getElementById('appendToExistingChapters').checked;
 
         if (!raw.trim()) {
           showToast('Hãy chọn file hoặc dán nội dung truyện trước.', 'warn');
           return;
         }
-        setLoading(true, 'Đang tách chương & lưu...', 'Truyện lớn có thể mất vài giây, vui lòng đợi');
-        await new Promise(r => setTimeout(r, 60)); // nhường trình duyệt vẽ spinner trước khi xử lý nặng
+        setLoading(true, 'Đang tách chương...', 'Truyện lớn có thể mất vài giây, vui lòng đợi');
+        await nextFrame();
         try {
           const newChapters = splitRawTextIntoChapters(raw, regexStr, mode);
           if (!newChapters.length) throw new Error('Không tách được chương nào.');
+          const fileName = importPendingFileName;
+          const titleInput = document.getElementById('importStoryTitle').value;
 
-          state.chapters = replace ? newChapters : [...state.chapters, ...newChapters];
-          applyImportStoryTitle(document.getElementById('importStoryTitle').value, replace);
-          state.activeChapterId = newChapters[0].id;
-          state.selectedChapterIds = newChapters.slice(0, state.batchSize || 3).map(c => c.id);
+          if (appendMode && state.chapters.length) {
+            applyAppendImport(newChapters, { fileName, titleInput });
+          } else if (!state.chapters.length) {
+            applyNewProjectImport(newChapters, { fileName, titleInput });
+          } else {
+            // Đối chiếu nội dung với dự án hiện tại
+            setLoading(true, 'Đang đối chiếu với dự án hiện tại...', `${state.chapters.length.toLocaleString()} chương hiện có`);
+            await nextFrame();
+            const plan = planChapterUpdate(state.chapters, newChapters);
+            pendingImport = { newChapters, plan, fileName, titleInput };
+            importBackedUp = false;
+            if (plan.sameProject) {
+              if (!plan.added.length && !plan.refreshed.length) {
+                pendingImport = null;
+                showToast(`Dự án đã là bản mới nhất: ${plan.matched.toLocaleString()}/${plan.n.toLocaleString()} chương khớp, không có chương mới.`, 'info');
+              } else {
+                openImportConfirmPanel('update');
+              }
+            } else {
+              openImportBackupPopup();
+            }
+            return; // chờ người dùng xác nhận ở popup/panel
+          }
+
           saveProject();
           renderAll();
-          closeModal('modalImport');
-          importFullRawText = '';
-          importRawExpanded = false;
-          document.getElementById('fileImportInput').value = '';
-          document.getElementById('importFileName').textContent = '';
-          document.getElementById('importStoryTitle').value = '';
-          document.getElementById('importStoryTitle').dataset.auto = '0';
-          syncImportRawTextarea();
+          finishImportUI();
           showToast(`Đã nhập ${newChapters.length} chương thành công!`, 'success');
         } catch (err) {
           showToast(err.message || 'Lỗi tách chương.', 'error');
