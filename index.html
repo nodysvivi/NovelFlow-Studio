@@ -497,16 +497,26 @@
             <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
             <input id="glossarySearch" type="text" placeholder="Tìm thuật ngữ gốc, bản dịch hoặc ghi chú..." class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
           </div>
-          <select id="glossaryCategoryFilter" class="px-3 py-2 text-xs sm:text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl">
-            <option value="ALL">Tất cả phân loại</option>
-            <option value="Nhân vật">Nhân vật</option>
-            <option value="Địa danh">Địa danh</option>
-            <option value="Thế lực">Thế lực / Tổ chức</option>
-            <option value="Cảnh giới">Cảnh giới / Hệ thống</option>
-            <option value="Kỹ năng">Kỹ năng / Vật phẩm</option>
-            <option value="Xưng hô">Xưng hô</option>
-            <option value="Thuật ngữ">Thuật ngữ / Khác</option>
-          </select>
+          <div class="grid grid-cols-2 gap-2 sm:flex sm:items-center sm:shrink-0">
+            <select id="glossaryCategoryFilter" class="w-full sm:w-auto min-w-0 px-3 py-2 text-xs sm:text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl">
+              <option value="ALL">Tất cả phân loại</option>
+              <option value="Nhân vật">Nhân vật</option>
+              <option value="Địa danh">Địa danh</option>
+              <option value="Thế lực">Thế lực / Tổ chức</option>
+              <option value="Cảnh giới">Cảnh giới / Hệ thống</option>
+              <option value="Kỹ năng">Kỹ năng / Vật phẩm</option>
+              <option value="Xưng hô">Xưng hô</option>
+              <option value="Thuật ngữ">Thuật ngữ / Khác</option>
+            </select>
+            <select id="glossarySortOrder" class="w-full sm:w-auto min-w-0 px-3 py-2 text-xs sm:text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl" title="Sắp xếp danh sách Glossary">
+              <option value="newest">Mới nhất - Cũ nhất</option>
+              <option value="oldest">Cũ nhất - Mới nhất</option>
+              <option value="az">A-Z</option>
+              <option value="za">Z-A</option>
+              <option value="longest">Dài nhất - Ngắn nhất</option>
+              <option value="shortest">Ngắn nhất - Dài nhất</option>
+            </select>
+          </div>
           <label class="inline-flex items-center gap-2 px-3 py-2 text-xs font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl cursor-pointer shrink-0 select-none hover:border-indigo-500/40 transition" title="Chỉ giữ các thuật ngữ xuất hiện trong XX chương tiếp theo kể từ chương hiện tại (cài đặt trong tab Cài đặt)">
             <input id="glossaryQuickHideInactive" type="checkbox" class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500" />
             <span id="glossaryQuickHideInactiveLabel">Lọc theo 20 ch tới</span>
@@ -2306,6 +2316,7 @@ CÁCH GHI MỖI MỤC:
       if (Array.isArray(ch.paragraphs)) {
         for (const p of ch.paragraphs) {
           if (p.source) parts.push(p.source);
+          if (p.text) parts.push(p.text);
           if (p.translated) parts.push(p.translated);
         }
       }
@@ -2314,10 +2325,18 @@ CÁCH GHI MỖI MỤC:
 
     function getActiveGlossaryAnchorIdx() {
       if (!state.chapters.length) return -1;
-      const activeIdx = state.chapters.findIndex(c => c.id === state.activeChapterId);
-      if (activeIdx >= 0) return activeIdx;
-      const firstPendingIdx = state.chapters.findIndex(c => c.status !== 'translated');
-      return firstPendingIdx >= 0 ? firstPendingIdx : 0;
+      let lastTranslatedIdx = -1;
+      for (let i = state.chapters.length - 1; i >= 0; i--) {
+        const ch = state.chapters[i];
+        if (ch && (ch.status === 'translated' || (Array.isArray(ch.paragraphs) && ch.paragraphs.some(p => p.text && p.text.trim())))) {
+          lastTranslatedIdx = i;
+          break;
+        }
+      }
+      if (lastTranslatedIdx >= 0) {
+        return Math.min(lastTranslatedIdx + 1, state.chapters.length - 1);
+      }
+      return 0;
     }
 
     function isGlossaryTermActiveInText(term, combinedText, combinedLower) {
@@ -5399,6 +5418,16 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         }
       }
 
+      const sortOrder = document.getElementById('glossarySortOrder')?.value || 'newest';
+      const indexMap = new Map();
+      state.glossary.forEach((g, i) => indexMap.set(g.id, i));
+      const getTermTime = (g) => {
+        const m = String(g.id || '').match(/^g_(\d{10,})/);
+        if (m) return Number(m[1]);
+        return indexMap.get(g.id) ?? 0;
+      };
+      const getTermLabel = (g) => (g.target || g.source || '').trim();
+
       const filtered = baseGlossary.filter(g => {
         const matchCat = cat === 'ALL' || g.category === cat;
         const matchText = !query ||
@@ -5406,6 +5435,32 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           (g.target || '').toLowerCase().includes(query) ||
           (g.note || '').toLowerCase().includes(query);
         return matchCat && matchText;
+      });
+
+      filtered.sort((a, b) => {
+        if (sortOrder === 'newest') {
+          const dt = getTermTime(b) - getTermTime(a);
+          return dt !== 0 ? dt : (indexMap.get(b.id) ?? 0) - (indexMap.get(a.id) ?? 0);
+        }
+        if (sortOrder === 'oldest') {
+          const dt = getTermTime(a) - getTermTime(b);
+          return dt !== 0 ? dt : (indexMap.get(a.id) ?? 0) - (indexMap.get(b.id) ?? 0);
+        }
+        if (sortOrder === 'az') {
+          return getTermLabel(a).localeCompare(getTermLabel(b), 'vi', { sensitivity: 'base' });
+        }
+        if (sortOrder === 'za') {
+          return getTermLabel(b).localeCompare(getTermLabel(a), 'vi', { sensitivity: 'base' });
+        }
+        if (sortOrder === 'longest') {
+          const dl = getTermLabel(b).length - getTermLabel(a).length;
+          return dl !== 0 ? dl : (b.source || '').trim().length - (a.source || '').trim().length;
+        }
+        if (sortOrder === 'shortest') {
+          const dl = getTermLabel(a).length - getTermLabel(b).length;
+          return dl !== 0 ? dl : (a.source || '').trim().length - (b.source || '').trim().length;
+        }
+        return 0;
       });
 
       if (!filtered.length) {
@@ -6702,6 +6757,21 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         renderGlossaryTable();
         if (typeof lucide !== 'undefined') lucide.createIcons();
       });
+
+      const glossarySortEl = document.getElementById('glossarySortOrder');
+      if (glossarySortEl) {
+        try {
+          const savedSort = localStorage.getItem('novelflow_glossary_sort');
+          if (savedSort && Array.from(glossarySortEl.options).some(o => o.value === savedSort)) {
+            glossarySortEl.value = savedSort;
+          }
+        } catch {}
+        glossarySortEl.addEventListener('change', () => {
+          try { localStorage.setItem('novelflow_glossary_sort', glossarySortEl.value); } catch {}
+          renderGlossaryTable();
+          if (typeof lucide !== 'undefined') lucide.createIcons();
+        });
+      }
 
       document.getElementById('glossaryCategoryStats').addEventListener('click', e => {
         const pill = e.target.closest('[data-g-stat-cat]');
