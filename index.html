@@ -111,8 +111,14 @@
     .rdlg {
       color: var(--reader-dialogue-color, inherit);
     }
+    .reader-para-text {
+      font-size: var(--reader-font-size, 18px);
+      line-height: 1.9;
+      text-indent: 1.5em;
+    }
     /* Hiệu năng: bỏ qua layout/paint cho phần tử đang nằm ngoài màn hình */
-    [data-chapter-row], [data-acc-chapter], [data-g-card], [data-ctx-card] { content-visibility: auto; }
+    [data-chapter-row], [data-acc-chapter], [data-g-card], [data-ctx-card], [data-reader-para] { content-visibility: auto; }
+    [data-reader-para] { contain-intrinsic-size: auto 72px; }
     [data-chapter-row] { contain-intrinsic-size: auto 64px; }
     [data-acc-chapter] { contain-intrinsic-size: auto 60px; }
     [data-g-card] { contain-intrinsic-size: auto 46px; }
@@ -2130,11 +2136,52 @@ CÁCH GHI MỖI MỤC:
         .filter(Boolean);
     }
 
+    let _metaOnlyTimer = null;
+    async function flushMetaOnlyToIDB() {
+      if (!_projectLoaded || _idbWriteInFlight) return;
+      _idbWriteInFlight = true;
+      try {
+        const db = await openProjectIDB();
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          const store = tx.objectStore(IDB_STORE);
+          const { chapters, ...rest } = state;
+          store.put({
+            id: IDB_META_KEY,
+            data: { ...rest, chapterOrder: state.chapters.map(c => c.id) },
+            updatedAt: Date.now()
+          });
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error || new Error('IDB meta transaction aborted'));
+        });
+      } catch (e) {
+      } finally {
+        _idbWriteInFlight = false;
+        if (_idbWritePending) {
+          _idbWritePending = false;
+          flushProjectToIDB();
+        }
+      }
+    }
+
+    function scheduleSaveMetaOnly(delay = 800) {
+      if (_metaOnlyTimer) clearTimeout(_metaOnlyTimer);
+      _metaOnlyTimer = setTimeout(() => {
+        _metaOnlyTimer = null;
+        if (!_saveProjectTimer) flushMetaOnlyToIDB();
+      }, delay);
+    }
+
     let _saveProjectTimer = null;
     function saveProject() {
       if (_saveProjectTimer) {
         clearTimeout(_saveProjectTimer);
         _saveProjectTimer = null;
+      }
+      if (_metaOnlyTimer) {
+        clearTimeout(_metaOnlyTimer);
+        _metaOnlyTimer = null;
       }
       saveLightweightPrefs();
       flushProjectToIDB();
@@ -2228,16 +2275,58 @@ CÁCH GHI MỖI MỤC:
         .replace(/'/g, '&#39;');
     }
 
-    function formatTranslatedQuotes(text) {
+    function formatTranslatedQuotes(text, quoteCtx = null) {
       if (!text || !state.useCornerQuotes) return text;
       let out = String(text).replace(/“/g, '「').replace(/”/g, '」');
-      let open = true;
-      out = out.replace(/"/g, () => {
-        const ch = open ? '「' : '」';
-        open = !open;
-        return ch;
-      });
-      return out;
+      // Tự sửa dấu 「 bị đổi ngược ở cuối đoạn (từ các chương đã dịch trước đó khi thoại kéo dài nhiều đoạn)
+      out = out.replace(/([^\s「])\s*「(\s*)$/u, '$1」$2');
+
+      const ctx = quoteCtx || { inQuote: false };
+      let res = '';
+      const len = out.length;
+      for (let i = 0; i < len; i++) {
+        const c = out[i];
+        if (c === '「' || c === '『') {
+          ctx.inQuote = true;
+          res += c;
+          continue;
+        }
+        if (c === '」' || c === '』') {
+          ctx.inQuote = false;
+          res += c;
+          continue;
+        }
+        if (c !== '"') {
+          res += c;
+          continue;
+        }
+        const prev = i > 0 ? out[i - 1] : '';
+        const next = i + 1 < len ? out[i + 1] : '';
+        const prevIsOpenBoundary = !prev || /[\s(\[—–\-:]/.test(prev);
+        const nextIsCloseBoundary = !next || /[\s,.;:!?\)\]…]/.test(next);
+
+        let isClosing;
+        if (!next) {
+          isClosing = true;
+        } else if (!prev) {
+          isClosing = false;
+        } else if (!prevIsOpenBoundary && nextIsCloseBoundary) {
+          isClosing = true;
+        } else if (prevIsOpenBoundary && !/\s/.test(next)) {
+          isClosing = false;
+        } else {
+          isClosing = !!ctx.inQuote;
+        }
+
+        if (isClosing) {
+          res = res.replace(/[ \t]+$/, '') + '」';
+          ctx.inQuote = false;
+        } else {
+          res += '「';
+          ctx.inQuote = true;
+        }
+      }
+      return res;
     }
 
     function showToast(message, type = 'info') {
@@ -2407,7 +2496,10 @@ CÁCH GHI MỖI MỤC:
         ? getFilteredActiveGlossary(anchorForGlossary, targetChapters).active
         : state.glossary;
 
-      const systemInstruction = `${state.corePrompt.trim()}\n\n[STORY TRANSLATION DIRECTIVES]\n${state.storyPrompt.trim()}`;
+      const cornerQuoteRule = state.useCornerQuotes
+        ? `\n\n[DIALOGUE QUOTES RULE]\nBắt buộc dùng cặp dấu ngoặc vuông 「 và 」 cho toàn bộ lời thoại (mở thoại bằng 「, đóng thoại bằng 」). Nếu một lời thoại kéo dài qua nhiều đoạn liên tiếp, chỉ mở 「 ở đầu đoạn đầu tiên và chỉ đóng 」 ở cuối đoạn cuối cùng. Không dùng dấu ngoặc kép "..." hay “...” cho lời thoại.`
+        : '';
+      const systemInstruction = `${state.corePrompt.trim()}\n\n[STORY TRANSLATION DIRECTIVES]\n${state.storyPrompt.trim()}${cornerQuoteRule}`;
 
       const userPayload = {
         task: 'BATCH_NOVEL_TRANSLATION',
@@ -3209,10 +3301,11 @@ CÁCH GHI MỖI MỤC:
       markChapterDirty(ch.id);
 
       if (Array.isArray(resCh.paragraphs)) {
+        const quoteCtx = { inQuote: false };
         resCh.paragraphs.forEach((rp, idx) => {
           const targetPara = ch.paragraphs.find(p => p.id === rp.id) || ch.paragraphs[idx];
           if (targetPara && typeof rp.translated === 'string') {
-            const formatted = formatTranslatedQuotes(rp.translated);
+            const formatted = formatTranslatedQuotes(rp.translated, quoteCtx);
             targetPara.aiText = formatted;
             targetPara.text = formatted;
             targetPara.modified = false;
@@ -4681,7 +4774,8 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       if (format === 'txt') {
         const out = state.chapters.map(c => {
           const title = c.translatedTitle || c.title;
-          const body = c.paragraphs.map(p => p.text ? formatTranslatedQuotes(p.text) : p.source).join('\n\n');
+          const qCtx = { inQuote: false };
+          const body = c.paragraphs.map(p => p.text ? formatTranslatedQuotes(p.text, qCtx) : p.source).join('\n\n');
           return `${title}\n\n${body}`;
         }).join('\n\n====================================\n\n');
         const storyName = getStoryDisplayName();
@@ -4689,7 +4783,8 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       } else if (format === 'md') {
         const out = state.chapters.map(c => {
           const title = c.translatedTitle || c.title;
-          const body = c.paragraphs.map(p => p.text ? formatTranslatedQuotes(p.text) : p.source).join('\n\n');
+          const qCtx = { inQuote: false };
+          const body = c.paragraphs.map(p => p.text ? formatTranslatedQuotes(p.text, qCtx) : p.source).join('\n\n');
           return `## ${title}\n\n${body}`;
         }).join('\n\n');
         const storyName = getStoryDisplayName();
@@ -4699,7 +4794,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         const body = state.chapters.map((c, i) => `
           <article id="ch-${i}" style="margin-bottom:3rem;">
             <h2>${escapeHtml(c.translatedTitle || c.title)}</h2>
-            ${c.paragraphs.map(p => `<p>${escapeHtml(p.text ? formatTranslatedQuotes(p.text) : p.source)}</p>`).join('\n')}
+            ${(() => { const qCtx = { inQuote: false }; return c.paragraphs.map(p => `<p>${escapeHtml(p.text ? formatTranslatedQuotes(p.text, qCtx) : p.source)}</p>`).join('\n'); })()}
           </article>`).join('\n');
         const html = `<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHtml(getStoryDisplayName() || 'Bản Dịch Truyện')}</title><style>body{max-width:740px;margin:2rem auto;padding:0 1.25rem;font-family:Georgia,serif;line-height:1.85;background:#faf9f6;color:#1e293b}h1,h2{font-family:system-ui,sans-serif}nav{background:#f1f5f9;padding:1rem 1.5rem;border-radius:12px;margin-bottom:2rem}a{color:#4f46e5;text-decoration:none}</style></head><body><h1>${escapeHtml(getStoryDisplayName() || 'Bản Dịch Truyện')}</h1><nav><strong>Mục lục</strong><ol>${toc}</ol></nav>${body}</body></html>`;
         downloadFile(storyFileName('html', 'ban_dich_truyen.html'), html, 'text/html;charset=utf-8');
@@ -5152,6 +5247,67 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       });
     }
 
+    // Hiệu năng: gộp các đoạn thoại liên tiếp thành 1 thẻ <span class="rdlg"> duy nhất (giảm ~60x số DOM node so với bọc từng từ).
+    function buildLightweightParaHtml(text, qs, dialogueEnabled) {
+      if (!text) return '';
+      if (!dialogueEnabled) return escapeHtml(text);
+      let out = '';
+      let runStart = 0;
+      let runIsDlg = !!(qs.curly || qs.straight || qs.corner);
+      const len = text.length;
+
+      const flush = (end, isDlg) => {
+        if (end <= runStart) return;
+        const seg = escapeHtml(text.slice(runStart, end));
+        out += isDlg ? `<span class="rdlg">${seg}</span>` : seg;
+      };
+
+      for (let i = 0; i < len; i++) {
+        const ch = text[i];
+        let isQuote = false;
+        let charIsDlg = !!(qs.curly || qs.straight || qs.corner);
+        if (ch === '“' || ch === '«') { qs.curly = true; charIsDlg = true; isQuote = true; }
+        else if (ch === '”' || ch === '»') { charIsDlg = true; qs.curly = false; isQuote = true; }
+        else if (ch === '「' || ch === '『') { qs.corner = true; charIsDlg = true; isQuote = true; }
+        else if (ch === '」' || ch === '』') { charIsDlg = true; qs.corner = false; isQuote = true; }
+        else if (ch === '"') { qs.straight = !qs.straight; charIsDlg = true; isQuote = true; }
+
+        if (charIsDlg !== runIsDlg) {
+          flush(i, runIsDlg);
+          runStart = i;
+          runIsDlg = charIsDlg;
+        }
+        if (isQuote) {
+          const nextIsDlg = !!(qs.curly || qs.straight || qs.corner);
+          if (nextIsDlg !== runIsDlg) {
+            flush(i + 1, runIsDlg);
+            runStart = i + 1;
+            runIsDlg = nextIsDlg;
+          }
+        }
+      }
+      flush(len, runIsDlg);
+      return out;
+    }
+
+    function computeReaderChapterSig(ch, showOriginal, dialogueEnabled) {
+      if (!ch) return 'empty';
+      const paras = ch.paragraphs || [];
+      let h = paras.length;
+      for (let i = 0; i < paras.length; i++) {
+        const p = paras[i];
+        const t = p.text || '';
+        h = ((h * 31) + t.length + (p.modified ? 7 : 0) + (t.charCodeAt(0) || 0) + (t.charCodeAt(t.length - 1) || 0)) | 0;
+      }
+      const chars = Array.isArray(ch.characters) ? ch.characters.join(',') : '';
+      return `${ch.id}|${ch.status || ''}|${ch.translatedTitle || ''}|${ch.title || ''}|${chars}|${showOriginal ? 1 : 0}|${dialogueEnabled ? 1 : 0}|${h}`;
+    }
+
+    let _readerLastBodySig = '';
+    let _readerHydratedBlock = null;
+    let _readerHydratedOrigHtml = '';
+    const READER_SELECT_BLOCK_SIZE = 200;
+
     function parseHexRgb(hex) {
       if (!hex || typeof hex !== 'string') return null;
       let h = hex.trim().replace(/^#/, '');
@@ -5253,6 +5409,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       surface.style.backgroundColor = activeBg || '';
       surface.style.color = activeText || '';
       surface.style.fontFamily = activeFont.stack;
+      surface.style.setProperty('--reader-font-size', `${prefs.fontSize || 18}px`);
       surface.style.setProperty('--reader-dialogue-color', dialogueEnabled ? dialogueColor : 'inherit');
       updateReaderAdaptiveVars(surface, activeBg || fallbackBg, dialogueColor);
 
@@ -5267,6 +5424,8 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
 
       if (!state.chapters.length) {
         sel.innerHTML = '<option value="">Chưa có chương</option>';
+        sel.dataset.sig = '';
+        _readerLastBodySig = '';
         ['btnReaderPrevTop', 'btnReaderNextTop', 'btnReaderPrevBottom', 'btnReaderNextBottom'].forEach(id => {
           document.getElementById(id).disabled = true;
         });
@@ -5279,33 +5438,69 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       }
 
       const ch = getActiveChapter();
-      const idx = state.chapters.findIndex(c => c.id === ch.id);
-      const selectSig = `${state.chapters.length}|${state.chapters[0]?.id || ''}|${state.chapters[state.chapters.length - 1]?.id || ''}`;
-      if (sel.dataset.sig !== selectSig || sel.options.length !== state.chapters.length) {
-        sel.innerHTML = state.chapters.map((c, i) =>
-          `<option value="${c.id}">#${i + 1} · ${escapeHtml(c.translatedTitle || c.title)}</option>`
-        ).join('');
-        sel.dataset.sig = selectSig;
-      }
-      sel.value = ch.id;
-      if (idx >= 0 && sel.options[idx]) {
-        const expectedLabel = `#${idx + 1} · ${ch.translatedTitle || ch.title}`;
-        if (sel.options[idx].textContent !== expectedLabel) {
-          sel.options[idx].textContent = expectedLabel;
+      const idx = Math.max(0, state.chapters.findIndex(c => c.id === ch.id));
+      const totalCh = state.chapters.length;
+
+      // Hiệu năng: khi truyện có > 250 chương, chỉ render cụm 200 chương quanh chương hiện tại + danh sách nhảy cụm (tránh tạo 4.500 <option> làm đơ máy yếu).
+      if (totalCh <= 250) {
+        const selectSig = `all|${totalCh}|${state.chapters[0]?.id || ''}|${state.chapters[totalCh - 1]?.id || ''}`;
+        if (sel.dataset.sig !== selectSig || sel.options.length !== totalCh) {
+          sel.innerHTML = state.chapters.map((c, i) =>
+            `<option value="${c.id}">#${i + 1} · ${escapeHtml(c.translatedTitle || c.title)}</option>`
+          ).join('');
+          sel.dataset.sig = selectSig;
+        }
+      } else {
+        const blockStart = Math.floor(idx / READER_SELECT_BLOCK_SIZE) * READER_SELECT_BLOCK_SIZE;
+        const blockEnd = Math.min(totalCh, blockStart + READER_SELECT_BLOCK_SIZE);
+        const selectSig = `win|${totalCh}|${blockStart}|${blockEnd}|${state.chapters[blockStart]?.id || ''}|${state.chapters[blockEnd - 1]?.id || ''}`;
+        if (sel.dataset.sig !== selectSig) {
+          let optHtml = `<optgroup label="Chương #${blockStart + 1} – #${blockEnd}">`;
+          for (let i = blockStart; i < blockEnd; i++) {
+            const c = state.chapters[i];
+            optHtml += `<option value="${c.id}">#${i + 1} · ${escapeHtml(c.translatedTitle || c.title)}</option>`;
+          }
+          optHtml += `</optgroup><optgroup label="Chuyển nhanh cụm chương">`;
+          for (let b = 0; b < totalCh; b += READER_SELECT_BLOCK_SIZE) {
+            const bEnd = Math.min(totalCh, b + READER_SELECT_BLOCK_SIZE);
+            if (b === blockStart) continue;
+            optHtml += `<option value="__block:${b}">↳ Cụm #${b + 1} – #${bEnd}</option>`;
+          }
+          optHtml += `</optgroup>`;
+          sel.innerHTML = optHtml;
+          sel.dataset.sig = selectSig;
         }
       }
+      sel.value = ch.id;
+      const selectedOpt = sel.selectedOptions && sel.selectedOptions[0];
+      if (selectedOpt && selectedOpt.value === ch.id) {
+        const expectedLabel = `#${idx + 1} · ${ch.translatedTitle || ch.title}`;
+        if (selectedOpt.textContent !== expectedLabel) {
+          selectedOpt.textContent = expectedLabel;
+        }
+      }
+
       const hasPrev = idx > 0;
-      const hasNext = idx >= 0 && idx < state.chapters.length - 1;
+      const hasNext = idx >= 0 && idx < totalCh - 1;
 
       document.getElementById('btnReaderPrevTop').disabled = !hasPrev;
       document.getElementById('btnReaderPrevBottom').disabled = !hasPrev;
       document.getElementById('btnReaderNextTop').disabled = !hasNext;
       document.getElementById('btnReaderNextBottom').disabled = !hasNext;
 
+      // Hiệu năng: bỏ qua dựng lại nội dung DOM nếu chương và cấu hình hiển thị chưa thay đổi (chuyển tab về Đọc gần như tức thì).
+      const bodySig = computeReaderChapterSig(ch, !!prefs.showOriginal, dialogueEnabled);
+      if (bodySig === _readerLastBodySig && content.childElementCount > 0) {
+        return;
+      }
+      _readerLastBodySig = bodySig;
+      _readerHydratedBlock = null;
+      _readerHydratedOrigHtml = '';
+
       const hasTranslation = ch.paragraphs.some(p => p.text && p.text.trim());
       const titleHtml = `
         <header class="mb-7 pb-5 border-b border-current/15 text-center space-y-1.5">
-          <p class="text-xs uppercase tracking-widest opacity-60 font-sans">Chương ${idx + 1} / ${state.chapters.length}</p>
+          <p class="text-xs uppercase tracking-widest opacity-60 font-sans">Chương ${idx + 1} / ${totalCh}</p>
           <h2 class="text-xl sm:text-2xl font-bold leading-snug">${escapeHtml(ch.translatedTitle || ch.title)}</h2>
           ${ch.translatedTitle && ch.translatedTitle !== ch.title ? `<p class="text-xs opacity-60 font-sans">${escapeHtml(ch.title)}</p>` : ''}
           ${!hasTranslation ? `<p class="text-xs text-amber-500 font-sans pt-1">Chương này chưa được dịch — đang hiển thị văn bản gốc.</p>` : ''}
@@ -5320,43 +5515,37 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         </header>`;
 
       const quoteState = { curly: false, straight: false, corner: false };
+      const fmtQuoteCtx = { inQuote: false };
       const MAX_QUOTE_CARRY = 12;
       let carriedParas = 0;
-      const bodyHtml = ch.paragraphs.map((p, pIdx) => {
-        const mainText = (p.text && p.text.trim()) ? formatTranslatedQuotes(p.text) : p.source;
-        const tokens = tokenizePhraseText(mainText);
-        // Lời thoại có thể kéo dài qua nhiều đoạn: giữ trạng thái "đang trong ngoặc" giữa các đoạn
+      const bodyParts = new Array(ch.paragraphs.length);
+      for (let pIdx = 0; pIdx < ch.paragraphs.length; pIdx++) {
+        const p = ch.paragraphs[pIdx];
+        const mainText = (p.text && p.text.trim()) ? formatTranslatedQuotes(p.text, fmtQuoteCtx) : p.source;
         if (quoteState.curly || quoteState.straight || quoteState.corner) {
           carriedParas++;
-          if (carriedParas > MAX_QUOTE_CARRY) { // ngoặc mở bị sót -> không tô màu hết chương
+          if (carriedParas > MAX_QUOTE_CARRY) {
             quoteState.curly = quoteState.straight = quoteState.corner = false;
             carriedParas = 0;
           }
         } else {
           carriedParas = 0;
         }
-        const dlgFlags = flagDialogueTokens(tokens, quoteState);
-        const tokensHtml = tokens.map((tok, tIdx) => {
-          const isDlg = dialogueEnabled && dlgFlags[tIdx];
-          if (/^\s+$/.test(tok)) {
-            return isDlg ? `<span class="rdlg">${escapeHtml(tok)}</span>` : escapeHtml(tok);
-          }
-          return `<span data-tok-idx="${tIdx}" class="rtok${isDlg ? ' rdlg' : ''}">${escapeHtml(tok)}</span>`;
-        }).join('');
+        const paraHtml = buildLightweightParaHtml(mainText, quoteState, dialogueEnabled);
         const origHtml = (prefs.showOriginal && p.text && p.text.trim())
           ? `<p class="mt-1.5 text-[13px] opacity-60 font-sans leading-relaxed border-l-2 border-indigo-500/40 pl-3">${escapeHtml(p.source)}</p>`
           : '';
         const editedBadge = p.modified
           ? `<span class="inline-block ml-1.5 px-1.5 py-0.5 text-[10px] font-sans font-medium rounded bg-amber-500/20 text-amber-500 align-middle">Đã sửa</span>`
           : '';
-        return `
+        bodyParts[pIdx] = `
           <div data-reader-para="${p.id}" data-reader-para-idx="${pIdx + 1}" class="group mb-4 rounded-xl px-2 py-1 -mx-2">
-            <p style="font-size:${prefs.fontSize}px; line-height:1.9; text-indent: 1.5em;" class="whitespace-pre-wrap">${tokensHtml}${editedBadge}</p>
+            <p data-reader-para-body class="reader-para-text whitespace-pre-wrap">${paraHtml}${editedBadge}</p>
             ${origHtml}
           </div>`;
-      }).join('');
+      }
 
-      content.innerHTML = titleHtml + bodyHtml;
+      content.innerHTML = titleHtml + bodyParts.join('');
     }
 
     function renderGlossaryTable() {
@@ -5752,7 +5941,9 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       }
       else if (tabName === 'glossary') renderGlossaryTable();
       else if (tabName === 'context') renderDynamicContextTab();
-      if (typeof lucide !== 'undefined') lucide.createIcons();
+      if (typeof lucide !== 'undefined' && target && target.querySelector('[data-lucide]')) {
+        lucide.createIcons();
+      }
       updateReaderScrollTopBtn();
     }
 
@@ -6142,7 +6333,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         renderReaderTab();
         window.scrollTo(0, 0);
         saveLightweightPrefs();
-        scheduleSaveProject(800);
+        scheduleSaveMetaOnly(800);
         if (isSidebarVisible()) {
           if (!highlightSidebarActiveRowInPlace(chapterId)) {
             renderChapterSidebar(true);
@@ -6168,29 +6359,39 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       document.getElementById('btnReaderNextBottom').addEventListener('click', () => navigateReader(1));
 
       document.getElementById('readerChapterSelect').addEventListener('change', e => {
-        if (!e.target.value) return;
-        switchReaderChapter(e.target.value);
+        const val = e.target.value;
+        if (!val) return;
+        if (val.startsWith('__block:')) {
+          const blockIdx = parseInt(val.slice(8), 10);
+          if (!Number.isNaN(blockIdx) && state.chapters[blockIdx]) {
+            switchReaderChapter(state.chapters[blockIdx].id);
+          }
+          return;
+        }
+        switchReaderChapter(val);
       });
 
       document.getElementById('btnReaderFontDec').addEventListener('click', () => {
         state.readerPrefs.fontSize = Math.max(13, (state.readerPrefs.fontSize || 18) - 1);
+        document.getElementById('readerFontSizeLabel').textContent = `${state.readerPrefs.fontSize}px`;
+        document.getElementById('readerSurface').style.setProperty('--reader-font-size', `${state.readerPrefs.fontSize}px`);
         saveLightweightPrefs();
-        scheduleSaveProject(500);
-        renderReaderTab();
+        scheduleSaveMetaOnly(500);
       });
 
       document.getElementById('btnReaderFontInc').addEventListener('click', () => {
         state.readerPrefs.fontSize = Math.min(28, (state.readerPrefs.fontSize || 18) + 1);
+        document.getElementById('readerFontSizeLabel').textContent = `${state.readerPrefs.fontSize}px`;
+        document.getElementById('readerSurface').style.setProperty('--reader-font-size', `${state.readerPrefs.fontSize}px`);
         saveLightweightPrefs();
-        scheduleSaveProject(500);
-        renderReaderTab();
+        scheduleSaveMetaOnly(500);
       });
 
       document.getElementById('readerFontFamily').addEventListener('change', e => {
         if (!state.readerPrefs) state.readerPrefs = { fontSize: 18, fontFamily: 'Bookerly', paperTheme: 'auto', showOriginal: false };
         state.readerPrefs.fontFamily = e.target.value;
         saveLightweightPrefs();
-        scheduleSaveProject(500);
+        scheduleSaveMetaOnly(500);
         renderReaderTab();
       });
 
@@ -6230,7 +6431,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         if (!state.readerPrefs) state.readerPrefs = { fontSize: 18, fontFamily: 'Bookerly', showOriginal: false };
         Object.assign(state.readerPrefs, preset);
         saveLightweightPrefs();
-        scheduleSaveProject(500);
+        scheduleSaveMetaOnly(500);
         renderReaderTab();
       });
 
@@ -6269,7 +6470,11 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         return instance;
       }
 
+      let _lastPickrSig = '';
       window.syncPickrColors = function(bgHex, textHex, dialogueHex) {
+        const sig = `${bgHex || ''}|${textHex || ''}|${dialogueHex || ''}`;
+        if (sig === _lastPickrSig) return;
+        _lastPickrSig = sig;
         _pickrSyncing = true;
         try {
           if (_bgPickr && bgHex) _bgPickr.setColor(bgHex, true);
@@ -6385,9 +6590,90 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         });
       }
 
+      function dehydrateReaderParaTokens() {
+        if (_readerHydratedBlock && _readerHydratedBlock.isConnected) {
+          const pBody = _readerHydratedBlock.querySelector('[data-reader-para-body]');
+          if (pBody && _readerHydratedOrigHtml) {
+            pBody.innerHTML = _readerHydratedOrigHtml;
+          }
+        }
+        _readerHydratedBlock = null;
+        _readerHydratedOrigHtml = '';
+      }
+
+      function getCharOffsetAtPoint(rootEl, clientX, clientY) {
+        if (!rootEl) return 0;
+        let targetNode = null, targetOffset = 0;
+        if (typeof document.caretRangeFromPoint === 'function') {
+          const range = document.caretRangeFromPoint(clientX, clientY);
+          if (range) { targetNode = range.startContainer; targetOffset = range.startOffset; }
+        } else if (typeof document.caretPositionFromPoint === 'function') {
+          const pos = document.caretPositionFromPoint(clientX, clientY);
+          if (pos) { targetNode = pos.offsetNode; targetOffset = pos.offset; }
+        }
+        if (!targetNode || !rootEl.contains(targetNode)) return 0;
+        const walker = document.createTreeWalker(rootEl, NodeFilter.SHOW_TEXT);
+        let acc = 0, node;
+        while ((node = walker.nextNode())) {
+          if (node === targetNode) return acc + targetOffset;
+          acc += node.nodeValue ? node.nodeValue.length : 0;
+        }
+        return 0;
+      }
+
+      function hydrateReaderParaForPoint(block, clientX, clientY) {
+        if (!block) return { tokIdx: 0, anchorEl: block };
+        const paraId = block.dataset.readerPara;
+        const ch = getActiveChapter();
+        const p = ch && ch.paragraphs.find(x => x.id === paraId);
+        const pBody = block.querySelector('[data-reader-para-body]');
+        if (!p || !pBody) return { tokIdx: 0, anchorEl: block };
+
+        const mainText = (p.text && p.text.trim()) ? formatTranslatedQuotes(p.text) : p.source;
+        const tokens = tokenizePhraseText(mainText);
+
+        // Tính vị trí ký tự người dùng vừa chạm trước khi thay innerHTML
+        const charOff = getCharOffsetAtPoint(pBody, clientX, clientY);
+        let tokIdx = 0, acc = 0;
+        for (let i = 0; i < tokens.length; i++) {
+          const nextAcc = acc + tokens[i].length;
+          if (charOff <= nextAcc) {
+            tokIdx = i;
+            break;
+          }
+          acc = nextAcc;
+          tokIdx = i;
+        }
+        if (/^\s+$/.test(tokens[tokIdx] || '') && tokIdx + 1 < tokens.length) tokIdx++;
+
+        // Chỉ bung <span data-tok-idx> cho đúng 1 đoạn đang chỉnh sửa
+        if (_readerHydratedBlock !== block) {
+          dehydrateReaderParaTokens();
+          _readerHydratedBlock = block;
+          _readerHydratedOrigHtml = pBody.innerHTML;
+          const dialogueEnabled = !state.readerPrefs || state.readerPrefs.dialogueEnabled !== false;
+          const qs = { curly: false, straight: false, corner: false };
+          const dlgFlags = flagDialogueTokens(tokens, qs);
+          const editedBadge = p.modified
+            ? `<span class="inline-block ml-1.5 px-1.5 py-0.5 text-[10px] font-sans font-medium rounded bg-amber-500/20 text-amber-500 align-middle">Đã sửa</span>`
+            : '';
+          pBody.innerHTML = tokens.map((tok, tIdx) => {
+            const isDlg = dialogueEnabled && dlgFlags[tIdx];
+            if (/^\s+$/.test(tok)) {
+              return isDlg ? `<span class="rdlg">${escapeHtml(tok)}</span>` : escapeHtml(tok);
+            }
+            return `<span data-tok-idx="${tIdx}" class="rtok${isDlg ? ' rdlg' : ''}">${escapeHtml(tok)}</span>`;
+          }).join('') + editedBadge;
+        }
+
+        const tokEl = block.querySelector(`[data-tok-idx="${tokIdx}"]`) || block;
+        return { tokIdx, anchorEl: tokEl };
+      }
+
       function closeReaderPopover() {
         document.getElementById('modalReaderEdit').classList.add('hidden');
         clearReaderTokenHighlights();
+        dehydrateReaderParaTokens();
         activeReaderEditParaId = null;
       }
 
@@ -6448,7 +6734,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
 
         const pop = document.getElementById('modalReaderEdit');
         pop.classList.remove('hidden');
-        if (typeof lucide !== 'undefined') lucide.createIcons();
+        if (typeof lucide !== 'undefined' && pop.querySelector('[data-lucide]')) lucide.createIcons();
         positionReaderPopover(anchorEl);
       }
 
@@ -6461,37 +6747,78 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         }
       });
 
-      // Desktop double-click on a word token
+      // Desktop double-click on a paragraph (lazy tokenize 1 đoạn duy nhất)
       readerContentEl.addEventListener('dblclick', e => {
-        const tokEl = e.target.closest('[data-tok-idx]');
         const block = e.target.closest('[data-reader-para]');
         if (!block) return;
+        const existingTok = e.target.closest('[data-tok-idx]');
+        let tokIdx, anchorEl;
+        if (existingTok) {
+          tokIdx = Number(existingTok.dataset.tokIdx) || 0;
+          anchorEl = existingTok;
+        } else {
+          const hit = hydrateReaderParaForPoint(block, e.clientX, e.clientY);
+          tokIdx = hit.tokIdx;
+          anchorEl = hit.anchorEl;
+        }
         if (window.getSelection) {
           try { window.getSelection().removeAllRanges(); } catch (_) {}
         }
-        openReaderPhraseEditor(block.dataset.readerPara, tokEl ? tokEl.dataset.tokIdx : 0, tokEl || block);
+        openReaderPhraseEditor(block.dataset.readerPara, tokIdx, anchorEl);
       });
 
-      // Mobile double-tap on a word token
+      // Mobile double-tap (passive: true để cuộn mượt trên máy yếu, bỏ qua thao tác vuốt)
+      let _rTouchStartX = 0, _rTouchStartY = 0, _rTouchMoved = false;
+      let _rLastTapX = 0, _rLastTapY = 0;
+      readerContentEl.addEventListener('touchstart', e => {
+        const t = e.touches && e.touches[0];
+        if (!t) return;
+        _rTouchStartX = t.clientX;
+        _rTouchStartY = t.clientY;
+        _rTouchMoved = false;
+      }, { passive: true });
+
+      readerContentEl.addEventListener('touchmove', e => {
+        const t = e.touches && e.touches[0];
+        if (!t || _rTouchMoved) return;
+        if (Math.abs(t.clientX - _rTouchStartX) > 12 || Math.abs(t.clientY - _rTouchStartY) > 12) {
+          _rTouchMoved = true;
+        }
+      }, { passive: true });
+
       readerContentEl.addEventListener('touchend', e => {
-        const tokEl = e.target.closest('[data-tok-idx]');
+        if (_rTouchMoved) return;
         const block = e.target.closest('[data-reader-para]');
         if (!block) return;
+        const t = e.changedTouches && e.changedTouches[0];
+        if (!t) return;
         const now = Date.now();
-        const key = `${block.dataset.readerPara}_${tokEl ? tokEl.dataset.tokIdx : 0}`;
-        if (lastReaderTapKey === key && (now - lastReaderTapTime) < 360) {
-          e.preventDefault();
+        const key = block.dataset.readerPara;
+        const nearPrev = Math.abs(t.clientX - _rLastTapX) < 42 && Math.abs(t.clientY - _rLastTapY) < 42;
+        if (lastReaderTapKey === key && nearPrev && (now - lastReaderTapTime) < 360) {
           lastReaderTapTime = 0;
           lastReaderTapKey = null;
+          const existingTok = e.target.closest('[data-tok-idx]');
+          let tokIdx, anchorEl;
+          if (existingTok) {
+            tokIdx = Number(existingTok.dataset.tokIdx) || 0;
+            anchorEl = existingTok;
+          } else {
+            const hit = hydrateReaderParaForPoint(block, t.clientX, t.clientY);
+            tokIdx = hit.tokIdx;
+            anchorEl = hit.anchorEl;
+          }
           if (window.getSelection) {
             try { window.getSelection().removeAllRanges(); } catch (_) {}
           }
-          openReaderPhraseEditor(block.dataset.readerPara, tokEl ? tokEl.dataset.tokIdx : 0, tokEl || block);
+          openReaderPhraseEditor(block.dataset.readerPara, tokIdx, anchorEl);
         } else {
           lastReaderTapTime = now;
           lastReaderTapKey = key;
+          _rLastTapX = t.clientX;
+          _rLastTapY = t.clientY;
         }
-      }, { passive: false });
+      }, { passive: true });
 
       // Expand / Shrink Left & Right buttons
       document.getElementById('btnExpandLeft').addEventListener('click', () => {
@@ -6570,7 +6897,8 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         }
         saveProject();
         renderChapterSidebar();
-        renderTranslateWorkspace();
+        if (activeTabName === 'translate') renderTranslateWorkspace();
+        _readerLastBodySig = '';
         renderReaderTab();
         return { paragraph: p, replacement: replacement.trim() };
       }
@@ -7231,9 +7559,10 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
 
       document.getElementById('settingUseCornerQuotes').addEventListener('change', e => {
         state.useCornerQuotes = e.target.checked;
+        _readerLastBodySig = '';
         saveProject();
-        renderReaderTab();
-        showToast(state.useCornerQuotes ? 'Đã bật thay thế "" bằng 「」.' : 'Đã tắt thay thế 「」.', 'info');
+        if (activeTabName === 'reader') renderReaderTab();
+        showToast(state.useCornerQuotes ? 'Đã bật ngoặc thoại 「」 (áp dụng cả trong prompt dịch & hiển thị).' : 'Đã tắt ngoặc thoại 「」.', 'info');
       });
 
       document.getElementById('settingHideInactiveGlossary').addEventListener('change', e => {
