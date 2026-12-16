@@ -1442,7 +1442,7 @@
     <!-- Bản gốc (Source phrase + quick source paragraph reference) -->
     <div class="space-y-1">
       <label class="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">Bản gốc</label>
-      <input id="readerEditSourceInput" type="text" placeholder="Từ/cụm gốc (chọn từ câu gốc bên dưới hoặc để trống để AI tự khớp)..." class="w-full text-xs font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+      <input id="readerEditSourceInput" type="text" placeholder="Bôi đen từ/cụm gốc bên dưới hoặc gõ trực tiếp..." class="w-full text-xs font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
       <div id="readerEditSourceWrap" class="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50/60 dark:bg-slate-950/50 rounded-lg px-2.5 py-1.5 max-h-16 overflow-y-auto leading-relaxed select-text cursor-pointer" title="Bôi đen hoặc chạm để lấy cụm gốc"></div>
     </div>
 
@@ -1450,6 +1450,21 @@
     <div>
       <label class="block text-[10px] font-semibold uppercase tracking-wider text-indigo-500 dark:text-indigo-400 mb-1">Bản dịch</label>
       <input id="readerEditTextarea" type="text" class="w-full text-xs sm:text-sm font-medium bg-white dark:bg-slate-950 border border-indigo-500/40 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+    </div>
+
+    <!-- Phân loại & Ghi chú khi thêm Glossary -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+      <select id="readerEditCategorySelect" class="text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        <option value="">Phân loại: Tự động</option>
+        <option value="Nhân vật">Nhân vật</option>
+        <option value="Địa danh">Địa danh</option>
+        <option value="Thế lực">Thế lực / Tổ chức</option>
+        <option value="Cảnh giới">Cảnh giới / Hệ thống</option>
+        <option value="Kỹ năng">Kỹ năng / Vật phẩm</option>
+        <option value="Xưng hô">Xưng hô</option>
+        <option value="Thuật ngữ">Thuật ngữ / Khác</option>
+      </select>
+      <input id="readerEditNoteInput" type="text" placeholder="Ghi chú Glossary (tùy chọn)..." class="text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
     </div>
 
     <!-- Compact Action Row -->
@@ -7753,6 +7768,10 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         // Auto-match existing glossary source if selected phrase matches a target
         const matchedGlossary = state.glossary.find(g => g.target && g.target.trim().toLowerCase() === selectedPhrase.trim().toLowerCase());
         document.getElementById('readerEditSourceInput').value = matchedGlossary ? matchedGlossary.source : '';
+        const catSel = document.getElementById('readerEditCategorySelect');
+        if (catSel) catSel.value = matchedGlossary?.category || '';
+        const noteInp = document.getElementById('readerEditNoteInput');
+        if (noteInp) noteInp.value = matchedGlossary?.note || '';
 
         // Highlight active token range directly on the page text
         clearReaderTokenHighlights();
@@ -7920,10 +7939,24 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         }
       });
 
-      // Selecting text in source paragraph snippet copies straight to Bản gốc input
-      document.getElementById('readerEditSourceWrap').addEventListener('mouseup', () => {
-        const sel = window.getSelection ? window.getSelection().toString().trim() : '';
-        if (sel) document.getElementById('readerEditSourceInput').value = sel;
+      // Selecting text in source paragraph snippet copies straight to Bản gốc input (desktop & mobile)
+      function syncReaderSourceSelection() {
+        const wrap = document.getElementById('readerEditSourceWrap');
+        const selObj = window.getSelection ? window.getSelection() : null;
+        if (!wrap || !selObj || selObj.rangeCount === 0) return;
+        const txt = selObj.toString().trim();
+        if (!txt) return;
+        const anchorNode = selObj.anchorNode;
+        const focusNode = selObj.focusNode;
+        if ((anchorNode && wrap.contains(anchorNode)) || (focusNode && wrap.contains(focusNode))) {
+          document.getElementById('readerEditSourceInput').value = txt;
+        }
+      }
+      document.getElementById('readerEditSourceWrap').addEventListener('mouseup', syncReaderSourceSelection);
+      document.getElementById('readerEditSourceWrap').addEventListener('touchend', () => setTimeout(syncReaderSourceSelection, 60), { passive: true });
+      document.addEventListener('selectionchange', () => {
+        const pop = document.getElementById('modalReaderEdit');
+        if (pop && !pop.classList.contains('hidden')) syncReaderSourceSelection();
       });
 
       document.getElementById('btnCloseReaderPopover').addEventListener('click', closeReaderPopover);
@@ -7976,31 +8009,45 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
 
       document.getElementById('btnReaderEditSaveAndLearn').addEventListener('click', () => {
         const sourceTerm = document.getElementById('readerEditSourceInput').value.trim();
+        const targetTerm = document.getElementById('readerEditTextarea').value.trim();
+        const chosenCat = (document.getElementById('readerEditCategorySelect')?.value || '').trim();
+        const chosenNote = (document.getElementById('readerEditNoteInput')?.value || '').trim();
+
+        if (!sourceTerm) {
+          showToast('Hãy bôi đen hoặc nhập cụm từ ở ô Bản gốc để thêm vào Glossary.', 'warn');
+          document.getElementById('readerEditSourceInput').focus();
+          return;
+        }
+        if (!targetTerm) {
+          showToast('Ô Bản dịch đang trống.', 'warn');
+          document.getElementById('readerEditTextarea').focus();
+          return;
+        }
+
         const res = saveReaderPhraseEdit();
         closeReaderPopover();
         if (!res) return;
 
-        if (sourceTerm && res.replacement) {
-          const existing = state.glossary.find(g => g.source.trim() === sourceTerm);
-          if (existing) {
-            existing.target = res.replacement;
-          } else {
-            state.glossary.unshift({
-              id: 'g_' + Date.now(),
-              source: sourceTerm,
-              target: res.replacement,
-              category: normalizeGlossaryCategory('', sourceTerm, res.replacement, ''),
-              note: ''
-            });
-          }
-          saveProject();
-          renderGlossaryTable();
-          renderHeaderBadges();
-          if (typeof lucide !== 'undefined') lucide.createIcons();
-          showToast(`Đã lưu & cập nhật Glossary: ${sourceTerm} = ${res.replacement}`, 'success');
+        const finalCat = chosenCat || normalizeGlossaryCategory('', sourceTerm, targetTerm, chosenNote);
+        const existing = state.glossary.find(g => g.source.trim() === sourceTerm);
+        if (existing) {
+          existing.target = targetTerm;
+          if (chosenCat) existing.category = chosenCat;
+          if (chosenNote) existing.note = chosenNote;
         } else {
-          runFeedbackGlossaryUpdate(res.paragraph, '');
+          state.glossary.unshift({
+            id: 'g_' + Date.now(),
+            source: sourceTerm,
+            target: targetTerm,
+            category: finalCat,
+            note: chosenNote
+          });
         }
+        saveProject();
+        renderGlossaryTable();
+        renderHeaderBadges();
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+        showToast(`Đã thêm vào Glossary (${finalCat}): ${sourceTerm} = ${targetTerm}`, 'success');
       });
 
       document.getElementById('btnReaderEditRevert').addEventListener('click', () => {
