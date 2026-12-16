@@ -444,6 +444,21 @@
 
       <!-- TAB 2: GLOSSARY MANAGER -->
       <section id="tab-glossary" class="tab-panel hidden space-y-4">
+        <!-- Sub-tab Switcher: Thuật ngữ | Khóa xưng hô -->
+        <div class="flex items-center gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-1.5">
+          <button id="btnGlossarySubTerms" type="button" class="flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-sm flex items-center justify-center gap-2 transition">
+            <i data-lucide="book-a" class="w-4 h-4"></i>
+            <span>Từ điển thuật ngữ</span>
+            <span id="glossarySubTermsCount" class="px-1.5 py-0.5 rounded-full text-[10px] bg-white/20">0</span>
+          </button>
+          <button id="btnGlossarySubPronouns" type="button" class="flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center gap-2 transition">
+            <i data-lucide="users" class="w-4 h-4"></i>
+            <span>Khóa xưng hô</span>
+            <span id="glossarySubPronounsCount" class="px-1.5 py-0.5 rounded-full text-[10px] bg-slate-200 dark:bg-slate-800">0</span>
+          </button>
+        </div>
+
+        <div id="glossaryTermsView" class="space-y-4">
         <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
             <h2 class="font-bold text-base sm:text-lg flex items-center gap-2">
@@ -556,6 +571,102 @@
 
         <!-- Compact Glossary List with Expandable Context Note Panel -->
         <div id="glossaryTableBody" class="space-y-1.5"></div>
+        </div><!-- /#glossaryTermsView -->
+
+        <!-- PRONOUN LOCKS VIEW -->
+        <div id="glossaryPronounsView" class="hidden space-y-4">
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div>
+              <h2 class="font-bold text-base sm:text-lg flex items-center gap-2">
+                <i data-lucide="users" class="w-5 h-5 text-indigo-500"></i>
+                Khóa Xưng Hô Nhân Vật (A ↔ B)
+              </h2>
+              <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Cố định cách nhân vật A tự xưng và gọi nhân vật B (và chiều ngược lại) để không bị lệch xưng hô ở các chương sau.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btnTogglePronounScan" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white flex items-center gap-1.5 shadow-sm transition">
+                <i data-lucide="scan-search" class="w-3.5 h-3.5"></i> Quét xưng hô thủ công
+              </button>
+              <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 cursor-pointer select-none" title="Khi dịch chương mới, AI sẽ tự đề xuất thêm các cặp xưng hô mới phát hiện (không ghi đè cặp đã khóa)">
+                <input id="chkAutoAddPronouns" type="checkbox" class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500" />
+                <span>Tự thêm khi dịch</span>
+              </label>
+              <button id="btnClearAllPronouns" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 flex items-center gap-1.5 transition">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Xóa tất cả
+              </button>
+            </div>
+          </div>
+
+          <!-- Manual Scan Panel (for already-read/translated chapters like 50c without mapping) -->
+          <div id="pronounScanPanel" class="hidden bg-white dark:bg-slate-900 border border-indigo-500/35 rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p class="text-xs sm:text-sm font-bold text-indigo-600 dark:text-indigo-400">Quét & Trích xuất Xưng Hô từ các chương đã có</p>
+                <p class="text-[11px] text-slate-500 dark:text-slate-400">Dùng AI đọc lại bản dịch (hoặc bản gốc nếu chưa dịch) trong khoảng chương chọn để lập bảng khóa xưng hô. Các cặp đã khóa sẽ được giữ nguyên.</p>
+              </div>
+              <button id="btnClosePronounScan" type="button" class="px-2.5 py-1 rounded-lg text-xs border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Đóng</button>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 items-end">
+              <div>
+                <label class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Từ chương</label>
+                <input id="pronounScanFrom" type="number" min="1" value="1" class="w-full text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Đến chương</label>
+                <input id="pronounScanTo" type="number" min="1" value="50" class="w-full text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5" />
+              </div>
+              <button id="btnPronounScanPreset50" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">50 chương đầu</button>
+              <button id="btnPronounScanPresetTranslated" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">Tất cả đã dịch</button>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <label class="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer">
+                <input id="chkPronounScanPreferTranslated" type="checkbox" checked class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500" />
+                <span>Ưu tiên đọc bản dịch tiếng Việt (chính xác nhất cho truyện đã dịch/đọc)</span>
+              </label>
+              <button id="btnRunPronounScan" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition flex items-center gap-1.5">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Bắt đầu quét
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick Add 2-Way Pronoun Pair -->
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 space-y-2.5">
+            <datalist id="pronounCharacterSuggestions"></datalist>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <input id="pronounInputA" list="pronounCharacterSuggestions" type="text" placeholder="Nhân vật A (VD: Shade)" class="text-xs sm:text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input id="pronounInputB" list="pronounCharacterSuggestions" type="text" placeholder="Nhân vật B (VD: Bác sĩ Schneider)" class="text-xs sm:text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <div class="p-2 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 space-y-1.5">
+                <p class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">Chiều A → B</p>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <input id="pronounInputABSelf" type="text" placeholder="A tự xưng (VD: tôi)" class="text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5" />
+                  <input id="pronounInputABAddr" type="text" placeholder="A gọi B (VD: ngài)" class="text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5" />
+                </div>
+              </div>
+              <div class="p-2 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 space-y-1.5">
+                <p class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">Chiều B → A (tùy chọn)</p>
+                <div class="grid grid-cols-2 gap-1.5">
+                  <input id="pronounInputBASelf" type="text" placeholder="B tự xưng (VD: tôi / ta)" class="text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5" />
+                  <input id="pronounInputBAAddr" type="text" placeholder="B gọi A (VD: cậu / ngài)" class="text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5" />
+                </div>
+              </div>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="pronounInputNote" type="text" placeholder="Ghi chú ngữ cảnh (tùy chọn, VD: khi nói chuyện riêng)" class="flex-1 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2" />
+              <button id="btnAddPronounPair" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shrink-0 transition">+ Khóa xưng hô</button>
+            </div>
+            <div id="pronounQuickCharChips" class="flex flex-wrap items-center gap-1.5 pt-0.5"></div>
+          </div>
+
+          <!-- Search Pronoun Rules -->
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input id="pronounSearchInput" type="text" placeholder="Tìm theo tên nhân vật, cách xưng hô hoặc ghi chú..." class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+
+          <div id="pronounRulesBody" class="space-y-1.5"></div>
+        </div><!-- /#glossaryPronounsView -->
       </section>
 
       <!-- TAB 3: DYNAMIC ROLLING CONTEXT -->
@@ -1843,6 +1954,7 @@ CÁCH GHI MỖI MỤC:
         callDelaySec: 2,
         batchCallDelaySec: 5,
         autoAddGlossary: true,
+        autoAddPronouns: false,
         autoFixCjk: true,
         autoUpdateSummary: true,
         useCornerQuotes: false,
@@ -1865,6 +1977,7 @@ CÁCH GHI MỖI MỤC:
         activeChapterId: null,
         selectedChapterIds: [],
         glossary: [],
+        pronounRules: [],
         chapters: []
       };
     }
@@ -1970,6 +2083,7 @@ CÁCH GHI MỖI MỤC:
         storyMeta: { ...base.storyMeta, ...(saved.storyMeta || {}) },
         readerPrefs: { ...base.readerPrefs, ...(saved.readerPrefs || {}) },
         glossary: Array.isArray(saved.glossary) ? saved.glossary : [],
+        pronounRules: Array.isArray(saved.pronounRules) ? saved.pronounRules : [],
         chapters: Array.isArray(saved.chapters) ? saved.chapters : [],
         selectedChapterIds: Array.isArray(saved.selectedChapterIds) ? saved.selectedChapterIds : []
       };
@@ -2270,6 +2384,8 @@ CÁCH GHI MỖI MỤC:
           callDelaySec: state.callDelaySec,
           batchCallDelaySec: state.batchCallDelaySec,
           autoAddGlossary: state.autoAddGlossary,
+          autoAddPronouns: state.autoAddPronouns,
+          pronounRules: state.pronounRules,
           autoFixCjk: state.autoFixCjk,
           autoUpdateSummary: state.autoUpdateSummary,
           useCornerQuotes: state.useCornerQuotes,
@@ -2596,6 +2712,12 @@ CÁCH GHI MỖI MỤC:
         ? src.glossary.map(item => ({
             ...item,
             id: item?.id || ('gl_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6))
+          }))
+        : [];
+      state.pronounRules = Array.isArray(src.pronounRules)
+        ? src.pronounRules.map(item => ({
+            ...item,
+            id: item?.id || ('pr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6))
           }))
         : [];
 
@@ -3016,6 +3138,37 @@ CÁCH GHI MỖI MỤC:
       return { systemInstruction, userContent: JSON.stringify(userPayload, null, 2) };
     }
 
+    function getRelevantPronounRules(anchorIdx, targetChapters) {
+      const rules = Array.isArray(state.pronounRules) ? state.pronounRules : [];
+      if (!rules.length) return [];
+      if (rules.length <= 30) return rules;
+
+      const activeNames = new Set();
+      const targetText = (targetChapters || []).map(c => c.paragraphs.map(p => p.source).join('\n')).join('\n');
+      for (const g of (state.glossary || [])) {
+        if (g.category === 'Nhân vật' && g.source && targetText.includes(g.source.trim())) {
+          if (g.target) activeNames.add(g.target.trim().toLowerCase());
+        }
+      }
+      const winStart = Math.max(0, anchorIdx - Math.max(5, Number(state.contextWindow) || 15));
+      const winEnd = Math.min(state.chapters.length, anchorIdx + (targetChapters?.length || 1) + 2);
+      for (let i = winStart; i < winEnd; i++) {
+        const ch = state.chapters[i];
+        if (ch && Array.isArray(ch.characters)) {
+          for (const name of ch.characters) {
+            const k = String(name || '').trim().toLowerCase();
+            if (k) activeNames.add(k);
+          }
+        }
+      }
+      if (!activeNames.size) return rules;
+      const filtered = rules.filter(r =>
+        activeNames.has((r.from || '').trim().toLowerCase()) ||
+        activeNames.has((r.to || '').trim().toLowerCase())
+      );
+      return filtered.length ? filtered : rules;
+    }
+
     function buildBatchTranslationPayload(chapterIds) {
       const targetChapters = state.chapters.filter(c => chapterIds.includes(c.id));
       const summaries = getRelevantDynamicSummaries(chapterIds);
@@ -3024,11 +3177,15 @@ CÁCH GHI MỖI MỤC:
       const glossaryForPayload = state.hideInactiveGlossary
         ? getFilteredActiveGlossary(anchorForGlossary, targetChapters).active
         : state.glossary;
+      const pronounLocksForPayload = getRelevantPronounRules(anchorForGlossary, targetChapters);
 
       const cornerQuoteRule = state.useCornerQuotes
         ? `\n\n[DIALOGUE QUOTES RULE]\nBắt buộc dùng cặp dấu ngoặc vuông 「 và 」 cho toàn bộ lời thoại (mở thoại bằng 「, đóng thoại bằng 」). Nếu một lời thoại kéo dài qua nhiều đoạn liên tiếp, chỉ mở 「 ở đầu đoạn đầu tiên và chỉ đóng 」 ở cuối đoạn cuối cùng. Không dùng dấu ngoặc kép "..." hay “...” cho lời thoại.`
         : '';
-      const systemInstruction = `${state.corePrompt.trim()}\n\n[STORY TRANSLATION DIRECTIVES]\n${state.storyPrompt.trim()}${cornerQuoteRule}`;
+      const pronounLockRule = pronounLocksForPayload.length
+        ? `\n\n[PRONOUN LOCKS RULE]\nBắt buộc tuân thủ tuyệt đối danh sách pronoun_locks (speaker tự xưng là self_pronoun và gọi listener là address_as). Ưu tiên cao hơn mọi suy đoán từ ngữ cảnh.`
+        : '';
+      const systemInstruction = `${state.corePrompt.trim()}\n\n[STORY TRANSLATION DIRECTIVES]\n${state.storyPrompt.trim()}${cornerQuoteRule}${pronounLockRule}`;
 
       const userPayload = {
         task: 'BATCH_NOVEL_TRANSLATION',
@@ -3042,6 +3199,15 @@ CÁCH GHI MỖI MỤC:
           category: g.category,
           note: g.note
         })),
+        ...(pronounLocksForPayload.length ? {
+          pronoun_locks: pronounLocksForPayload.map(r => ({
+            speaker: r.from,
+            listener: r.to,
+            self_pronoun: r.self,
+            address_as: r.address,
+            ...(r.note ? { note: r.note } : {})
+          }))
+        } : {}),
         dynamic_context_summaries: summaries,
         chapters_to_translate: targetChapters.map(ch => ({
           chapter_id: ch.id,
@@ -3056,7 +3222,10 @@ CÁCH GHI MỖI MỤC:
               paragraphs: [{ id: 'string (must match input)', translated: 'string' }],
               characters: ['string (names of characters appearing in this chapter, in target language)'],
               summary: 'string (2-4 concise sentences in target language for dynamic context)',
-              suggested_new_terms: [{ source: 'string', target: 'string', category: 'string', note: 'string' }]
+              suggested_new_terms: [{ source: 'string', target: 'string', category: 'string', note: 'string' }],
+              ...(state.autoAddPronouns ? {
+                suggested_new_pronouns: [{ from: 'string (speaker)', to: 'string (listener)', self: 'string', address: 'string', note: 'string' }]
+              } : {})
             }
           ]
         }
@@ -3872,6 +4041,12 @@ CÁCH GHI MỖI MỤC:
             });
             newTerms++;
           }
+        }
+      }
+      if (state.autoAddPronouns && Array.isArray(resCh.suggested_new_pronouns)) {
+        state.pronounRules = Array.isArray(state.pronounRules) ? state.pronounRules : [];
+        for (const pr of resCh.suggested_new_pronouns) {
+          upsertPronounRuleIfNew(pr?.from, pr?.to, pr?.self, pr?.address, pr?.note);
         }
       }
       return { applied: true, newTerms, title: ch.translatedTitle || ch.title };
@@ -6138,7 +6313,277 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       }
     }
 
+    let glossarySubTab = 'terms'; // 'terms' | 'pronouns'
+
+    function normPronounKey(from, to) {
+      return `${String(from || '').trim().toLowerCase()}->${String(to || '').trim().toLowerCase()}`;
+    }
+
+    function upsertPronounRuleIfNew(from, to, self, address, note = '') {
+      const f = String(from || '').trim();
+      const t = String(to || '').trim();
+      const s = String(self || '').trim();
+      const a = String(address || '').trim();
+      if (!f || !t || f.toLowerCase() === t.toLowerCase() || (!s && !a)) return false;
+      state.pronounRules = Array.isArray(state.pronounRules) ? state.pronounRules : [];
+      const key = normPronounKey(f, t);
+      if (state.pronounRules.some(r => normPronounKey(r.from, r.to) === key)) return false;
+      state.pronounRules.push({
+        id: 'pr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        from: f,
+        to: t,
+        self: s,
+        address: a,
+        note: String(note || '').trim()
+      });
+      return true;
+    }
+
+    function upsertPronounRuleForce(from, to, self, address, note = '') {
+      const f = String(from || '').trim();
+      const t = String(to || '').trim();
+      const s = String(self || '').trim();
+      const a = String(address || '').trim();
+      if (!f || !t || f.toLowerCase() === t.toLowerCase() || (!s && !a)) return 'skip';
+      state.pronounRules = Array.isArray(state.pronounRules) ? state.pronounRules : [];
+      const key = normPronounKey(f, t);
+      const existing = state.pronounRules.find(r => normPronounKey(r.from, r.to) === key);
+      if (existing) {
+        existing.from = f;
+        existing.to = t;
+        existing.self = s;
+        existing.address = a;
+        if (note !== undefined) existing.note = String(note || '').trim();
+        return 'updated';
+      }
+      state.pronounRules.unshift({
+        id: 'pr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        from: f,
+        to: t,
+        self: s,
+        address: a,
+        note: String(note || '').trim()
+      });
+      return 'added';
+    }
+
+    function collectKnownCharacterNames() {
+      const counts = new Map();
+      const addName = (name, weight = 1) => {
+        const clean = String(name || '').trim();
+        if (!clean || clean.length < 2) return;
+        const key = clean.toLowerCase();
+        const prev = counts.get(key);
+        if (prev) prev.score += weight;
+        else counts.set(key, { name: clean, score: weight });
+      };
+      for (const ch of (state.chapters || [])) {
+        if (Array.isArray(ch.characters)) {
+          for (const c of ch.characters) addName(c, 2);
+        }
+      }
+      for (const g of (state.glossary || [])) {
+        if (g.category === 'Nhân vật' && g.target) addName(g.target, 3);
+      }
+      for (const r of (state.pronounRules || [])) {
+        if (r.from) addName(r.from, 2);
+        if (r.to) addName(r.to, 2);
+      }
+      return [...counts.values()].sort((a, b) => b.score - a.score).map(x => x.name);
+    }
+
+    function switchGlossarySubTab(sub) {
+      glossarySubTab = sub === 'pronouns' ? 'pronouns' : 'terms';
+      const termsView = document.getElementById('glossaryTermsView');
+      const pronounsView = document.getElementById('glossaryPronounsView');
+      const btnTerms = document.getElementById('btnGlossarySubTerms');
+      const btnPronouns = document.getElementById('btnGlossarySubPronouns');
+      if (!termsView || !pronounsView) return;
+      if (glossarySubTab === 'pronouns') {
+        termsView.classList.add('hidden');
+        pronounsView.classList.remove('hidden');
+        btnPronouns.className = 'flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-sm flex items-center justify-center gap-2 transition';
+        btnTerms.className = 'flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center gap-2 transition';
+        renderPronounRulesTable();
+      } else {
+        pronounsView.classList.add('hidden');
+        termsView.classList.remove('hidden');
+        btnTerms.className = 'flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-sm flex items-center justify-center gap-2 transition';
+        btnPronouns.className = 'flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-center gap-2 transition';
+        renderGlossaryTable();
+      }
+    }
+
+    function updateGlossarySubTabCounts() {
+      const tc = document.getElementById('glossarySubTermsCount');
+      const pc = document.getElementById('glossarySubPronounsCount');
+      if (tc) tc.textContent = (state.glossary || []).length;
+      if (pc) pc.textContent = (state.pronounRules || []).length;
+    }
+
+    function renderPronounRulesTable() {
+      updateGlossarySubTabCounts();
+      const autoCb = document.getElementById('chkAutoAddPronouns');
+      if (autoCb) autoCb.checked = !!state.autoAddPronouns;
+
+      const names = collectKnownCharacterNames();
+      const datalist = document.getElementById('pronounCharacterSuggestions');
+      if (datalist) {
+        datalist.innerHTML = names.slice(0, 120).map(n => `<option value="${escapeHtml(n)}"></option>`).join('');
+      }
+      const chipsEl = document.getElementById('pronounQuickCharChips');
+      if (chipsEl) {
+        if (names.length) {
+          chipsEl.innerHTML = `<span class="text-[11px] text-slate-400 mr-1">Gợi ý nhân vật:</span>` +
+            names.slice(0, 12).map(n => `<button type="button" data-pronoun-chip="${escapeHtml(n)}" class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-slate-800 hover:bg-indigo-500/15 hover:text-indigo-600 dark:hover:text-indigo-300 border border-slate-200 dark:border-slate-700 transition">${escapeHtml(n)}</button>`).join('');
+        } else {
+          chipsEl.innerHTML = '';
+        }
+      }
+
+      const body = document.getElementById('pronounRulesBody');
+      if (!body) return;
+      const rules = Array.isArray(state.pronounRules) ? state.pronounRules : [];
+      const q = (document.getElementById('pronounSearchInput')?.value || '').trim().toLowerCase();
+      const filtered = q
+        ? rules.filter(r =>
+            (r.from || '').toLowerCase().includes(q) ||
+            (r.to || '').toLowerCase().includes(q) ||
+            (r.self || '').toLowerCase().includes(q) ||
+            (r.address || '').toLowerCase().includes(q) ||
+            (r.note || '').toLowerCase().includes(q)
+          )
+        : rules;
+
+      if (!filtered.length) {
+        body.innerHTML = `<div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center text-xs text-slate-400">
+          ${rules.length ? 'Không tìm thấy cặp xưng hô khớp từ khóa.' : 'Chưa có cặp khóa xưng hô nào. Thêm thủ công ở trên hoặc bấm "Quét xưng hô thủ công" để trích xuất từ các chương đã đọc.'}
+        </div>`;
+        return;
+      }
+
+      const existingKeys = new Set(rules.map(r => normPronounKey(r.from, r.to)));
+      body.innerHTML = filtered.map(r => {
+        const hasReverse = existingKeys.has(normPronounKey(r.to, r.from));
+        return `
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2.5 space-y-2" data-pr-id="${r.id}">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 flex-wrap text-xs sm:text-sm font-semibold">
+                <span class="text-indigo-600 dark:text-indigo-400">${escapeHtml(r.from)}</span>
+                <span class="text-slate-400">→</span>
+                <span class="text-emerald-600 dark:text-emerald-400">${escapeHtml(r.to)}</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                ${!hasReverse ? `<button type="button" data-pr-reverse="${r.id}" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-slate-800 hover:bg-indigo-500/15 text-slate-600 dark:text-slate-300 transition" title="Tạo nhanh chiều ngược B → A">+ Chiều ngược</button>` : ''}
+                <button type="button" data-pr-del="${r.id}" class="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10 transition" title="Xóa cặp này">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] text-slate-400 shrink-0">Tự xưng:</span>
+                <input type="text" data-pr-field="self" data-pr-id="${r.id}" value="${escapeHtml(r.self)}" class="w-full text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1" />
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] text-slate-400 shrink-0">Gọi đối phương:</span>
+                <input type="text" data-pr-field="address" data-pr-id="${r.id}" value="${escapeHtml(r.address)}" class="w-full text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1" />
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-[11px] text-slate-400 shrink-0">Ghi chú:</span>
+                <input type="text" data-pr-field="note" data-pr-id="${r.id}" value="${escapeHtml(r.note || '')}" placeholder="Ngữ cảnh..." class="w-full text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1" />
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    async function runManualPronounScan() {
+      if (!state.chapters.length) {
+        showToast('Chưa có chương nào để quét.', 'warn');
+        return;
+      }
+      const total = state.chapters.length;
+      const fromNum = Math.max(1, Math.min(total, Number(document.getElementById('pronounScanFrom').value) || 1));
+      const toNum = Math.max(fromNum, Math.min(total, Number(document.getElementById('pronounScanTo').value) || Math.min(50, total)));
+      const preferTranslated = document.getElementById('chkPronounScanPreferTranslated').checked;
+      const targetSlice = state.chapters.slice(fromNum - 1, toNum);
+      if (!targetSlice.length) return;
+
+      const batchSize = 10;
+      const totalBatches = Math.ceil(targetSlice.length / batchSize);
+      const knownChars = collectKnownCharacterNames().slice(0, 80);
+      let addedCount = 0;
+
+      setLoading(true, 'AI đang quét xưng hô nhân vật...', `Chương ${fromNum}–${toNum} (${totalBatches} lô)`);
+      try {
+        for (let b = 0; b < totalBatches; b++) {
+          const chunk = targetSlice.slice(b * batchSize, (b + 1) * batchSize);
+          const firstN = fromNum + b * batchSize;
+          const lastN = firstN + chunk.length - 1;
+          setLoading(true, `AI đang quét xưng hô: lô ${b + 1}/${totalBatches}`, `Đang phân tích Chương ${firstN}–${lastN}...`);
+
+          const systemInstruction = `${state.corePrompt.trim()}\n\n[PRONOUN EXTRACTION]\nPhân tích hội thoại trong các chương truyện để trích xuất bảng xưng hô giữa các cặp nhân vật (A nói với B). Chỉ trả về JSON thuần theo schema. Không bịa đặt cặp nhân vật không có tương tác rõ ràng; ưu tiên dùng tên nhân vật thống nhất trong known_characters hoặc Glossary.`;
+          const userPayload = {
+            task: 'EXTRACT_CHARACTER_PRONOUN_MAPPINGS',
+            target_language: state.storyMeta?.targetLang || 'Tiếng Việt',
+            known_characters: knownChars,
+            existing_locked_pairs: (state.pronounRules || []).slice(0, 120).map(r => `${r.from} -> ${r.to}`),
+            chapters: chunk.map(ch => {
+              const hasTrans = ch.paragraphs.some(p => (p.text || '').trim());
+              const useTrans = preferTranslated && hasTrans;
+              return {
+                title: ch.translatedTitle || ch.title,
+                characters_in_chapter: Array.isArray(ch.characters) ? ch.characters : [],
+                text: ch.paragraphs.map(p => useTrans ? (p.text || p.source) : p.source).join('\n')
+              };
+            }),
+            required_output_json_schema: {
+              pronouns: [
+                {
+                  from: 'string (tên nhân vật nói)',
+                  to: 'string (tên nhân vật nghe)',
+                  self: 'string (cách from tự xưng, VD: tôi, ta, con)',
+                  address: 'string (cách from gọi to, VD: ngài, ngươi, sư phụ)',
+                  note: 'string (ngắn gọn, tùy chọn)'
+                }
+              ]
+            }
+          };
+
+          const result = await callLLM(systemInstruction, JSON.stringify(userPayload), () => ({
+            pronouns: [
+              { from: 'Shade', to: 'Bác sĩ Schneider', self: 'tôi', address: 'ngài', note: 'xã giao / tôn trọng' }
+            ]
+          }));
+
+          const items = Array.isArray(result?.pronouns) ? result.pronouns : [];
+          for (const pr of items) {
+            if (upsertPronounRuleIfNew(pr?.from, pr?.to, pr?.self, pr?.address, pr?.note)) {
+              addedCount++;
+            }
+          }
+          knownChars.push(...items.flatMap(x => [x?.from, x?.to]).filter(Boolean));
+        }
+
+        saveProject();
+        renderPronounRulesTable();
+        document.getElementById('pronounScanPanel').classList.add('hidden');
+        showToast(addedCount > 0 ? `Đã quét xong Chương ${fromNum}–${toNum} và thêm ${addedCount} cặp xưng hô mới!` : `Đã quét xong Chương ${fromNum}–${toNum}, không có cặp mới chưa khóa.`, 'success');
+      } catch (err) {
+        if (addedCount > 0) {
+          saveProject();
+          renderPronounRulesTable();
+        }
+        showToast(err?.message || 'Lỗi khi quét xưng hô.', 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
     function renderGlossaryTable() {
+      updateGlossarySubTabCounts();
       const container = document.getElementById('glossaryTableBody');
       const validIds = new Set(state.glossary.map(g => g.id));
       for (const id of Array.from(selectedGlossaryIds)) {
@@ -7810,6 +8255,132 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         renderGlossaryTable();
         renderHeaderBadges();
         showToast(`Đã xóa toàn bộ ${total} mục Glossary.`, 'info');
+      });
+
+      // Pronoun Locks sub-tab & events
+      document.getElementById('btnGlossarySubTerms').addEventListener('click', () => switchGlossarySubTab('terms'));
+      document.getElementById('btnGlossarySubPronouns').addEventListener('click', () => switchGlossarySubTab('pronouns'));
+
+      document.getElementById('chkAutoAddPronouns').addEventListener('change', e => {
+        state.autoAddPronouns = e.target.checked;
+        saveProject();
+        showToast(state.autoAddPronouns ? 'Đã bật tự đề xuất xưng hô mới khi dịch.' : 'Đã tắt tự đề xuất xưng hô mới.', 'info');
+      });
+
+      document.getElementById('btnTogglePronounScan').addEventListener('click', () => {
+        const panel = document.getElementById('pronounScanPanel');
+        const opening = panel.classList.contains('hidden');
+        if (opening && state.chapters.length) {
+          const translatedCount = state.chapters.filter(c => c.status === 'translated').length;
+          document.getElementById('pronounScanFrom').value = 1;
+          document.getElementById('pronounScanTo').value = translatedCount > 0 ? translatedCount : Math.min(50, state.chapters.length);
+        }
+        panel.classList.toggle('hidden');
+      });
+      document.getElementById('btnClosePronounScan').addEventListener('click', () => {
+        document.getElementById('pronounScanPanel').classList.add('hidden');
+      });
+      document.getElementById('btnPronounScanPreset50').addEventListener('click', () => {
+        document.getElementById('pronounScanFrom').value = 1;
+        document.getElementById('pronounScanTo').value = Math.min(50, Math.max(1, state.chapters.length));
+      });
+      document.getElementById('btnPronounScanPresetTranslated').addEventListener('click', () => {
+        const lastTranslatedIdx = state.chapters.reduce((acc, c, i) => (c.status === 'translated' ? i : acc), -1);
+        document.getElementById('pronounScanFrom').value = 1;
+        document.getElementById('pronounScanTo').value = lastTranslatedIdx >= 0 ? lastTranslatedIdx + 1 : Math.min(50, Math.max(1, state.chapters.length));
+      });
+      document.getElementById('btnRunPronounScan').addEventListener('click', runManualPronounScan);
+
+      document.getElementById('btnClearAllPronouns').addEventListener('click', () => {
+        if (!state.pronounRules?.length) {
+          showToast('Danh sách khóa xưng hô đang trống.', 'info');
+          return;
+        }
+        if (!confirm(`Xóa toàn bộ ${state.pronounRules.length} cặp khóa xưng hô hiện tại?`)) return;
+        state.pronounRules = [];
+        saveProject();
+        renderPronounRulesTable();
+        showToast('Đã xóa toàn bộ khóa xưng hô.', 'info');
+      });
+
+      document.getElementById('btnAddPronounPair').addEventListener('click', () => {
+        const a = document.getElementById('pronounInputA').value.trim();
+        const b = document.getElementById('pronounInputB').value.trim();
+        const abSelf = document.getElementById('pronounInputABSelf').value.trim();
+        const abAddr = document.getElementById('pronounInputABAddr').value.trim();
+        const baSelf = document.getElementById('pronounInputBASelf').value.trim();
+        const baAddr = document.getElementById('pronounInputBAAddr').value.trim();
+        const note = document.getElementById('pronounInputNote').value.trim();
+
+        if (!a || !b) {
+          showToast('Hãy nhập tên cả Nhân vật A và Nhân vật B.', 'warn');
+          return;
+        }
+        if (a.toLowerCase() === b.toLowerCase()) {
+          showToast('Nhân vật A và B phải khác nhau.', 'warn');
+          return;
+        }
+        let saved = 0;
+        if (abSelf || abAddr) {
+          if (upsertPronounRuleForce(a, b, abSelf, abAddr, note) !== 'skip') saved++;
+        }
+        if (baSelf || baAddr) {
+          if (upsertPronounRuleForce(b, a, baSelf, baAddr, note) !== 'skip') saved++;
+        }
+        if (!saved) {
+          showToast('Hãy nhập ít nhất 1 chiều xưng hô (Tự xưng / Gọi đối phương).', 'warn');
+          return;
+        }
+        document.getElementById('pronounInputABSelf').value = '';
+        document.getElementById('pronounInputABAddr').value = '';
+        document.getElementById('pronounInputBASelf').value = '';
+        document.getElementById('pronounInputBAAddr').value = '';
+        document.getElementById('pronounInputNote').value = '';
+        saveProject();
+        renderPronounRulesTable();
+        showToast(`Đã khóa ${saved} chiều xưng hô giữa ${a} và ${b}!`, 'success');
+      });
+
+      document.getElementById('pronounQuickCharChips').addEventListener('click', e => {
+        const btn = e.target.closest('[data-pronoun-chip]');
+        if (!btn) return;
+        const name = btn.dataset.pronounChip;
+        const inA = document.getElementById('pronounInputA');
+        const inB = document.getElementById('pronounInputB');
+        if (!inA.value.trim()) inA.value = name;
+        else if (!inB.value.trim() && inA.value.trim().toLowerCase() !== name.toLowerCase()) inB.value = name;
+        else inB.value = name;
+      });
+
+      document.getElementById('pronounSearchInput').addEventListener('input', renderPronounRulesTable);
+
+      document.getElementById('pronounRulesBody').addEventListener('input', e => {
+        const inp = e.target.closest('[data-pr-field]');
+        if (!inp) return;
+        const r = (state.pronounRules || []).find(x => x.id === inp.dataset.prId);
+        if (!r) return;
+        r[inp.dataset.prField] = inp.value;
+        saveProject();
+      });
+
+      document.getElementById('pronounRulesBody').addEventListener('click', e => {
+        const delBtn = e.target.closest('[data-pr-del]');
+        if (delBtn) {
+          state.pronounRules = (state.pronounRules || []).filter(x => x.id !== delBtn.dataset.prDel);
+          saveProject();
+          renderPronounRulesTable();
+          return;
+        }
+        const revBtn = e.target.closest('[data-pr-reverse]');
+        if (revBtn) {
+          const r = (state.pronounRules || []).find(x => x.id === revBtn.dataset.prReverse);
+          if (!r) return;
+          document.getElementById('pronounInputA').value = r.from;
+          document.getElementById('pronounInputB').value = r.to;
+          document.getElementById('pronounInputABSelf').value = r.self || '';
+          document.getElementById('pronounInputABAddr').value = r.address || '';
+          document.getElementById('pronounInputBASelf').focus();
+        }
       });
 
       // Quick 1-line STV add
