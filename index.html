@@ -1315,9 +1315,9 @@
             <input id="qrTargetSummaries" type="checkbox" class="rounded border-slate-400 text-emerald-600 focus:ring-emerald-500" />
             <span>Ngữ cảnh tóm tắt</span>
           </label>
-          <label class="flex items-center gap-2 text-xs font-medium cursor-pointer">
+          <label class="flex items-center gap-2 text-xs font-medium cursor-pointer" title="Bao gồm cả Từ điển thuật ngữ và Khóa xưng hô">
             <input id="qrTargetGlossary" type="checkbox" checked class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500" />
-            <span>Glossary</span>
+            <span>Glossary &amp; Xưng hô</span>
           </label>
           <label class="flex items-center gap-2 text-xs font-medium cursor-pointer">
             <input id="qrTargetPrompt" type="checkbox" class="rounded border-slate-400 text-amber-600 focus:ring-amber-500" />
@@ -1342,6 +1342,21 @@
       <div>
         <label class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">Yêu cầu chỉnh sửa của bạn</label>
         <textarea id="qrInstructionInput" rows="4" placeholder="VD: Đổi toàn bộ 'Bang Đầu Lâu' thành 'Khô Lâu Bang', thống nhất xưng hô của nhân vật chính với em gái là 'anh - em', và cập nhật luôn vào Glossary + System Prompt..." class="w-full text-xs sm:text-sm bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl p-3 leading-relaxed focus:outline-none focus:ring-2 focus:ring-violet-500"></textarea>
+      </div>
+
+      <!-- Revision History -->
+      <div class="space-y-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300">
+            <i data-lucide="history" class="w-3.5 h-3.5 text-violet-500"></i>
+            <span>Lịch sử chỉnh sửa</span>
+            <span id="qrHistoryCount" class="px-1.5 py-0.5 rounded-full text-[10px] font-mono bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300">0</span>
+          </div>
+          <button id="btnClearQrHistory" type="button" class="hidden text-[11px] font-medium text-rose-500 hover:text-rose-400 px-2 py-0.5 rounded-lg hover:bg-rose-500/10 transition">
+            Xóa lịch sử
+          </button>
+        </div>
+        <div id="qrHistoryList" class="max-h-60 overflow-y-auto space-y-2 pr-0.5"></div>
       </div>
 
       <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
@@ -1508,7 +1523,7 @@
   <button id="btnReaderScrollTop" type="button" aria-label="Lên đầu trang" title="Lên đầu trang" class="hidden fixed z-40 right-4 w-10 h-10 rounded-full bg-indigo-600/90 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-900/30 backdrop-blur flex items-center justify-center transition" style="bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));">
     <i data-lucide="arrow-up" class="w-4 h-4"></i>
   </button>
-  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 space-y-2 max-w-sm"></div>
+  <div id="toastContainer" class="fixed top-3 left-3 right-3 sm:left-auto sm:right-4 sm:w-96 z-[60] space-y-2 pointer-events-none" style="top: calc(0.75rem + env(safe-area-inset-top, 0px));"></div>
 
   <script>
     // =========================================================================
@@ -2005,6 +2020,7 @@ CÁCH GHI MỖI MỤC:
         selectedChapterIds: [],
         glossary: [],
         pronounRules: [],
+        quickReviseHistory: [],
         chapters: []
       };
     }
@@ -2111,6 +2127,7 @@ CÁCH GHI MỖI MỤC:
         readerPrefs: { ...base.readerPrefs, ...(saved.readerPrefs || {}) },
         glossary: Array.isArray(saved.glossary) ? saved.glossary : [],
         pronounRules: Array.isArray(saved.pronounRules) ? saved.pronounRules : [],
+        quickReviseHistory: Array.isArray(saved.quickReviseHistory) ? saved.quickReviseHistory : [],
         chapters: Array.isArray(saved.chapters) ? saved.chapters : [],
         selectedChapterIds: Array.isArray(saved.selectedChapterIds) ? saved.selectedChapterIds : []
       };
@@ -3016,14 +3033,19 @@ CÁCH GHI MỖI MỤC:
         error: 'bg-rose-600 text-white border-rose-500'
       };
       const toast = document.createElement('div');
-      toast.className = `px-4 py-2.5 rounded-xl text-xs font-medium border shadow-lg flex items-center gap-2 transition-all duration-300 ${colors[type] || colors.info}`;
+      toast.className = `pointer-events-auto cursor-pointer px-4 py-2.5 rounded-xl text-xs font-medium border shadow-lg flex items-center gap-2 transition-all duration-300 ${colors[type] || colors.info}`;
       toast.textContent = message;
-      container.appendChild(toast);
-      setTimeout(() => {
+      toast.title = 'Chạm để đóng';
+      const dismiss = () => {
+        if (toast.dataset.dismissed) return;
+        toast.dataset.dismissed = '1';
         toast.style.opacity = '0';
-        toast.style.transform = 'translateY(8px)';
-        setTimeout(() => toast.remove(), 300);
-      }, 3600);
+        toast.style.transform = 'translateY(-8px)';
+        setTimeout(() => toast.remove(), 250);
+      };
+      toast.addEventListener('click', dismiss);
+      container.appendChild(toast);
+      setTimeout(dismiss, 3600);
     }
 
     function setLoading(show, title = 'Đang gọi AI...', subtitle = '') {
@@ -4447,9 +4469,10 @@ CÁCH GHI MỖI MỤC:
       const editChapters = document.getElementById('qrTargetChapters').checked;
       const editSummaries = document.getElementById('qrTargetSummaries').checked;
       const editGlossary = document.getElementById('qrTargetGlossary').checked;
+      const editPronouns = editGlossary;
       const editPrompt = document.getElementById('qrTargetPrompt').checked;
 
-      if (!editChapters && !editSummaries && !editGlossary && !editPrompt) {
+      if (!editChapters && !editSummaries && !editGlossary && !editPronouns && !editPrompt) {
         showToast('Hãy chọn ít nhất 1 phạm vi cần điều chỉnh.', 'warn');
         return;
       }
@@ -4470,7 +4493,7 @@ CÁCH GHI MỖI MỤC:
           })
           .map(x => x.ch);
 
-        if (editChapters && !scopedChapters.length && !editGlossary && !editPrompt) {
+        if (editChapters && !scopedChapters.length && !editGlossary && !editPronouns && !editPrompt) {
           showToast('Không có chương đã dịch nào trong phạm vi bạn chọn.', 'warn');
           return;
         }
@@ -4489,7 +4512,25 @@ CÁCH GHI MỖI MỤC:
       let updatedChaptersSet = new Set();
       let updatedSummariesCount = 0;
       let updatedGlossaryCount = 0;
+      let updatedPronounsCount = 0;
       let promptUpdated = false;
+      const chapterLogMap = new Map();
+      const glossaryLogs = [];
+      const pronounLogs = [];
+      let totalLoggedParas = 0;
+      const MAX_LOGGED_PARAS = 80;
+      const ensureChLog = (ch) => {
+        if (!chapterLogMap.has(ch.id)) {
+          chapterLogMap.set(ch.id, {
+            chapterTitle: ch.translatedTitle || ch.title || 'Chương',
+            titleChange: null,
+            summaryChanged: false,
+            paras: [],
+            omittedParas: 0
+          });
+        }
+        return chapterLogMap.get(ch.id);
+      };
 
       try {
         for (let ci = 0; ci < chunks.length; ci++) {
@@ -4502,7 +4543,7 @@ CÁCH GHI MỖI MỤC:
             instruction.slice(0, 60)
           );
 
-          const systemInstruction = `${state.corePrompt.trim()}\n\nYou are performing a targeted revision patch across user-selected novel assets. Return ONLY a valid JSON object containing ONLY the items that actually need changes (sparse patch). Never return unchanged paragraphs.`;
+          const systemInstruction = `${state.corePrompt.trim()}\n\nYou are performing a targeted revision patch across user-selected novel assets. Return ONLY a valid JSON object containing ONLY the items that actually need changes (sparse patch). Never return unchanged paragraphs. For character-pair pronoun/addressing rules (Speaker -> Listener, e.g. Khóa xưng hô), ALWAYS put them in pronoun_patches (use translated Vietnamese names for from/to) and NEVER put A->B pronoun pairs into glossary_patches.`;
 
           const payload = {
             task: 'QUICK_AI_REVISION_PATCH',
@@ -4511,6 +4552,7 @@ CÁCH GHI MỖI MỤC:
               edit_chapters: editChapters && chChunk.length > 0,
               edit_summaries: editSummaries && chChunk.length > 0,
               edit_glossary: editGlossary && includeMeta,
+              edit_pronoun_locks: editPronouns && includeMeta,
               edit_story_prompt: editPrompt && includeMeta
             },
             chapters: chChunk.map(ch => ({
@@ -4520,6 +4562,9 @@ CÁCH GHI MỖI MỤC:
               paragraphs: editChapters ? ch.paragraphs.map(p => (includeSource ? { id: p.id, source: p.source, translated: p.text || '' } : { id: p.id, translated: p.text || '' })) : undefined
             })),
             current_glossary: (editGlossary && includeMeta) ? state.glossary : undefined,
+            current_pronoun_locks: (editPronouns && includeMeta)
+              ? (state.pronounRules || []).map(r => ({ from: r.from, to: r.to, self: r.self, address: r.address, note: r.note || '' }))
+              : undefined,
             current_story_prompt: (editPrompt && includeMeta) ? state.storyPrompt : undefined,
             required_output_json_schema: {
               chapter_patches: [
@@ -4532,6 +4577,9 @@ CÁCH GHI MỖI MỤC:
               ],
               glossary_patches: [
                 { action: 'add|update|delete', source: 'string', target: 'string', category: 'Nhân vật|Địa danh|Thế lực|Cảnh giới|Kỹ năng|Xưng hô|Thuật ngữ', note: 'string' }
+              ],
+              pronoun_patches: [
+                { action: 'add|update|delete', from: 'string (speaker Vietnamese name)', to: 'string (listener Vietnamese name)', self: 'string (first-person pronoun)', address: 'string (second-person pronoun)', note: 'string (optional)' }
               ],
               updated_story_prompt: 'string (omit if unchanged or not requested)'
             }
@@ -4546,6 +4594,7 @@ CÁCH GHI MỖI MỤC:
                 : []
             })),
             glossary_patches: (editGlossary && includeMeta) ? [] : [],
+            pronoun_patches: (editPronouns && includeMeta) ? [] : [],
             updated_story_prompt: (editPrompt && includeMeta) ? `${state.storyPrompt}\n- [Bổ sung Demo]: ${instruction}` : undefined
           }), { profile: 'fix' });
 
@@ -4555,23 +4604,36 @@ CÁCH GHI MỖI MỤC:
               const ch = state.chapters.find(c => c.id === patch.chapter_id);
               if (!ch) continue;
               if (editChapters && typeof patch.translated_title === 'string' && patch.translated_title.trim() && patch.translated_title !== ch.translatedTitle) {
+                const prevTitle = ch.translatedTitle || ch.title || '';
                 ch.translatedTitle = patch.translated_title.trim();
                 updatedChaptersSet.add(ch.id);
+                const log = ensureChLog(ch);
+                log.titleChange = { from: prevTitle, to: ch.translatedTitle };
               }
               if (editSummaries && typeof patch.summary === 'string' && patch.summary.trim() && patch.summary !== ch.summary) {
                 ch.summary = patch.summary.trim();
                 updatedSummariesCount++;
+                ensureChLog(ch).summaryChanged = true;
               }
               if (editChapters && Array.isArray(patch.paragraphs)) {
                 for (const pp of patch.paragraphs) {
-                  const targetP = ch.paragraphs.find(x => x.id === pp.id);
+                  const pIdx = ch.paragraphs.findIndex(x => x.id === pp.id);
+                  const targetP = pIdx >= 0 ? ch.paragraphs[pIdx] : null;
                   if (targetP && typeof pp.translated === 'string' && pp.translated !== targetP.text) {
+                    const prevText = targetP.text || '';
                     targetP.text = pp.translated;
                     targetP.aiText = pp.translated;
                     markChapterDirty(ch.id);
                     targetP.modified = false;
                     updatedParasCount++;
                     updatedChaptersSet.add(ch.id);
+                    const log = ensureChLog(ch);
+                    if (totalLoggedParas < MAX_LOGGED_PARAS) {
+                      log.paras.push({ idx: pIdx + 1, before: prevText, after: pp.translated });
+                      totalLoggedParas++;
+                    } else {
+                      log.omittedParas++;
+                    }
                   }
                 }
               }
@@ -4584,25 +4646,57 @@ CÁCH GHI MỖI MỤC:
               if (!gp.source) continue;
               const src = gp.source.trim();
               if (gp.action === 'delete') {
+                const removed = state.glossary.find(g => g.source.trim() === src);
                 const before = state.glossary.length;
                 state.glossary = state.glossary.filter(g => g.source.trim() !== src);
-                if (state.glossary.length < before) updatedGlossaryCount++;
+                if (state.glossary.length < before) {
+                  updatedGlossaryCount++;
+                  glossaryLogs.push({ action: 'delete', source: src, target: removed?.target || '', category: removed?.category || '' });
+                }
               } else {
                 const existing = state.glossary.find(g => g.source.trim() === src);
                 if (existing) {
+                  const prevTarget = existing.target;
                   if (gp.target) existing.target = gp.target.trim();
                   if (gp.category) existing.category = normalizeGlossaryCategory(gp.category, src, existing.target, gp.note || existing.note);
                   if (typeof gp.note === 'string' && gp.note.trim()) existing.note = gp.note.trim();
                   updatedGlossaryCount++;
+                  glossaryLogs.push({ action: 'update', source: src, prevTarget, target: existing.target, category: existing.category });
                 } else if (gp.target) {
+                  const normCat = normalizeGlossaryCategory(gp.category, src, gp.target, gp.note);
                   state.glossary.unshift({
                     id: 'g_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
                     source: src,
                     target: gp.target.trim(),
-                    category: normalizeGlossaryCategory(gp.category, src, gp.target, gp.note),
+                    category: normCat,
                     note: gp.note || ''
                   });
                   updatedGlossaryCount++;
+                  glossaryLogs.push({ action: 'add', source: src, target: gp.target.trim(), category: normCat });
+                }
+              }
+            }
+          }
+
+          // Apply pronoun lock patches
+          if (editPronouns && includeMeta && Array.isArray(result?.pronoun_patches)) {
+            state.pronounRules = Array.isArray(state.pronounRules) ? state.pronounRules : [];
+            for (const pp of result.pronoun_patches) {
+              if (!pp || !pp.from || !pp.to) continue;
+              if (pp.action === 'delete') {
+                const key = normPronounKey(pp.from, pp.to);
+                const removed = state.pronounRules.find(r => normPronounKey(r.from, r.to) === key);
+                const before = state.pronounRules.length;
+                state.pronounRules = state.pronounRules.filter(r => normPronounKey(r.from, r.to) !== key);
+                if (state.pronounRules.length < before) {
+                  updatedPronounsCount++;
+                  pronounLogs.push({ action: 'delete', from: pp.from.trim(), to: pp.to.trim(), self: removed?.self || '', address: removed?.address || '' });
+                }
+              } else {
+                const res = upsertPronounRuleForce(pp.from, pp.to, pp.self || '', pp.address || '', pp.note || '');
+                if (res === 'added' || res === 'updated') {
+                  updatedPronounsCount++;
+                  pronounLogs.push({ action: res === 'added' ? 'add' : 'update', from: pp.from.trim(), to: pp.to.trim(), self: (pp.self || '').trim(), address: (pp.address || '').trim(), note: (pp.note || '').trim() });
                 }
               }
             }
@@ -4615,14 +4709,33 @@ CÁCH GHI MỖI MỤC:
           }
         }
 
-        saveProject();
-        renderAll();
-
         const parts = [];
         if (updatedParasCount > 0) parts.push(`${updatedParasCount} đoạn (${updatedChaptersSet.size} chương)`);
         if (updatedSummariesCount > 0) parts.push(`${updatedSummariesCount} tóm tắt`);
         if (updatedGlossaryCount > 0) parts.push(`${updatedGlossaryCount} mục Glossary`);
+        if (updatedPronounsCount > 0) parts.push(`${updatedPronounsCount} khóa xưng hô`);
         if (promptUpdated) parts.push('System Prompt');
+
+        state.quickReviseHistory = Array.isArray(state.quickReviseHistory) ? state.quickReviseHistory : [];
+        state.quickReviseHistory.unshift({
+          id: 'qrh_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+          ts: Date.now(),
+          instruction,
+          summary: parts.length ? parts.join(', ') : 'Không có thay đổi',
+          details: {
+            chapters: Array.from(chapterLogMap.values()),
+            glossary: glossaryLogs,
+            pronouns: pronounLogs,
+            promptUpdated
+          }
+        });
+        if (state.quickReviseHistory.length > 20) state.quickReviseHistory = state.quickReviseHistory.slice(0, 20);
+
+        saveProject();
+        renderAll();
+        if (typeof updateGlossarySubTabCounts === 'function') updateGlossarySubTabCounts();
+        if (glossarySubTab === 'pronouns' && typeof renderPronounRulesTable === 'function') renderPronounRulesTable();
+        if (typeof renderQuickReviseHistory === 'function') renderQuickReviseHistory();
 
         showToast(parts.length ? `Đã sửa nhanh xong: ${parts.join(', ')}!` : 'AI không phát hiện mục nào cần thay đổi.', parts.length ? 'success' : 'info');
       } catch (err) {
@@ -4630,6 +4743,121 @@ CÁCH GHI MỖI MỤC:
       } finally {
         setLoading(false);
       }
+    }
+
+    function renderQuickReviseHistory() {
+      const listEl = document.getElementById('qrHistoryList');
+      const countEl = document.getElementById('qrHistoryCount');
+      const clearBtn = document.getElementById('btnClearQrHistory');
+      if (!listEl) return;
+      const items = Array.isArray(state.quickReviseHistory) ? state.quickReviseHistory : [];
+      if (countEl) countEl.textContent = items.length;
+      if (clearBtn) clearBtn.classList.toggle('hidden', items.length === 0);
+
+      if (!items.length) {
+        listEl.innerHTML = '<div class="text-[11px] text-slate-400 italic py-2 text-center">Chưa có lịch sử sửa nhanh nào trong truyện này.</div>';
+        return;
+      }
+
+      const fmtTime = (ts) => {
+        try {
+          const d = new Date(ts);
+          const hh = String(d.getHours()).padStart(2, '0');
+          const mm = String(d.getMinutes()).padStart(2, '0');
+          const dd = String(d.getDate()).padStart(2, '0');
+          const mo = String(d.getMonth() + 1).padStart(2, '0');
+          return `${hh}:${mm} ${dd}/${mo}`;
+        } catch { return ''; }
+      };
+
+      const badgeFor = (act) => {
+        if (act === 'delete') return '<span class="px-1 rounded text-[10px] font-bold bg-rose-500/15 text-rose-500">−</span>';
+        if (act === 'update') return '<span class="px-1 rounded text-[10px] font-bold bg-amber-500/15 text-amber-500">~</span>';
+        return '<span class="px-1 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-500">+</span>';
+      };
+
+      listEl.innerHTML = items.map((item, idx) => {
+        const d = item.details || {};
+        const sections = [];
+
+        if (Array.isArray(d.pronouns) && d.pronouns.length) {
+          sections.push(`
+            <div class="space-y-1">
+              <div class="text-[10px] font-semibold uppercase tracking-wider text-pink-500">Khóa xưng hô (${d.pronouns.length})</div>
+              ${d.pronouns.map(p => `
+                <div class="flex items-start gap-1.5 text-[11px] leading-snug">
+                  ${badgeFor(p.action)}
+                  <span><b>${escapeHtml(p.from)} → ${escapeHtml(p.to)}</b>: <span class="text-emerald-600 dark:text-emerald-400">${escapeHtml(p.self || '—')} - ${escapeHtml(p.address || '—')}</span>${p.note ? ` <span class="text-slate-400">(${escapeHtml(p.note)})</span>` : ''}</span>
+                </div>`).join('')}
+            </div>
+          `);
+        }
+
+        if (Array.isArray(d.glossary) && d.glossary.length) {
+          sections.push(`
+            <div class="space-y-1">
+              <div class="text-[10px] font-semibold uppercase tracking-wider text-indigo-500">Glossary (${d.glossary.length})</div>
+              ${d.glossary.map(g => `
+                <div class="flex items-start gap-1.5 text-[11px] leading-snug">
+                  ${badgeFor(g.action)}
+                  <span><span class="font-mono text-slate-500 dark:text-slate-400">${escapeHtml(g.source)}</span> = ${g.action === 'update' && g.prevTarget && g.prevTarget !== g.target ? `<span class="line-through text-rose-500/80">${escapeHtml(g.prevTarget)}</span> → ` : ''}<b class="text-slate-800 dark:text-slate-100">${escapeHtml(g.target)}</b>${g.category ? ` <span class="text-[10px] text-slate-400">[${escapeHtml(g.category)}]</span>` : ''}</span>
+                </div>`).join('')}
+            </div>
+          `);
+        }
+
+        if (d.promptUpdated) {
+          sections.push('<div class="text-[11px] text-amber-600 dark:text-amber-400 font-medium">• Đã cập nhật System Prompt.</div>');
+        }
+
+        if (Array.isArray(d.chapters) && d.chapters.length) {
+          sections.push(`
+            <div class="space-y-1.5">
+              <div class="text-[10px] font-semibold uppercase tracking-wider text-violet-500">Nội dung chương (${d.chapters.length})</div>
+              ${d.chapters.map(c => `
+                <div class="rounded-lg bg-white/70 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-800 p-2 space-y-1">
+                  <div class="text-[11px] font-semibold text-slate-700 dark:text-slate-200 flex items-center justify-between gap-2">
+                    <span class="truncate">${escapeHtml(c.chapterTitle)}</span>
+                    ${c.summaryChanged ? '<span class="shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">Đã sửa tóm tắt</span>' : ''}
+                  </div>
+                  ${c.titleChange ? `<div class="text-[11px]"><span class="text-slate-400">Tiêu đề:</span> <span class="line-through text-rose-500/80">${escapeHtml(c.titleChange.from)}</span> → <span class="text-emerald-600 dark:text-emerald-400">${escapeHtml(c.titleChange.to)}</span></div>` : ''}
+                  ${(c.paras || []).map(p => `
+                    <div class="text-[11px] leading-relaxed border-t border-slate-200/50 dark:border-slate-800/80 pt-1 space-y-0.5">
+                      <div class="text-[10px] font-mono text-slate-400">Đoạn #${p.idx}</div>
+                      ${p.before ? `<div class="line-through text-rose-500/80 break-words">${escapeHtml(p.before)}</div>` : ''}
+                      <div class="text-emerald-700 dark:text-emerald-400 break-words">${escapeHtml(p.after)}</div>
+                    </div>`).join('')}
+                  ${c.omittedParas > 0 ? `<div class="text-[10px] italic text-slate-400">… và ${c.omittedParas} đoạn đã sửa khác.</div>` : ''}
+                </div>`).join('')}
+            </div>
+          `);
+        }
+
+        const detailHtml = sections.length
+          ? sections.join('')
+          : '<div class="text-[11px] text-slate-400 italic">Không có thay đổi chi tiết nào được áp dụng.</div>';
+
+        return `
+          <details ${idx === 0 ? 'open' : ''} class="group rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-950/60 overflow-hidden">
+            <summary class="cursor-pointer list-none px-3 py-2 flex items-start justify-between gap-2 hover:bg-slate-100/70 dark:hover:bg-slate-900/60 transition">
+              <div class="min-w-0 flex-1 space-y-0.5">
+                <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
+                  <span class="font-mono text-slate-400">${fmtTime(item.ts)}</span>
+                  <span class="px-1.5 py-0.5 rounded-md bg-violet-500/10 text-violet-600 dark:text-violet-300 font-medium">${escapeHtml(item.summary || '')}</span>
+                </div>
+                <div class="text-xs text-slate-700 dark:text-slate-200 line-clamp-2 break-words">${escapeHtml(item.instruction || '')}</div>
+              </div>
+              <div class="shrink-0 flex items-center gap-1 pt-0.5">
+                <button type="button" data-qr-reuse="${escapeHtml(item.id)}" title="Đưa lại vào ô yêu cầu" class="px-1.5 py-0.5 rounded text-[10px] font-medium bg-slate-200/80 dark:bg-slate-800 hover:bg-violet-500/20 hover:text-violet-500 text-slate-600 dark:text-slate-300 transition">Dùng lại</button>
+                <button type="button" data-qr-del="${escapeHtml(item.id)}" title="Xóa mục này" class="p-1 rounded hover:bg-rose-500/15 text-slate-400 hover:text-rose-500 transition">✕</button>
+              </div>
+            </summary>
+            <div class="px-3 pb-2.5 pt-2 border-t border-slate-200/70 dark:border-slate-800 space-y-2">
+              ${detailHtml}
+            </div>
+          </details>
+        `;
+      }).join('');
     }
 
     async function runAutoGenerateGlossary() {
@@ -7421,8 +7649,40 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         const translatedCount = state.chapters.filter(c => c.status === 'translated').length;
         document.getElementById('qrTranslatedTotalBadge').textContent = translatedCount;
         document.getElementById('qrRangeTo').value = Math.max(1, translatedCount || state.chapters.length || 1);
+        renderQuickReviseHistory();
         openModal('modalQuickRevise');
         if (typeof lucide !== 'undefined') lucide.createIcons();
+      });
+
+      document.getElementById('btnClearQrHistory')?.addEventListener('click', () => {
+        if (!state.quickReviseHistory?.length) return;
+        if (!confirm(`Xóa toàn bộ ${state.quickReviseHistory.length} mục lịch sử sửa nhanh?`)) return;
+        state.quickReviseHistory = [];
+        saveProject();
+        renderQuickReviseHistory();
+      });
+
+      document.getElementById('qrHistoryList')?.addEventListener('click', (e) => {
+        const reuseBtn = e.target.closest('[data-qr-reuse]');
+        if (reuseBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          const item = (state.quickReviseHistory || []).find(x => x.id === reuseBtn.dataset.qrReuse);
+          if (item) {
+            const input = document.getElementById('qrInstructionInput');
+            input.value = item.instruction || '';
+            input.focus();
+          }
+          return;
+        }
+        const delBtn = e.target.closest('[data-qr-del]');
+        if (delBtn) {
+          e.preventDefault();
+          e.stopPropagation();
+          state.quickReviseHistory = (state.quickReviseHistory || []).filter(x => x.id !== delBtn.dataset.qrDel);
+          saveProject();
+          renderQuickReviseHistory();
+        }
       });
 
       document.getElementById('qrTargetChapters').addEventListener('change', e => {
