@@ -1908,11 +1908,11 @@ KHÔNG THÊM:
 
 CÁCH GHI MỖI MỤC:
 - source: đúng nguyên văn trong bản gốc, ngắn gọn nhất có thể mà vẫn đủ nghĩa.
-- target: theo quy ước của System Prompt đang áp dụng. Mặc định: tên Tây phương/phiên âm rõ -> khôi phục Latin (丽娜 -> Lina, 亨利 -> Henry); tên gốc Hoa -> Hán Việt viết hoa; kỹ năng, chức danh, thế lực, thần linh kiểu hệ thống -> Hán Việt (... Chi Thần, ... Thuật); địa danh Tây phương -> loại địa danh + tên Latin (Cảng Coldwater).
+- target: theo quy ước của System Prompt đang áp dụng. BẮT BUỘC viết hoa chữ cái đầu cho mọi mục danh từ riêng/địa danh/tổ chức/xưng gọi (VD: Núi Karas, Tiểu Mia, Nhà thờ Lê Minh, Thành phố Artek, Quận Carlton, Ngõ Hoa Diên Vĩ Tím, Giáo đường..., Thị trấn...). Mặc định: tên Tây phương/phiên âm rõ -> khôi phục Latin (丽娜 -> Lina, 亨利 -> Henry); tên gốc Hoa -> Hán Việt viết hoa; kỹ năng, chức danh, thế lực, thần linh kiểu hệ thống -> Hán Việt (... Chi Thần, ... Thuật); địa danh Tây phương -> loại địa danh viết hoa đầu + tên Latin (Cảng Coldwater).
 - category: đúng 1 trong: Nhân vật | Địa danh | Thế lực | Cảnh giới | Kỹ năng | Xưng hô | Thuật ngữ. Nhân vật = tên người/thần/thực thể có tên. Địa danh = nơi chốn. Thế lực = tổ chức, giáo hội, trường, gia tộc. Cảnh giới = cấp bậc, vòng, tầng, con đường/nghề nghiệp của hệ thống. Kỹ năng = phép thuật, chiêu thức, nghi thức, vật phẩm, pháp bảo. Xưng hô = danh xưng/cách gọi đặc thù. Thuật ngữ = mọi thứ còn lại (khái niệm, chủng tộc, sinh vật, đơn vị).
 - note: tối đa 15 từ, khách quan, nêu vai trò/nghĩa trong truyện; không cảm xúc, không bình luận, không tiết lộ diễn biến.`;
 
-    const GLOSSARY_RULES_SHORT = `Chỉ đề xuất suggested_new_terms cho: tên riêng (nhân vật kể cả tên Tây phiên Latin, địa danh, tổ chức/thế lực, thần linh, chủng tộc/sinh vật có tên); cấp bậc/hệ thống sức mạnh; kỹ năng/phép thuật/nghi thức/công pháp; vật phẩm/pháp bảo có tên; thuật ngữ do tác giả tự đặt; và từ thường nhưng mang nghĩa riêng cố định trong thế giới truyện. KHÔNG đề xuất: từ vựng thông thường dùng đúng nghĩa thường ngày, quan hệ họ hàng/xưng hô/chức danh phổ thông, thành ngữ, câu hoàn chỉnh, cụm mô tả dùng một lần, mục đã có trong glossary. source = nguyên văn gốc ngắn gọn; target theo quy ước của System Prompt; category thuộc 7 loại đã nêu; note tối đa 15 từ, khách quan.`;
+    const GLOSSARY_RULES_SHORT = `Chỉ đề xuất suggested_new_terms cho: tên riêng (nhân vật kể cả tên Tây phiên Latin, địa danh, tổ chức/thế lực, thần linh, chủng tộc/sinh vật có tên); cấp bậc/hệ thống sức mạnh; kỹ năng/phép thuật/nghi thức/công pháp; vật phẩm/pháp bảo có tên; thuật ngữ do tác giả tự đặt; và từ thường nhưng mang nghĩa riêng cố định trong thế giới truyện. KHÔNG đề xuất: từ vựng thông thường dùng đúng nghĩa thường ngày, quan hệ họ hàng/xưng hô/chức danh phổ thông, thành ngữ, câu hoàn chỉnh, cụm mô tả dùng một lần, mục đã có trong glossary. source = nguyên văn gốc ngắn gọn; target theo quy ước của System Prompt và LUÔN viết hoa chữ cái đầu cho tên riêng/địa danh/tổ chức/tiền tố (VD: Núi ..., Tiểu ..., Nhà thờ ..., Thành phố ..., Quận ..., Ngõ ...); category thuộc 7 loại đã nêu; note tối đa 15 từ, khách quan.`;
 
     // Loại bỏ mục rõ ràng không phải thuật ngữ (câu, cụm quá dài) trước khi đưa vào Glossary
     function isAcceptableGlossaryTerm(source, target) {
@@ -3370,7 +3370,10 @@ CÁCH GHI MỖI MỤC:
     let expandedChapterIds = new Set();
 
     function normalizeGlossaryCategory(rawCat, source = '', target = '', note = '') {
-      const text = `${rawCat || ''} ${note || ''} ${target || ''} ${source || ''}`.toLowerCase();
+      const src = String(source || '').trim();
+      const tgt = String(target || '').trim();
+      const nt = String(note || '').trim();
+      const text = `${rawCat || ''} ${nt} ${tgt} ${src}`.toLowerCase();
       const rc = String(rawCat || '').trim().toLowerCase();
 
       // Exact/fuzzy match on rawCat first
@@ -3384,17 +3387,32 @@ CÁCH GHI MỖI MỤC:
         if (/thuật ngữ|term|khác|other|concept/.test(rc)) return 'Thuật ngữ';
       }
 
-      // Heuristic auto-classification from note/source/target
-      if (/(tên khu|khu vực|khu hạ thành|địa danh|thành phố|quốc gia|vùng|hành tinh|chợ|nhai|sơn|cốc|các|lâu|điện|phủ|区|城|镇|村|山|谷|阁|殿)/.test(text)) {
-        if (!/(bang|tông|môn|giáo|đoàn|hội|帮|宗|门|教)/.test(`${source} ${target}`.toLowerCase())) {
-          return 'Địa danh';
-        }
+      // Pure Western/Latin proper name (avoid Chinese single-char false positives like 派/门/瓦/丹 in transliterations)
+      const isPureLatinName = /^[A-Z][a-zA-ZéèêëàâäôöûüçÉÈÊËÀÂÄÔÖÛÜÇ'\.\-\s]+$/.test(tgt) &&
+        !/[áàảãạăắằẳẵặâầấẩẫậđèéẻẽẹêềếểễệíìỉĩịóòỏõọôồốổỗộơờớởỡợúùủũụưừứửữựýỳỷỹỵ]/i.test(tgt);
+      if (isPureLatinName && !/(thành phố|vương quốc|công quốc|quận|sông|núi|đại lộ|phố|ngõ|giáo hội|học viện|tổ chức|di vật|kỳ thuật|chú thuật)/i.test(nt)) {
+        return 'Nhân vật';
       }
-      if (/(bang phái|bang hội|tổ chức|thế lực|tông môn|môn phái|lực lượng|gia tộc|đội|phe|帮|宗|门|派|会|团|族)/.test(text)) return 'Thế lực';
-      if (/(cảnh giới|tu vi|cấp bậc|hệ thống|đơn vị|watt|luyện khí|trúc cơ|kim đan|nguyên anh|ma tu|tu sĩ|层|境|阶|级|瓦)/.test(text)) return 'Cảnh giới';
-      if (/(công pháp|chiêu thức|kỹ năng|pháp bảo|vũ khí|đan dược|nghĩa thể|bộ phận|cấy ghép|vật phẩm|bí kíp|ngọc giản|诀|功|丹|剑|刀|器|体|碑)/.test(text)) return 'Kỹ năng';
-      if (/(xưng hô|gọi là|sư huynh|sư tỷ|sư đệ|tiền bối|trưởng lão|đại nhân|chấp pháp giả|danh xưng)/.test(text)) return 'Xưng hô';
-      if (/(nhân vật|nam chính|nữ chính|em gái|anh trai|thanh niên|lão giả|đối thủ|cô gái|thiếu niên|sư phụ)/.test(text)) return 'Nhân vật';
+
+      // Heuristic auto-classification from note/source/target
+      if (/(học viện|giáo hội|giáo đoàn|hiệp hội|hội đồng|công ty|cục tình báo|học phái|bang phái|bang hội|tổ chức|thế lực|tông môn|môn phái|gia tộc|学院|教会|教团|协会|议会|学派|公司|帮|宗)/.test(text)) {
+        return 'Thế lực';
+      }
+      if (/(địa danh|thành phố|vương quốc|công quốc|thị trấn|quận |đại lục|đại lộ|phố đi bộ|ngõ |cảng |sông |núi |vùng núi|quảng trường|dinh thự|cung điện|giáo đường|nhà thờ|lễ đường|thư viện|câu lạc bộ|quán rượu|nhà đấu giá|nhà máy|cửa hàng|市$|港$|国$|郡$|镇$|山$|河$|街$|巷$|大道$|广场$|宫$|教堂$|礼堂$|图书馆$|殿堂$)/.test(text)) {
+        return 'Địa danh';
+      }
+      if (/(cảnh giới|tu vi|cấp bậc|luyện khí|trúc cơ|kim đan|nguyên anh|mệnh hoàn|hoàn thuật sư|cấp bất khả tri|^[一二三四五六七八九十百]+环$|级$|层$|境$|阶$)/.test(text)) {
+        return 'Cảnh giới';
+      }
+      if (/(di vật|kỳ thuật|chú thuật|thần thuật|bí thuật|huyễn thuật|pháp ấn|quang hoàn|ma dược|phù văn cốt lõi|chiêu thức|công pháp|kỹ năng|pháp bảo|vũ khí|đan dược|vật phẩm|bí kíp|ngọc giản|术$|咒$|法印$|光环$|魔药$|戒指$|怀表$|之剑$|之刃$|之书$|之匣$)/.test(text)) {
+        return 'Kỹ năng';
+      }
+      if (/(xưng hô|gọi là|sư huynh|sư tỷ|sư đệ|tiền bối|trưởng lão|đại nhân|danh xưng)/.test(text)) {
+        return 'Xưng hô';
+      }
+      if (/(nhân vật|nam chính|nữ chính|tiểu |lão |sơ |nam tước|giáo sư|công tước|chi thần|ma nữ|nữ sĩ|tiên sinh|hiền giả|chúa tể|chi chủ|thần linh|biệt danh|thuật sĩ|kẻ sát nhân|chủ tiệm|viện trưởng|thư ký|之神$|魔女$|女士$|先生$|教授$|男爵$|修女$)/.test(text)) {
+        return 'Nhân vật';
+      }
 
       return 'Thuật ngữ';
     }
