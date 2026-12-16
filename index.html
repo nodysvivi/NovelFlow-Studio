@@ -789,7 +789,7 @@
             <!-- Chọn kết nối: Dịch / Tạo prompt / Tự sửa -->
             <div class="space-y-2">
               <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
-                <button type="button" data-api-profile="main" title="Dịch chương, ngữ cảnh/tóm tắt, glossary, sửa nhanh bằng AI" class="api-profile-btn px-1.5 py-1.5 rounded-lg text-[11px] font-semibold leading-tight transition">Dịch · Ngữ cảnh · Glossary</button>
+                <button type="button" data-api-profile="main" title="Dịch chương, ngữ cảnh/tóm tắt, glossary" class="api-profile-btn px-1.5 py-1.5 rounded-lg text-[11px] font-semibold leading-tight transition">Dịch · Ngữ cảnh · Glossary</button>
                 <button type="button" data-api-profile="prompt" title="Tự tạo System Prompt" class="api-profile-btn px-1.5 py-1.5 rounded-lg text-[11px] font-semibold leading-tight transition">Tạo prompt</button>
                 <button type="button" data-api-profile="fix" title="Tự sửa chữ Hán/Nhật còn sót" class="api-profile-btn px-1.5 py-1.5 rounded-lg text-[11px] font-semibold leading-tight transition">Tự sửa</button>
               </div>
@@ -4547,7 +4547,7 @@ CÁCH GHI MỖI MỤC:
             })),
             glossary_patches: (editGlossary && includeMeta) ? [] : [],
             updated_story_prompt: (editPrompt && includeMeta) ? `${state.storyPrompt}\n- [Bổ sung Demo]: ${instruction}` : undefined
-          }));
+          }), { profile: 'fix' });
 
           // Apply chapter & summary patches
           if (Array.isArray(result?.chapter_patches)) {
