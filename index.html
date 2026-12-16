@@ -1506,24 +1506,25 @@
     </div>
   </div>
 
-  <!-- Non-blocking Inline Floating Task Status Bar (With Cancel) -->
-  <div id="loadingOverlay" class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-4 sm:w-96 z-50 hidden pointer-events-none">
-    <div class="pointer-events-auto bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-indigo-500/40 rounded-2xl px-4 py-3 flex items-center gap-3 shadow-2xl">
-      <div class="w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin shrink-0"></div>
-      <div class="min-w-0 flex-1">
-        <p id="loadingTitle" class="text-xs sm:text-sm font-semibold truncate">Đang xử lý...</p>
-        <p id="loadingSubtitle" class="text-[11px] text-slate-500 dark:text-slate-400 truncate"></p>
-      </div>
-      <button id="btnCancelActiveTask" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 hover:bg-rose-500/25 transition">Hủy</button>
-      <button id="btnStopAutoTranslate" type="button" class="hidden shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-rose-600 hover:bg-rose-500 text-white transition">Dừng lô</button>
-    </div>
-  </div>
-
-  <!-- Toast Container -->
   <button id="btnReaderScrollTop" type="button" aria-label="Lên đầu trang" title="Lên đầu trang" class="hidden fixed z-40 right-4 w-10 h-10 rounded-full bg-indigo-600/90 hover:bg-indigo-500 text-white shadow-lg shadow-indigo-900/30 backdrop-blur flex items-center justify-center transition" style="bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));">
     <i data-lucide="arrow-up" class="w-4 h-4"></i>
   </button>
-  <div id="toastContainer" class="fixed top-3 left-3 right-3 sm:left-auto sm:right-4 sm:w-96 z-[60] space-y-2 pointer-events-none" style="top: calc(0.75rem + env(safe-area-inset-top, 0px));"></div>
+
+  <!-- Floating Bottom Stack: Toasts always sit directly above Task Progress Bar -->
+  <div class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-4 sm:w-96 z-50 pointer-events-none flex flex-col gap-2" style="bottom: calc(1rem + env(safe-area-inset-bottom, 0px));">
+    <div id="toastContainer" class="space-y-2 w-full"></div>
+    <div id="loadingOverlay" class="hidden w-full">
+      <div class="pointer-events-auto bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-indigo-500/40 rounded-2xl px-4 py-3 flex items-center gap-3 shadow-2xl">
+        <div class="w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin shrink-0"></div>
+        <div class="min-w-0 flex-1">
+          <p id="loadingTitle" class="text-xs sm:text-sm font-semibold truncate">Đang xử lý...</p>
+          <p id="loadingSubtitle" class="text-[11px] text-slate-500 dark:text-slate-400 truncate"></p>
+        </div>
+        <button id="btnCancelActiveTask" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 hover:bg-rose-500/25 transition">Hủy</button>
+        <button id="btnStopAutoTranslate" type="button" class="hidden shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-rose-600 hover:bg-rose-500 text-white transition">Dừng lô</button>
+      </div>
+    </div>
+  </div>
 
   <script>
     // =========================================================================
