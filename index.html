@@ -1324,6 +1324,18 @@
             <span>System Prompt</span>
           </label>
         </div>
+
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200/70 dark:border-slate-800 text-xs">
+          <div class="flex items-center gap-1.5">
+            <label for="qrChunkSize" class="text-slate-500 dark:text-slate-400 font-medium">Gom mỗi lượt:</label>
+            <input id="qrChunkSize" type="number" min="1" max="50" value="15" class="w-16 font-mono text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 text-xs" />
+            <span class="text-slate-500 dark:text-slate-400">chương</span>
+          </div>
+          <label class="inline-flex items-center gap-1.5 text-slate-600 dark:text-slate-300 cursor-pointer" title="Bật khi cần AI đối chiếu chữ gốc để sửa nghĩa; tắt để giảm một nửa token khi chỉ sửa câu chữ/viết hoa/tên riêng">
+            <input id="qrIncludeSource" type="checkbox" class="rounded border-slate-400 text-violet-600 focus:ring-violet-500" />
+            <span>Kèm bản gốc</span>
+          </label>
+        </div>
       </div>
 
       <!-- Instruction Input -->
@@ -4466,7 +4478,9 @@ CÁCH GHI MỖI MỤC:
 
       closeModal('modalQuickRevise');
 
-      const chunkSize = Math.max(1, Math.min(5, Number(state.batchSize) || 3));
+      const includeSource = Boolean(document.getElementById('qrIncludeSource')?.checked);
+      const userChunkSize = Math.max(1, Math.min(50, Number(document.getElementById('qrChunkSize')?.value) || 15));
+      const chunkSize = editChapters ? userChunkSize : 50;
       const chunks = scopedChapters.length
         ? Array.from({ length: Math.ceil(scopedChapters.length / chunkSize) }, (_, i) => scopedChapters.slice(i * chunkSize, (i + 1) * chunkSize))
         : [[]];
@@ -4503,7 +4517,7 @@ CÁCH GHI MỖI MỤC:
               chapter_id: ch.id,
               translated_title: ch.translatedTitle || ch.title,
               summary: editSummaries ? (ch.summary || '') : undefined,
-              paragraphs: editChapters ? ch.paragraphs.map(p => ({ id: p.id, source: p.source, translated: p.text || '' })) : undefined
+              paragraphs: editChapters ? ch.paragraphs.map(p => (includeSource ? { id: p.id, source: p.source, translated: p.text || '' } : { id: p.id, translated: p.text || '' })) : undefined
             })),
             current_glossary: (editGlossary && includeMeta) ? state.glossary : undefined,
             current_story_prompt: (editPrompt && includeMeta) ? state.storyPrompt : undefined,
@@ -6003,12 +6017,12 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         else if (tok === '「' || tok === '『') { qs.corner = true; isDlg = true; }
         else if (tok === '」' || tok === '』') { isDlg = true; qs.corner = false; }
         else if (tok === '"') { qs.straight = !qs.straight; isDlg = true; }
-        else if (tok === '《') { qs.book = true; isDlg = true; }
-        else if (tok === '》') { isDlg = true; qs.book = false; }
-        else if (tok === '【') { qs.lenticular = true; isDlg = true; }
-        else if (tok === '】') { isDlg = true; qs.lenticular = false; }
-        else if (tok === '[') { qs.square = true; isDlg = true; }
-        else if (tok === ']') { isDlg = true; qs.square = false; }
+        else if (tok === '《') { qs.book = (qs.book || 0) + 1; isDlg = true; }
+        else if (tok === '》') { isDlg = true; qs.book = Math.max(0, (qs.book || 0) - 1); }
+        else if (tok === '【') { qs.lenticular = (qs.lenticular || 0) + 1; isDlg = true; }
+        else if (tok === '】') { isDlg = true; qs.lenticular = Math.max(0, (qs.lenticular || 0) - 1); }
+        else if (tok === '[') { qs.square = (qs.square || 0) + 1; isDlg = true; }
+        else if (tok === ']') { isDlg = true; qs.square = Math.max(0, (qs.square || 0) - 1); }
         return isDlg;
       });
     }
@@ -6039,12 +6053,12 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         else if (ch === '「' || ch === '『') { qs.corner = true; charIsDlg = true; isQuote = true; }
         else if (ch === '」' || ch === '』') { charIsDlg = true; qs.corner = false; isQuote = true; }
         else if (ch === '"') { qs.straight = !qs.straight; charIsDlg = true; isQuote = true; }
-        else if (ch === '《') { qs.book = true; charIsDlg = true; isQuote = true; }
-        else if (ch === '》') { charIsDlg = true; qs.book = false; isQuote = true; }
-        else if (ch === '【') { qs.lenticular = true; charIsDlg = true; isQuote = true; }
-        else if (ch === '】') { charIsDlg = true; qs.lenticular = false; isQuote = true; }
-        else if (ch === '[') { qs.square = true; charIsDlg = true; isQuote = true; }
-        else if (ch === ']') { charIsDlg = true; qs.square = false; isQuote = true; }
+        else if (ch === '《') { qs.book = (qs.book || 0) + 1; charIsDlg = true; isQuote = true; }
+        else if (ch === '》') { charIsDlg = true; qs.book = Math.max(0, (qs.book || 0) - 1); isQuote = true; }
+        else if (ch === '【') { qs.lenticular = (qs.lenticular || 0) + 1; charIsDlg = true; isQuote = true; }
+        else if (ch === '】') { charIsDlg = true; qs.lenticular = Math.max(0, (qs.lenticular || 0) - 1); isQuote = true; }
+        else if (ch === '[') { qs.square = (qs.square || 0) + 1; charIsDlg = true; isQuote = true; }
+        else if (ch === ']') { charIsDlg = true; qs.square = Math.max(0, (qs.square || 0) - 1); isQuote = true; }
 
         if (charIsDlg !== runIsDlg) {
           flush(i, runIsDlg);
@@ -6288,20 +6302,38 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           </div>
         </header>`;
 
-      const quoteState = { curly: false, guillemet: false, straight: false, corner: false, book: false, lenticular: false, square: false };
+      const quoteState = { curly: false, guillemet: false, straight: false, corner: false, book: 0, lenticular: 0, square: 0 };
       const fmtQuoteCtx = { inQuote: false };
-      const MAX_QUOTE_CARRY = 12;
+      const MAX_QUOTE_CARRY = 15;
       let carriedParas = 0;
+      const hasMatchingCloseAhead = (startIdx, openCh, closeCh, initialDepth) => {
+        let depth = initialDepth;
+        const limit = Math.min(ch.paragraphs.length, startIdx + MAX_QUOTE_CARRY);
+        for (let k = startIdx; k < limit; k++) {
+          const t = (ch.paragraphs[k].text && ch.paragraphs[k].text.trim()) ? ch.paragraphs[k].text : (ch.paragraphs[k].source || '');
+          for (let j = 0; j < t.length; j++) {
+            if (t[j] === openCh) depth++;
+            else if (t[j] === closeCh) {
+              depth--;
+              if (depth <= 0) return true;
+            }
+          }
+        }
+        return false;
+      };
       const bodyParts = new Array(ch.paragraphs.length);
       for (let pIdx = 0; pIdx < ch.paragraphs.length; pIdx++) {
         const p = ch.paragraphs[pIdx];
         const mainText = (p.text && p.text.trim()) ? formatTranslatedQuotes(p.text, fmtQuoteCtx) : p.source;
-        // Các ngoặc nhấn mạnh (《》, 【】, []) chỉ áp dụng trong phạm vi từng đoạn để tránh lỗi sót ngoặc làm lan màu
-        quoteState.book = quoteState.lenticular = quoteState.square = false;
-        if (quoteState.curly || quoteState.guillemet || quoteState.straight || quoteState.corner) {
+        // Chỉ giữ ngoặc 《》/【】/[] qua nhiều đoạn khi thực sự có dấu đóng khớp ở các đoạn tiếp theo (tránh lan màu nếu sót ngoặc)
+        if (quoteState.book > 0 && !hasMatchingCloseAhead(pIdx, '《', '》', quoteState.book)) quoteState.book = 0;
+        if (quoteState.lenticular > 0 && !hasMatchingCloseAhead(pIdx, '【', '】', quoteState.lenticular)) quoteState.lenticular = 0;
+        if (quoteState.square > 0 && !hasMatchingCloseAhead(pIdx, '[', ']', quoteState.square)) quoteState.square = 0;
+        if (quoteState.curly || quoteState.guillemet || quoteState.straight || quoteState.corner || quoteState.book || quoteState.lenticular || quoteState.square) {
           carriedParas++;
           if (carriedParas > MAX_QUOTE_CARRY) {
             quoteState.curly = quoteState.guillemet = quoteState.straight = quoteState.corner = false;
+            quoteState.book = quoteState.lenticular = quoteState.square = 0;
             carriedParas = 0;
           }
         } else {
