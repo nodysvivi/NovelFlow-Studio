@@ -3461,17 +3461,55 @@ CÁCH GHI MỖI MỤC:
       return { active, hiddenCount, windowSize, anchorIdx: safeAnchor, endIdx };
     }
 
-    const CHARACTER_LIST_RULE = 'ONLY named characters with proper names/nicknames (e.g., "Shade", "Jack Mập", "Tiểu Franklin", "Giáo sư Rogers", "Lâm Mặc", "Tô Thanh Tuyết", "Trần Tổng"). STRICTLY EXCLUDE unnamed/generic mobs, roles, or descriptions (e.g., "gã đầu bếp mập", "người hầu gái tầng ba", "phu nhân sau cánh cửa", "tên lính", "người đàn ông", "cô gái", "đám đông"). Capitalize the first letter.';
+    const CHARACTER_LIST_RULE = 'ONLY named characters with proper names/nicknames — ALWAYS prefer their FULL canonical name from the Glossary/story whenever known (e.g., "Dorothy Louisa" instead of "Louisa", "Bill Schneider" instead of "Schneider", "Lart Augus" instead of "Augus", "Lâm Mặc", "Tô Thanh Tuyết", "Jack Mập"). STRICTLY EXCLUDE unnamed/generic mobs, roles, or descriptions (e.g., "gã đầu bếp mập", "người hầu gái tầng ba", "phu nhân sau cánh cửa", "tên lính", "người đàn ông", "cô gái", "đám đông"). Capitalize the first letter.';
 
     function sanitizeChapterCharacters(list) {
       if (!Array.isArray(list) || !list.length) return [];
       const glossaryCharMap = new Map();
+      const titleTokens = new Set([
+        'ngài', 'ông', 'bà', 'cô', 'chú', 'bác', 'anh', 'chị', 'tiểu', 'lão', 'đại',
+        'tiểu thư', 'phu nhân', 'bác sĩ', 'giáo sư', 'giáo sĩ', 'thám tử', 'cảnh sát',
+        'thư', 'sĩ', 'sư', 'tử', 'phu', 'nhân', 'sư huynh', 'sư tỷ', 'sư đệ', 'sư muội',
+        'huynh', 'tỷ', 'đệ', 'muội', 'trưởng', 'tổ', 'giám', 'đốc', 'tổng', 'chưởng', 'môn',
+        'quý', 'người', 'kẻ', 'gã', 'tên', 'vị', 'nữ', 'nam', 'nhà', 'thầy'
+      ]);
+      const fullNames = [];
       for (const g of (state.glossary || [])) {
         if (g.category === 'Nhân vật' && g.target) {
-          const t = String(g.target).trim();
-          if (t) glossaryCharMap.set(t.toLowerCase(), t);
+          const t = String(g.target).replace(/\s+/g, ' ').trim();
+          if (!t) continue;
+          glossaryCharMap.set(t.toLowerCase(), t);
+          if (t.includes(' ') && t.length <= 42) fullNames.push(t);
         }
       }
+
+      // Map each distinctive proper-name token -> set of longer full canonical names in Glossary
+      const tokenToFull = new Map();
+      for (const fn of fullNames) {
+        const toks = fn.split(' ').map(w => w.replace(/^['"「『(]+|['"」』),.:;!?]+$/g, '')).filter(Boolean);
+        // Only treat as a real multi-word proper name if >= 2 non-title tokens (e.g. "Bill Schneider", "Dorothy Louisa")
+        const nonTitle = toks.filter(w => w.length >= 3 && !titleTokens.has(w.toLowerCase()));
+        if (nonTitle.length < 2) continue;
+        for (const w of nonTitle) {
+          const k = w.toLowerCase();
+          if (!tokenToFull.has(k)) tokenToFull.set(k, new Set());
+          tokenToFull.get(k).add(fn);
+        }
+      }
+
+      const expandToUniqueFullName = (rawName) => {
+        const clean = String(rawName || '').replace(/\s+/g, ' ').trim();
+        const toks = clean.split(' ').map(w => w.replace(/^['"「『(]+|['"」』),.:;!?]+$/g, '')).filter(Boolean);
+        const nonTitle = toks.filter(w => w.length >= 3 && !titleTokens.has(w.toLowerCase()));
+        // Expand single-core-name forms like "Louisa", "Schneider", "Bác sĩ Schneider", "Tiểu thư Louisa"
+        if (nonTitle.length === 1) {
+          const candidates = tokenToFull.get(nonTitle[0].toLowerCase());
+          if (candidates && candidates.size === 1) {
+            return Array.from(candidates)[0];
+          }
+        }
+        return clean;
+      };
 
       const genericLeadRe = /^(?:người|kẻ|gã|tên|đám|nhóm|bọn|lũ|một|hai|ba|nhiều|các|những|vị|con|đứa|cậu|cô|anh|chị|ông|bà|lão|tiểu|chàng|nàng|thiếu\s*niên|thiếu\s*nữ|phụ\s*nữ|đàn\s*ông|đàn\s*bà|phu\s*nhân|tiểu\s*thư|công\s*tử|quý\s*tộc|hầu\s*gái|người\s*hầu|đầu\s*bếp|lính|binh\s*sĩ|cảnh\s*sát|thị\s*vệ|hộ\s*vệ|quản\s*gia|chủ\s*quán|khách|giọng\s*nói|bóng\s*người|nhân\s*vật|kẻ\s*địch|hung\s*thủ|nạn\s*nhân)(?:\s|$)/i;
       const genericStandaloneRe = /^(?:hắn|anh\s*ta|cô\s*ta|ông\s*ta|bà\s*ta|gã|y|nàng|chàng|tôi|ta|ngươi|họ|chúng|đám\s*đông|quần\s*chúng|người\s*qua\s*đường|vô\s*danh|bí\s*ẩn|không\s*rõ|nhân\s*vật\s*chính|main|mc)$/i;
@@ -3484,11 +3522,12 @@ CÁCH GHI MỖI MỤC:
         if (!name || name.length > 48) continue;
 
         const low = name.toLowerCase();
-        // Always keep exact matches from Glossary (Nhân vật) and normalize casing
+        // Always keep exact matches from Glossary (Nhân vật), expanding short aliases to unique full name when available
         if (glossaryCharMap.has(low)) {
-          const canonical = glossaryCharMap.get(low);
-          if (!seen.has(low)) {
-            seen.add(low);
+          const canonical = expandToUniqueFullName(glossaryCharMap.get(low));
+          const cKey = canonical.toLowerCase();
+          if (!seen.has(cKey)) {
+            seen.add(cKey);
             out.push(canonical);
           }
           continue;
@@ -3510,6 +3549,7 @@ CÁCH GHI MỖI MỤC:
           name = name.charAt(0).toUpperCase() + name.slice(1);
         }
 
+        name = expandToUniqueFullName(name);
         const key = name.toLowerCase();
         if (!seen.has(key)) {
           seen.add(key);
