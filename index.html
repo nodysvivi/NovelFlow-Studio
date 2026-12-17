@@ -582,6 +582,7 @@
                 Khóa Xưng Hô Nhân Vật (A ↔ B)
               </h2>
               <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Cố định cách nhân vật A tự xưng và gọi nhân vật B (và chiều ngược lại) để không bị lệch xưng hô ở các chương sau.</p>
+              <p class="text-[11px] text-indigo-600/90 dark:text-indigo-400/90 mt-1">Mẹo: Ở ô <strong>Gọi đối phương</strong>, nên ghi kèm đại từ chung + danh xưng (VD: <code>cô / tiểu thư Louisa</code>, <code>ngài / Giáo sĩ Augus</code>) để AI dùng tự nhiên, không lặp danh xưng cứng nhắc.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <button id="btnTogglePronounScan" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white flex items-center gap-1.5 shadow-sm transition">
@@ -641,14 +642,14 @@
                 <p class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400">Chiều A → B</p>
                 <div class="grid grid-cols-2 gap-1.5">
                   <input id="pronounInputABSelf" type="text" placeholder="A tự xưng (VD: tôi)" class="text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5" />
-                  <input id="pronounInputABAddr" type="text" placeholder="A gọi B (VD: ngài)" class="text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5" />
+                  <input id="pronounInputABAddr" type="text" placeholder="A gọi B (VD: cô / tiểu thư Louisa)" class="text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5" />
                 </div>
               </div>
               <div class="p-2 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200/80 dark:border-slate-800 space-y-1.5">
                 <p class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">Chiều B → A (tùy chọn)</p>
                 <div class="grid grid-cols-2 gap-1.5">
                   <input id="pronounInputBASelf" type="text" placeholder="B tự xưng (VD: tôi / ta)" class="text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5" />
-                  <input id="pronounInputBAAddr" type="text" placeholder="B gọi A (VD: cậu / ngài)" class="text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5" />
+                  <input id="pronounInputBAAddr" type="text" placeholder="B gọi A (VD: cậu / thám tử)" class="text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5" />
                 </div>
               </div>
             </div>
@@ -986,8 +987,8 @@
               <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-2">
                 <label class="flex items-center justify-between gap-3 cursor-pointer">
                   <div>
-                    <p class="text-xs font-semibold">Tự động sao lưu (.json) sau khi dịch XX chương</p>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Tự động tải về file dự án .json mỗi khi dịch xong đủ XX chương để tránh mất dữ liệu.</p>
+                    <p class="text-xs font-semibold">Tự động sao lưu vào IndexedDB sau khi dịch XX chương</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Tự động đồng bộ và tạo điểm hoàn tác (snapshot) trong IndexedDB mỗi khi dịch xong đủ XX chương (không tự tải file).</p>
                   </div>
                   <input id="settingAutoBackupEnabled" type="checkbox" class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500 w-4 h-4 shrink-0" />
                 </label>
@@ -1162,22 +1163,39 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              <button id="btnBackupProject" class="py-2 px-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
-                <i data-lucide="download" class="w-3.5 h-3.5 text-indigo-500"></i> Xuất .json
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btnBackupProject" class="py-2 px-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5 transition" title="Xuất toàn bộ truyện (cả chương chưa dịch và đã dịch)">
+                <i data-lucide="download" class="w-3.5 h-3.5 text-indigo-500"></i> Xuất toàn bộ (.json)
+              </button>
+              <button id="btnBackupTranslatedOnly" class="py-2 px-2.5 rounded-xl bg-white dark:bg-slate-900 border border-indigo-500/40 hover:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-xs font-semibold flex items-center justify-center gap-1.5 transition" title="Chỉ xuất các chương đã dịch + Glossary, Khóa xưng hô, Ngữ cảnh, Prompt (nhẹ, dùng để fix lỗi)">
+                <i data-lucide="wrench" class="w-3.5 h-3.5"></i> Xuất gói Fix (.json)
               </button>
               <label class="py-2 px-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer">
                 <i data-lucide="folder-open" class="w-3.5 h-3.5 text-emerald-500"></i> Mở .json
                 <input id="inputRestoreProject" type="file" accept=".json" class="hidden" />
               </label>
-              <button id="btnClearProjectSettings" class="col-span-2 sm:col-span-1 py-2 px-2.5 rounded-xl text-xs font-medium text-rose-500 hover:bg-rose-500/10 border border-rose-500/30 flex items-center justify-center gap-1.5 transition">
+              <button id="btnClearProjectSettings" class="py-2 px-2.5 rounded-xl text-xs font-medium text-rose-500 hover:bg-rose-500/10 border border-rose-500/30 flex items-center justify-center gap-1.5 transition">
                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Xóa sạch nội dung
               </button>
             </div>
           </div>
         </div>
 
-        <!-- Khối 2: Thư viện Dự án lưu trên web (IndexedDB) -->
+        <!-- Khối 2: Lịch sử sao lưu & Hoàn tác dự án (IndexedDB) -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Lịch sử sao lưu & Hoàn tác (IndexedDB)</span>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400">Mỗi lần sao lưu tự động hoặc thủ công sẽ lưu 1 mốc tại đây để bạn quay về bản cũ bất cứ lúc nào.</p>
+            </div>
+            <button id="btnCreateSnapshotNow" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center gap-1 transition">
+              <i data-lucide="history" class="w-3 h-3"></i> Tạo mốc mới
+            </button>
+          </div>
+          <div id="projectSnapshotsContainer" class="space-y-1.5"></div>
+        </div>
+
+        <!-- Khối 3: Thư viện Dự án lưu trên web (IndexedDB) -->
         <div class="space-y-2.5">
           <div>
             <span class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Danh sách truyện</span>
@@ -2084,6 +2102,180 @@ CÁCH GHI MỖI MỤC:
     function getProjectChPrefix(pid = _activeProjectId) {
       return pid === 'default' ? IDB_CH_PREFIX : `proj_ch:${pid}:`;
     }
+
+    const MAX_PROJECT_SNAPSHOTS = 12;
+    function getProjectSnapPrefix(pid = _activeProjectId) {
+      return `proj_snap:${pid}:`;
+    }
+
+    async function createProjectSnapshotInIDB(reason = 'Thủ công', pid = _activeProjectId) {
+      if (isStateEmptyProject(state)) return null;
+      try {
+        const db = await openProjectIDB();
+        const now = Date.now();
+        const snapPrefix = getProjectSnapPrefix(pid);
+        const snapId = `${snapPrefix}${String(now).padStart(15, '0')}_${Math.random().toString(36).slice(2, 6)}`;
+        const translatedCount = (state.chapters || []).filter(c => c.status === 'translated').length;
+        const record = {
+          id: snapId,
+          projectId: pid,
+          createdAt: now,
+          reason: String(reason || 'Thủ công'),
+          title: (state.storyMeta?.title || '').trim() || (state.storyMeta?.originalTitle || '').trim() || 'Truyện chưa đặt tên',
+          translatedCount,
+          totalChapters: (state.chapters || []).length,
+          glossaryCount: (state.glossary || []).length,
+          pronounCount: (state.pronounRules || []).length,
+          snapshot: JSON.stringify(state)
+        };
+        await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          const store = tx.objectStore(IDB_STORE);
+          store.put(record);
+          const allReq = store.getAll(IDBKeyRange.bound(snapPrefix, snapPrefix + '\uffff'));
+          allReq.onsuccess = () => {
+            const list = (allReq.result || []).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            if (list.length > MAX_PROJECT_SNAPSHOTS) {
+              for (const old of list.slice(MAX_PROJECT_SNAPSHOTS)) {
+                store.delete(old.id);
+              }
+            }
+          };
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+          tx.onabort = () => reject(tx.error || new Error('IDB snapshot write aborted'));
+        });
+        return record;
+      } catch (err) {
+        console.warn('Snapshot IDB error:', err);
+        return null;
+      }
+    }
+
+    async function listProjectSnapshotsFromIDB(pid = _activeProjectId) {
+      try {
+        const db = await openProjectIDB();
+        const snapPrefix = getProjectSnapPrefix(pid);
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).getAll(IDBKeyRange.bound(snapPrefix, snapPrefix + '\uffff'));
+          req.onsuccess = () => {
+            const items = (req.result || []).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            resolve(items);
+          };
+          req.onerror = () => reject(req.error);
+        });
+      } catch (err) {
+        console.warn('List snapshots error:', err);
+        return [];
+      }
+    }
+
+    async function getProjectSnapshotById(snapId) {
+      const db = await openProjectIDB();
+      return await new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).get(snapId);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => reject(req.error);
+      });
+    }
+
+    async function deleteProjectSnapshotFromIDB(snapId) {
+      const db = await openProjectIDB();
+      await new Promise((resolve, reject) => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).delete(snapId);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    }
+
+    async function restoreProjectSnapshotFromIDB(snapId) {
+      const rec = await getProjectSnapshotById(snapId);
+      if (!rec || !rec.snapshot) {
+        showToast('Không tìm thấy dữ liệu bản sao lưu này.', 'error');
+        return;
+      }
+      const timeStr = new Date(rec.createdAt || Date.now()).toLocaleString('vi-VN');
+      if (!confirm(`Hoàn tác toàn bộ dự án về mốc sao lưu lúc ${timeStr} (${rec.translatedCount}/${rec.totalChapters} chương đã dịch)?\n\nApp sẽ tự tạo 1 mốc sao lưu cho trạng thái hiện tại trước khi khôi phục.`)) {
+        return;
+      }
+      setLoading(true, 'Đang hoàn tác dự án từ IndexedDB...', timeStr);
+      await nextFrame();
+      try {
+        await createProjectSnapshotInIDB('Trước khi hoàn tác', _activeProjectId);
+        const parsed = JSON.parse(rec.snapshot);
+        state = mergeLoadedProject(parsed);
+        _savedChapterSig.clear();
+        _forcedDirtyChapterIds.clear();
+        for (const ch of state.chapters) _forcedDirtyChapterIds.add(ch.id);
+        resetProjectViewCaches();
+        saveLightweightPrefs();
+        await flushProjectToIDB();
+        renderAll();
+        await renderProjectsModal();
+        showToast(`Đã hoàn tác dự án về mốc ${timeStr}!`, 'success');
+      } catch (err) {
+        showToast(err.message || 'Lỗi khi hoàn tác bản sao lưu.', 'error');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function downloadProjectSnapshotFromIDB(snapId) {
+      const rec = await getProjectSnapshotById(snapId);
+      if (!rec || !rec.snapshot) {
+        showToast('Không tìm thấy dữ liệu bản sao lưu này.', 'error');
+        return;
+      }
+      const d = new Date(rec.createdAt || Date.now());
+      const stamp = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}_${String(d.getHours()).padStart(2, '0')}h${String(d.getMinutes()).padStart(2, '0')}`;
+      downloadFile(storyFileName('json', 'novelflow_snapshot.json', `sao lưu ${stamp}`), rec.snapshot, 'application/json');
+      showToast('Đã tải file bản sao lưu .json!', 'success');
+    }
+
+    async function renderProjectSnapshots() {
+      const wrap = document.getElementById('projectSnapshotsContainer');
+      if (!wrap) return;
+      if (isStateEmptyProject(state)) {
+        wrap.innerHTML = '<div class="text-[11px] text-slate-400 italic py-2">Chưa mở dự án nào.</div>';
+        return;
+      }
+      const snaps = await listProjectSnapshotsFromIDB(_activeProjectId);
+      if (!snaps.length) {
+        wrap.innerHTML = '<div class="rounded-xl border border-dashed border-slate-200 dark:border-slate-800 p-3 text-center text-[11px] text-slate-400">Chưa có mốc sao lưu nào trong IndexedDB. Bấm <strong>Tạo mốc mới</strong> hoặc bật tự động sao lưu trong Cài đặt.</div>';
+        return;
+      }
+      wrap.innerHTML = snaps.map(s => {
+        const dt = new Date(s.createdAt || Date.now());
+        const timeLabel = `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')} · ${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}/${dt.getFullYear()}`;
+        const isAuto = String(s.reason || '').startsWith('Tự động');
+        const badgeCls = isAuto
+          ? 'bg-indigo-500/15 text-indigo-600 dark:text-indigo-400'
+          : 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400';
+        return `
+          <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-xs font-semibold font-mono">${escapeHtml(timeLabel)}</span>
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold ${badgeCls}">${escapeHtml(s.reason || 'Sao lưu')}</span>
+              </div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                ${Number(s.translatedCount || 0).toLocaleString()}/${Number(s.totalChapters || 0).toLocaleString()} chương đã dịch · ${Number(s.glossaryCount || 0).toLocaleString()} glossary · ${Number(s.pronounCount || 0).toLocaleString()} xưng hô
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-snap-restore="${escapeHtml(s.id)}" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 border border-amber-500/30 transition">Hoàn tác</button>
+              <button type="button" data-snap-download="${escapeHtml(s.id)}" class="px-2 py-1 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Tải bản sao lưu này ra file .json">Tải</button>
+              <button type="button" data-snap-delete="${escapeHtml(s.id)}" class="p-1 rounded-lg text-rose-500 hover:bg-rose-500/10 transition" title="Xóa mốc này">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>`;
+      }).join('');
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
     function isStateEmptyProject(st = state) {
       const hasCh = Array.isArray(st?.chapters) && st.chapters.length > 0;
       const hasGl = Array.isArray(st?.glossary) && st.glossary.length > 0;
@@ -2666,6 +2858,8 @@ CÁCH GHI MỖI MỤC:
           const store = tx.objectStore(IDB_STORE);
           store.delete(metaKey);
           store.delete(IDBKeyRange.bound(chPrefix, chPrefix + '\uffff'));
+          const snapPrefix = getProjectSnapPrefix(pid);
+          store.delete(IDBKeyRange.bound(snapPrefix, snapPrefix + '\uffff'));
           if (pid === 'default') store.delete(IDB_PROJECT_KEY);
           store.put({
             id: IDB_CATALOG_KEY,
@@ -2800,6 +2994,7 @@ CÁCH GHI MỖI MỤC:
         if (saveNowBtn) saveNowBtn.classList.remove('hidden');
       }
 
+      renderProjectSnapshots();
       const titleEl = document.getElementById('storyTitleInput');
       if (titleEl && document.activeElement !== titleEl) titleEl.value = state.storyMeta?.title || '';
       const origEl = document.getElementById('storyOriginalTitleInput');
@@ -2977,18 +3172,34 @@ CÁCH GHI MỖI MỤC:
       // Tự sửa dấu 「 bị đổi ngược ở cuối đoạn (từ các chương đã dịch trước đó khi thoại kéo dài nhiều đoạn)
       out = out.replace(/([^\s「])\s*「(\s*)$/u, '$1」$2');
 
-      const ctx = quoteCtx || { inQuote: false };
+      const ctx = quoteCtx || { inQuote: false, depth: 0, innerOpen: false };
+      if (typeof ctx.depth !== 'number') ctx.depth = ctx.inQuote ? 1 : 0;
+      if (typeof ctx.innerOpen !== 'boolean') ctx.innerOpen = false;
       let res = '';
       const len = out.length;
       for (let i = 0; i < len; i++) {
         const c = out[i];
-        if (c === '「' || c === '『') {
+        if (c === '「') {
+          ctx.depth++;
           ctx.inQuote = true;
           res += c;
           continue;
         }
-        if (c === '」' || c === '』') {
-          ctx.inQuote = false;
+        if (c === '『') {
+          ctx.innerOpen = true;
+          ctx.inQuote = true;
+          res += c;
+          continue;
+        }
+        if (c === '」') {
+          ctx.depth = Math.max(0, ctx.depth - 1);
+          ctx.inQuote = ctx.depth > 0 || ctx.innerOpen;
+          res += c;
+          continue;
+        }
+        if (c === '』') {
+          ctx.innerOpen = false;
+          ctx.inQuote = ctx.depth > 0;
           res += c;
           continue;
         }
@@ -2998,8 +3209,9 @@ CÁCH GHI MỖI MỤC:
         }
         const prev = i > 0 ? out[i - 1] : '';
         const next = i + 1 < len ? out[i + 1] : '';
-        const prevIsOpenBoundary = !prev || /[\s(\[—–\-:]/.test(prev);
-        const nextIsCloseBoundary = !next || /[\s,.;:!?\)\]…]/.test(next);
+        // Bao gồm các dấu ngoặc mở 「『【《 để không biến dấu " mở ngay sau 「 thành dấu đóng 」 (lỗi 「」)
+        const prevIsOpenBoundary = !prev || /[\s(\[—–\-:「『【《]/.test(prev);
+        const nextIsCloseBoundary = !next || /[\s,.;:!?\)\]…」』】》]/.test(next);
 
         let isClosing;
         if (!next) {
@@ -3011,17 +3223,36 @@ CÁCH GHI MỖI MỤC:
         } else if (prevIsOpenBoundary && !/\s/.test(next)) {
           isClosing = false;
         } else {
-          isClosing = !!ctx.inQuote;
+          isClosing = ctx.innerOpen || ctx.depth > 0;
         }
 
         if (isClosing) {
-          res = res.replace(/[ \t]+$/, '') + '」';
-          ctx.inQuote = false;
+          if (ctx.innerOpen) {
+            res = res.replace(/[ \t]+$/, '') + '』';
+            ctx.innerOpen = false;
+            ctx.inQuote = ctx.depth > 0;
+          } else {
+            res = res.replace(/[ \t]+$/, '') + '」';
+            ctx.depth = Math.max(0, ctx.depth - 1);
+            ctx.inQuote = ctx.depth > 0;
+          }
         } else {
-          res += '「';
-          ctx.inQuote = true;
+          if (ctx.depth > 0) {
+            res += '『';
+            ctx.innerOpen = true;
+            ctx.inQuote = true;
+          } else {
+            res += '「';
+            ctx.depth++;
+            ctx.inQuote = true;
+          }
         }
       }
+      // Dọn khoảng trắng thừa ngay sát bên trong ngoặc toàn giác và trước dấu câu sau ngoặc đóng
+      res = res
+        .replace(/([「『《【])[ \t]+/g, '$1')
+        .replace(/[ \t]+([」』》】])/g, '$1')
+        .replace(/([」』》】])[ \t]+([.,;:!?])/g, '$1$2');
       return res;
     }
 
@@ -3246,16 +3477,39 @@ CÁCH GHI MỖI MỤC:
       return { systemInstruction, userContent: JSON.stringify(userPayload, null, 2) };
     }
 
+    const PRONOUN_HONORIFIC_STOPWORDS = new Set([
+      'ông', 'bà', 'cô', 'chú', 'bác', 'anh', 'chị', 'em', 'ngài', 'tiểu', 'thư', 'đại', 'lão',
+      'giáo', 'sĩ', 'sư', 'bác', 'sĩ', 'thám', 'tử', 'thầy', 'trưởng', 'công', 'tước', 'nam',
+      'hầu', 'bá', 'tử', 'phu', 'nhân', 'nữ', 'vương', 'hoàng', 'đế', 'linh', 'mục', 'cha', 'sơ'
+    ]);
+
+    function extractSignificantNameTokens(str) {
+      return String(str || '')
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+        .split(/\s+/)
+        .filter(t => t.length >= 3 && !PRONOUN_HONORIFIC_STOPWORDS.has(t));
+    }
+
     function getRelevantPronounRules(anchorIdx, targetChapters) {
       const rules = Array.isArray(state.pronounRules) ? state.pronounRules : [];
       if (!rules.length) return [];
       if (rules.length <= 30) return rules;
 
       const activeNames = new Set();
+      const activeTokens = new Set();
+      const addActive = (name) => {
+        const k = String(name || '').trim().toLowerCase();
+        if (!k) return;
+        activeNames.add(k);
+        for (const tok of extractSignificantNameTokens(k)) activeTokens.add(tok);
+      };
+
       const targetText = (targetChapters || []).map(c => c.paragraphs.map(p => p.source).join('\n')).join('\n');
+      const targetTextLower = targetText.toLowerCase();
       for (const g of (state.glossary || [])) {
         if (g.category === 'Nhân vật' && g.source && targetText.includes(g.source.trim())) {
-          if (g.target) activeNames.add(g.target.trim().toLowerCase());
+          if (g.target) addActive(g.target);
         }
       }
       const winStart = Math.max(0, anchorIdx - Math.max(5, Number(state.contextWindow) || 15));
@@ -3263,16 +3517,25 @@ CÁCH GHI MỖI MỤC:
       for (let i = winStart; i < winEnd; i++) {
         const ch = state.chapters[i];
         if (ch && Array.isArray(ch.characters)) {
-          for (const name of ch.characters) {
-            const k = String(name || '').trim().toLowerCase();
-            if (k) activeNames.add(k);
-          }
+          for (const name of ch.characters) addActive(name);
         }
       }
       if (!activeNames.size) return rules;
+
+      const matchesRuleSide = (sideStr) => {
+        const k = String(sideStr || '').trim().toLowerCase();
+        if (!k) return false;
+        if (activeNames.has(k)) return true;
+        for (const tok of extractSignificantNameTokens(k)) {
+          if (activeTokens.has(tok)) return true;
+        }
+        return false;
+      };
+
       const filtered = rules.filter(r =>
-        activeNames.has((r.from || '').trim().toLowerCase()) ||
-        activeNames.has((r.to || '').trim().toLowerCase())
+        matchesRuleSide(r.from) ||
+        matchesRuleSide(r.to) ||
+        (r.note && extractSignificantNameTokens(r.note).some(tok => activeTokens.has(tok) || targetTextLower.includes(tok)))
       );
       return filtered.length ? filtered : rules;
     }
@@ -3291,7 +3554,7 @@ CÁCH GHI MỖI MỤC:
         ? `\n\n[DIALOGUE QUOTES RULE]\nBắt buộc dùng cặp dấu ngoặc vuông 「 và 」 cho toàn bộ lời thoại (mở thoại bằng 「, đóng thoại bằng 」). Nếu một lời thoại kéo dài qua nhiều đoạn liên tiếp, chỉ mở 「 ở đầu đoạn đầu tiên và chỉ đóng 」 ở cuối đoạn cuối cùng. Không dùng dấu ngoặc kép "..." hay “...” cho lời thoại.`
         : '';
       const pronounLockRule = pronounLocksForPayload.length
-        ? `\n\n[PRONOUN LOCKS RULE]\nBắt buộc tuân thủ tuyệt đối danh sách pronoun_locks (speaker tự xưng là self_pronoun và gọi listener là address_as). Ưu tiên cao hơn mọi suy đoán từ ngữ cảnh.`
+        ? `\n\n[PRONOUN LOCKS RULE]\nBắt buộc tuân thủ tuyệt đối danh sách pronoun_locks (speaker tự xưng là self_pronoun và gọi listener là address_as). Quy tắc này ưu tiên cao hơn mọi suy đoán từ ngữ cảnh tôn giáo, tuổi tác hay địa vị (tuyệt đối không tự ý đổi sang "con"/"cháu" nếu đã khóa là "tôi"/"ta").\n- Áp dụng cả khi nhân vật chỉ được gọi bằng chức danh/biệt danh (VD: Lão giáo sĩ / Giáo sĩ = Lart Augus, Bác sĩ = Bill Schneider, Tiểu thư = Dorothy Louisa...).\n- Nếu address_as có cả đại từ chung và danh xưng (VD: "cô / tiểu thư Louisa", "ngài / Giáo sĩ Augus"), dùng linh hoạt đại từ chung ("cô", "ngài") trong hội thoại tự nhiên và dùng danh xưng khi gọi trực tiếp hoặc nhấn mạnh lễ nghi. Nếu address_as chỉ ghi danh xưng (VD: "tiểu thư Louisa"), vẫn phải kết hợp đại từ nhân xưng chung tương ứng ("cô") thay vì lặp lại danh xưng cứng nhắc ở mọi câu.`
         : '';
       const systemInstruction = `${state.corePrompt.trim()}\n\n[STORY TRANSLATION DIRECTIVES]\n${state.storyPrompt.trim()}${cornerQuoteRule}${pronounLockRule}`;
 
@@ -3332,7 +3595,7 @@ CÁCH GHI MỖI MỤC:
               summary: 'string (2-4 concise sentences in target language for dynamic context)',
               suggested_new_terms: [{ source: 'string', target: 'string', category: 'string', note: 'string' }],
               ...(state.autoAddPronouns ? {
-                suggested_new_pronouns: [{ from: 'string (speaker)', to: 'string (listener)', self: 'string', address: 'string', note: 'string' }]
+                suggested_new_pronouns: [{ from: 'string (tên chuẩn speaker)', to: 'string (tên chuẩn listener)', self: 'string (tự xưng, VD: tôi, ta)', address: 'string (BẮT BUỘC có đại từ chung; nếu có danh xưng ghi dạng "đại từ chung / danh xưng", VD: "cô / tiểu thư Louisa", "ngài / Giáo sĩ Augus")', note: 'string (chức danh/biệt danh nhận diện, VD: "Lão giáo sĩ / Giáo sĩ")' }]
               } : {})
             }
           ]
@@ -4121,8 +4384,12 @@ CÁCH GHI MỖI MỤC:
       if (state.autoBackupCounter >= interval) {
         state.autoBackupCounter = 0;
         saveLightweightPrefs();
-        downloadProjectBackup();
-        showToast(`Đã tự động sao lưu file .json (đủ ${interval} chương)!`, 'success');
+        flushProjectToIDB()
+          .then(() => createProjectSnapshotInIDB(`Tự động (đủ ${interval} chương)`))
+          .then(rec => {
+            if (rec) showToast(`Đã tự động sao lưu mốc hoàn tác vào IndexedDB (đủ ${interval} chương)!`, 'success');
+          })
+          .catch(err => console.warn('Auto snapshot error:', err));
       } else {
         saveLightweightPrefs();
       }
@@ -5667,6 +5934,29 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       downloadFile(storyFileName('json', 'novelflow_project_backup.json', `dự án ${todayStamp()}`), JSON.stringify(state), 'application/json');
     }
 
+    function downloadTranslatedFixBackup() {
+      const translatedChapters = [];
+      (state.chapters || []).forEach((ch, idx) => {
+        const hasTranslated = ch.status === 'translated' || (Array.isArray(ch.paragraphs) && ch.paragraphs.some(p => (p.text || '').trim()));
+        if (hasTranslated) {
+          translatedChapters.push({ ...ch, originalIndex: idx + 1 });
+        }
+      });
+      const compactPayload = {
+        ...state,
+        exportMode: 'translated_only',
+        exportedAt: Date.now(),
+        totalOriginalChapters: (state.chapters || []).length,
+        chapters: translatedChapters
+      };
+      downloadFile(
+        storyFileName('json', 'novelflow_fix_bundle.json', `gói fix đã dịch ${todayStamp()}`),
+        JSON.stringify(compactPayload),
+        'application/json'
+      );
+      return translatedChapters.length;
+    }
+
     function renderImportCurrentProject() {
       const el = document.getElementById('importCurrentProject');
       if (!el) return;
@@ -6288,10 +6578,10 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
     }
 
     function isAnyQuoteOpen(qs) {
-      return !!(qs.curly || qs.guillemet || qs.straight || qs.corner || qs.book || qs.lenticular || qs.square);
+      return !!(qs.curly || qs.guillemet || qs.straight || (qs.corner > 0) || (qs.doubleCorner > 0) || (qs.book > 0) || (qs.lenticular > 0) || (qs.square > 0));
     }
 
-    // Đánh dấu token thuộc lời thoại hoặc ngoặc đặc biệt («», 《》, 【】, [], 「」, “”, "").
+    // Đánh dấu token thuộc lời thoại hoặc ngoặc đặc biệt («», 《》, 【】, [], 「」, 『』, “”, "").
     function flagDialogueTokens(tokens, qs) {
       return tokens.map(tok => {
         let isDlg = isAnyQuoteOpen(qs);
@@ -6299,8 +6589,10 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         else if (tok === '”') { isDlg = true; qs.curly = false; }
         else if (tok === '«') { qs.guillemet = true; isDlg = true; }
         else if (tok === '»') { isDlg = true; qs.guillemet = false; }
-        else if (tok === '「' || tok === '『') { qs.corner = true; isDlg = true; }
-        else if (tok === '」' || tok === '』') { isDlg = true; qs.corner = false; }
+        else if (tok === '「') { qs.corner = (qs.corner || 0) + 1; isDlg = true; }
+        else if (tok === '」') { isDlg = true; qs.corner = Math.max(0, (qs.corner || 0) - 1); }
+        else if (tok === '『') { qs.doubleCorner = (qs.doubleCorner || 0) + 1; isDlg = true; }
+        else if (tok === '』') { isDlg = true; qs.doubleCorner = Math.max(0, (qs.doubleCorner || 0) - 1); }
         else if (tok === '"') { qs.straight = !qs.straight; isDlg = true; }
         else if (tok === '《') { qs.book = (qs.book || 0) + 1; isDlg = true; }
         else if (tok === '》') { isDlg = true; qs.book = Math.max(0, (qs.book || 0) - 1); }
@@ -6335,8 +6627,10 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         else if (ch === '”') { charIsDlg = true; qs.curly = false; isQuote = true; }
         else if (ch === '«') { qs.guillemet = true; charIsDlg = true; isQuote = true; }
         else if (ch === '»') { charIsDlg = true; qs.guillemet = false; isQuote = true; }
-        else if (ch === '「' || ch === '『') { qs.corner = true; charIsDlg = true; isQuote = true; }
-        else if (ch === '」' || ch === '』') { charIsDlg = true; qs.corner = false; isQuote = true; }
+        else if (ch === '「') { qs.corner = (qs.corner || 0) + 1; charIsDlg = true; isQuote = true; }
+        else if (ch === '」') { charIsDlg = true; qs.corner = Math.max(0, (qs.corner || 0) - 1); isQuote = true; }
+        else if (ch === '『') { qs.doubleCorner = (qs.doubleCorner || 0) + 1; charIsDlg = true; isQuote = true; }
+        else if (ch === '』') { charIsDlg = true; qs.doubleCorner = Math.max(0, (qs.doubleCorner || 0) - 1); isQuote = true; }
         else if (ch === '"') { qs.straight = !qs.straight; charIsDlg = true; isQuote = true; }
         else if (ch === '《') { qs.book = (qs.book || 0) + 1; charIsDlg = true; isQuote = true; }
         else if (ch === '》') { charIsDlg = true; qs.book = Math.max(0, (qs.book || 0) - 1); isQuote = true; }
@@ -6590,8 +6884,8 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           </div>
         </header>`;
 
-      const quoteState = { curly: false, guillemet: false, straight: false, corner: false, book: 0, lenticular: 0, square: 0 };
-      const fmtQuoteCtx = { inQuote: false };
+      const quoteState = { curly: false, guillemet: false, straight: false, corner: 0, doubleCorner: 0, book: 0, lenticular: 0, square: 0 };
+      const fmtQuoteCtx = { inQuote: false, depth: 0, innerOpen: false };
       const MAX_QUOTE_CARRY = 15;
       let carriedParas = 0;
       const hasMatchingCloseAhead = (startIdx, openCh, closeCh, initialDepth) => {
@@ -6613,15 +6907,17 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       for (let pIdx = 0; pIdx < ch.paragraphs.length; pIdx++) {
         const p = ch.paragraphs[pIdx];
         const mainText = (p.text && p.text.trim()) ? formatTranslatedQuotes(p.text, fmtQuoteCtx) : p.source;
-        // Chỉ giữ ngoặc 《》/【】/[] qua nhiều đoạn khi thực sự có dấu đóng khớp ở các đoạn tiếp theo (tránh lan màu nếu sót ngoặc)
+        // Chỉ giữ ngoặc 「」/『』/《》/【】/[] qua nhiều đoạn khi thực sự có dấu đóng khớp ở các đoạn tiếp theo (tránh lan màu nếu sót ngoặc)
+        if (quoteState.corner > 0 && !hasMatchingCloseAhead(pIdx, '「', '」', quoteState.corner)) quoteState.corner = 0;
+        if (quoteState.doubleCorner > 0 && !hasMatchingCloseAhead(pIdx, '『', '』', quoteState.doubleCorner)) quoteState.doubleCorner = 0;
         if (quoteState.book > 0 && !hasMatchingCloseAhead(pIdx, '《', '》', quoteState.book)) quoteState.book = 0;
         if (quoteState.lenticular > 0 && !hasMatchingCloseAhead(pIdx, '【', '】', quoteState.lenticular)) quoteState.lenticular = 0;
         if (quoteState.square > 0 && !hasMatchingCloseAhead(pIdx, '[', ']', quoteState.square)) quoteState.square = 0;
-        if (quoteState.curly || quoteState.guillemet || quoteState.straight || quoteState.corner || quoteState.book || quoteState.lenticular || quoteState.square) {
+        if (isAnyQuoteOpen(quoteState)) {
           carriedParas++;
           if (carriedParas > MAX_QUOTE_CARRY) {
-            quoteState.curly = quoteState.guillemet = quoteState.straight = quoteState.corner = false;
-            quoteState.book = quoteState.lenticular = quoteState.square = 0;
+            quoteState.curly = quoteState.guillemet = quoteState.straight = false;
+            quoteState.corner = quoteState.doubleCorner = quoteState.book = quoteState.lenticular = quoteState.square = 0;
             carriedParas = 0;
           }
         } else {
@@ -6840,7 +7136,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
               </div>
               <div class="flex items-center gap-1.5">
                 <span class="text-[11px] text-slate-400 shrink-0">Gọi đối phương:</span>
-                <input type="text" data-pr-field="address" data-pr-id="${r.id}" value="${escapeHtml(r.address)}" class="w-full text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1" />
+                <input type="text" data-pr-field="address" data-pr-id="${r.id}" value="${escapeHtml(r.address)}" placeholder="VD: cô / tiểu thư Louisa" class="w-full text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1" />
               </div>
               <div class="flex items-center gap-1.5">
                 <span class="text-[11px] text-slate-400 shrink-0">Ghi chú:</span>
@@ -6877,7 +7173,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           const lastN = firstN + chunk.length - 1;
           setLoading(true, `AI đang quét xưng hô: lô ${b + 1}/${totalBatches}`, `Đang phân tích Chương ${firstN}–${lastN}...`);
 
-          const systemInstruction = `${state.corePrompt.trim()}\n\n[PRONOUN EXTRACTION]\nPhân tích hội thoại trong các chương truyện để trích xuất bảng xưng hô giữa các cặp nhân vật (A nói với B). Chỉ trả về JSON thuần theo schema. Không bịa đặt cặp nhân vật không có tương tác rõ ràng; ưu tiên dùng tên nhân vật thống nhất trong known_characters hoặc Glossary.`;
+          const systemInstruction = `${state.corePrompt.trim()}\n\n[PRONOUN EXTRACTION]\nPhân tích hội thoại trong các chương truyện để trích xuất bảng xưng hô giữa các cặp nhân vật (A nói với B). Chỉ trả về JSON thuần theo schema. Không bịa đặt cặp nhân vật không có tương tác rõ ràng; ưu tiên dùng tên nhân vật thống nhất trong known_characters hoặc Glossary.\nQUAN TRỌNG: Trường "address" (cách gọi đối phương) BẮT BUỘC phải có đại từ nhân xưng chung (như cô, anh, cậu, ngài, ngươi, ông, bà...); nếu nhân vật còn được gọi bằng danh xưng/tên riêng thì ghi dạng "đại từ chung / danh xưng" (VD: "cô / tiểu thư Louisa", "ngài / Giáo sĩ Augus"), KHÔNG chỉ ghi mỗi danh xưng thiếu đại từ chung. Ghi chức danh/biệt danh nhận diện vào "note" nếu có.`;
           const userPayload = {
             task: 'EXTRACT_CHARACTER_PRONOUN_MAPPINGS',
             target_language: state.storyMeta?.targetLang || 'Tiếng Việt',
@@ -6898,8 +7194,8 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
                   from: 'string (tên nhân vật nói)',
                   to: 'string (tên nhân vật nghe)',
                   self: 'string (cách from tự xưng, VD: tôi, ta, con)',
-                  address: 'string (cách from gọi to, VD: ngài, ngươi, sư phụ)',
-                  note: 'string (ngắn gọn, tùy chọn)'
+                  address: 'string (BẮT BUỘC có đại từ chung; nếu có danh xưng ghi dạng "đại từ chung / danh xưng", VD: "cô / tiểu thư Louisa", "ngài / Giáo sĩ Augus")',
+                  note: 'string (ngắn gọn: chức danh/biệt danh hoặc ngữ cảnh, VD: "Lão giáo sĩ / Giáo sĩ")'
                 }
               ]
             }
@@ -8082,7 +8378,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           _readerHydratedBlock = block;
           _readerHydratedOrigHtml = pBody.innerHTML;
           const dialogueEnabled = !state.readerPrefs || state.readerPrefs.dialogueEnabled !== false;
-          const qs = { curly: false, guillemet: false, straight: false, corner: false, book: false, lenticular: false, square: false };
+          const qs = { curly: false, guillemet: false, straight: false, corner: 0, doubleCorner: 0, book: 0, lenticular: 0, square: 0 };
           const dlgFlags = flagDialogueTokens(tokens, qs);
           const editedBadge = p.modified
             ? `<span class="inline-block ml-1.5 px-1.5 py-0.5 text-[10px] font-sans font-medium rounded bg-amber-500/20 text-amber-500 align-middle">Đã sửa</span>`
@@ -9274,7 +9570,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       document.getElementById('settingAutoBackupEnabled').addEventListener('change', e => {
         state.autoBackupEnabled = e.target.checked;
         saveProject();
-        showToast(state.autoBackupEnabled ? `Đã bật tự động sao lưu sau mỗi ${state.autoBackupInterval || 10} chương.` : 'Đã tắt tự động sao lưu.', 'info');
+        showToast(state.autoBackupEnabled ? `Đã bật tự động sao lưu vào IndexedDB sau mỗi ${state.autoBackupInterval || 10} chương.` : 'Đã tắt tự động sao lưu.', 'info');
       });
 
       document.getElementById('settingAutoBackupInterval').addEventListener('change', e => {
@@ -9336,7 +9632,47 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         state.autoBackupCounter = 0;
         saveLightweightPrefs();
         downloadProjectBackup();
-        showToast('Đã lưu file dự án JSON!', 'success');
+        showToast('Đã xuất toàn bộ dự án (.json)!', 'success');
+      });
+
+      document.getElementById('btnBackupTranslatedOnly').addEventListener('click', () => {
+        const count = downloadTranslatedFixBackup();
+        showToast(`Đã xuất gói Fix gọn (${count.toLocaleString()} chương đã dịch + Glossary, Xưng hô, Ngữ cảnh, Prompt)!`, 'success');
+      });
+
+      document.getElementById('btnCreateSnapshotNow').addEventListener('click', async () => {
+        if (isStateEmptyProject(state)) {
+          showToast('Chưa có dự án nào để sao lưu.', 'warn');
+          return;
+        }
+        await flushProjectToIDB();
+        const rec = await createProjectSnapshotInIDB('Thủ công');
+        if (rec) {
+          await renderProjectSnapshots();
+          showToast('Đã tạo mốc sao lưu mới trong IndexedDB!', 'success');
+        } else {
+          showToast('Không thể tạo mốc sao lưu (kiểm tra dung lượng trình duyệt).', 'error');
+        }
+      });
+
+      document.getElementById('projectSnapshotsContainer').addEventListener('click', async e => {
+        const restoreBtn = e.target.closest('[data-snap-restore]');
+        if (restoreBtn) {
+          await restoreProjectSnapshotFromIDB(restoreBtn.dataset.snapRestore);
+          return;
+        }
+        const dlBtn = e.target.closest('[data-snap-download]');
+        if (dlBtn) {
+          await downloadProjectSnapshotFromIDB(dlBtn.dataset.snapDownload);
+          return;
+        }
+        const delBtn = e.target.closest('[data-snap-delete]');
+        if (delBtn) {
+          if (!confirm('Xóa mốc sao lưu này khỏi IndexedDB?')) return;
+          await deleteProjectSnapshotFromIDB(delBtn.dataset.snapDelete);
+          await renderProjectSnapshots();
+          showToast('Đã xóa mốc sao lưu.', 'info');
+        }
       });
 
       document.getElementById('inputRestoreProject').addEventListener('change', async e => {
@@ -9361,7 +9697,8 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           await flushProjectToIDB();
           renderAll();
           renderProjectsModal();
-          showToast(`Đã mở dự án: ${state.storyMeta?.title || state.storyMeta?.originalTitle || file.name}`, 'success');
+          const modeNote = parsed.exportMode === 'translated_only' ? ` (gói Fix: ${state.chapters.length} chương đã dịch)` : '';
+          showToast(`Đã mở dự án: ${state.storyMeta?.title || state.storyMeta?.originalTitle || file.name}${modeNote}`, 'success');
         } catch (err) {
           showToast(err.message || 'Không thể đọc file dự án.', 'error');
         } finally {
@@ -9410,8 +9747,9 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
 
       document.getElementById('btnSaveProjectNow').addEventListener('click', async () => {
         await flushProjectToIDB();
+        await createProjectSnapshotInIDB('Lưu vào web');
         renderProjectsModal();
-        showToast('Đã lưu dự án vào IndexedDB thành công!', 'success');
+        showToast('Đã đồng bộ & tạo mốc sao lưu trong IndexedDB!', 'success');
       });
       document.getElementById('projectsListContainer').addEventListener('click', async e => {
         const openBtn = e.target.closest('[data-proj-open]');
