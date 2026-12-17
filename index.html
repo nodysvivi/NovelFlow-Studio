@@ -7201,7 +7201,12 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       if (!f || !t || f.toLowerCase() === t.toLowerCase() || (!s && !a)) return false;
       state.pronounRules = Array.isArray(state.pronounRules) ? state.pronounRules : [];
       const key = normPronounKey(f, t);
-      if (state.pronounRules.some(r => normPronounKey(r.from, r.to) === key)) return false;
+      const existing = state.pronounRules.find(r => normPronounKey(resolveName(r.from), resolveName(r.to)) === key);
+      if (existing) {
+        existing.from = f;
+        existing.to = t;
+        return false;
+      }
       state.pronounRules.push({
         id: 'pr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         from: f,
@@ -7222,7 +7227,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       if (!f || !t || f.toLowerCase() === t.toLowerCase() || (!s && !a)) return 'skip';
       state.pronounRules = Array.isArray(state.pronounRules) ? state.pronounRules : [];
       const key = normPronounKey(f, t);
-      const existing = state.pronounRules.find(r => normPronounKey(r.from, r.to) === key);
+      const existing = state.pronounRules.find(r => normPronounKey(resolveName(r.from), resolveName(r.to)) === key);
       if (existing) {
         existing.from = f;
         existing.to = t;
@@ -7400,7 +7405,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           const lastN = firstN + chunk.length - 1;
           setLoading(true, `AI đang quét xưng hô: lô ${b + 1}/${totalBatches}`, `Đang phân tích Chương ${firstN}–${lastN}...`);
 
-          const systemInstruction = `${state.corePrompt.trim()}\n\n[PRONOUN EXTRACTION]\nPhân tích hội thoại trong các chương truyện để trích xuất bảng xưng hô giữa các cặp nhân vật (A nói với B). Chỉ trả về JSON thuần theo schema. Không bịa đặt cặp nhân vật không có tương tác rõ ràng; ưu tiên dùng tên nhân vật thống nhất trong known_characters hoặc Glossary.\nQUAN TRỌNG: Trường "address" (cách gọi đối phương) BẮT BUỘC phải có đại từ nhân xưng chung (như cô, anh, cậu, ngài, ngươi, ông, bà...); nếu nhân vật còn được gọi bằng danh xưng/tên riêng thì ghi dạng "đại từ chung / danh xưng" (VD: "cô / tiểu thư Louisa", "ngài / Giáo sĩ Augus"), KHÔNG chỉ ghi mỗi danh xưng thiếu đại từ chung. Ghi chức danh/biệt danh nhận diện vào "note" nếu có.`;
+          const systemInstruction = `${state.corePrompt.trim()}\n\n[PRONOUN EXTRACTION]\nPhân tích hội thoại trong các chương truyện để trích xuất bảng xưng hô giữa các cặp nhân vật (A nói với B). Chỉ trả về JSON thuần theo schema. Không bịa đặt cặp nhân vật không có tương tác rõ ràng; BẮT BUỘC dùng TÊN ĐẦY ĐỦ chuẩn theo known_characters hoặc Glossary cho cả "from" và "to" (không viết tắt hay gọi ngắn nếu nhân vật đã có tên đầy đủ trong Glossary).\nQUAN TRỌNG: Trường "address" (cách gọi đối phương) BẮT BUỘC phải có đại từ nhân xưng chung (như cô, anh, cậu, ngài, ngươi, ông, bà...); nếu nhân vật còn được gọi bằng danh xưng/tên riêng thì ghi dạng "đại từ chung / danh xưng" (VD: "cô / tiểu thư Louisa", "ngài / Giáo sĩ Augus"), KHÔNG chỉ ghi mỗi danh xưng thiếu đại từ chung. Ghi chức danh/biệt danh nhận diện vào "note" nếu có.`;
           const userPayload = {
             task: 'EXTRACT_CHARACTER_PRONOUN_MAPPINGS',
             target_language: state.storyMeta?.targetLang || 'Tiếng Việt',
