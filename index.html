@@ -3161,8 +3161,66 @@ CÁCH GHI MỖI MỤC:
       return { active, hiddenCount, windowSize, anchorIdx: safeAnchor, endIdx };
     }
 
+    const CHARACTER_LIST_RULE = 'ONLY named characters with proper names/nicknames (e.g., "Shade", "Jack Mập", "Tiểu Franklin", "Giáo sư Rogers"). STRICTLY EXCLUDE unnamed/generic mobs, roles, or descriptions (e.g., "gã đầu bếp mập", "người hầu gái tầng ba", "phu nhân sau cánh cửa", "tên lính", "người đàn ông", "cô gái", "đám đông"). Capitalize the first letter.';
+
+    function sanitizeChapterCharacters(list) {
+      if (!Array.isArray(list) || !list.length) return [];
+      const glossaryCharMap = new Map();
+      for (const g of (state.glossary || [])) {
+        if (g.category === 'Nhân vật' && g.target) {
+          const t = String(g.target).trim();
+          if (t) glossaryCharMap.set(t.toLowerCase(), t);
+        }
+      }
+
+      const genericLeadRe = /^(?:người|kẻ|gã|tên|đám|nhóm|bọn|lũ|một|hai|ba|nhiều|các|những|vị|con|đứa|cậu|cô|anh|chị|ông|bà|lão|tiểu|chàng|nàng|thiếu\s*niên|thiếu\s*nữ|phụ\s*nữ|đàn\s*ông|đàn\s*bà|phu\s*nhân|tiểu\s*thư|công\s*tử|quý\s*tộc|hầu\s*gái|người\s*hầu|đầu\s*bếp|lính|binh\s*sĩ|cảnh\s*sát|thị\s*vệ|hộ\s*vệ|quản\s*gia|chủ\s*quán|khách|giọng\s*nói|bóng\s*người|nhân\s*vật|kẻ\s*địch|hung\s*thủ|nạn\s*nhân)(?:\s|$)/i;
+      const genericStandaloneRe = /^(?:hắn|anh\s*ta|cô\s*ta|ông\s*ta|bà\s*ta|gã|y|nàng|chàng|tôi|ta|ngươi|họ|chúng|đám\s*đông|quần\s*chúng|người\s*qua\s*đường|vô\s*danh|bí\s*ẩn|không\s*rõ|nhân\s*vật\s*chính|main|mc)$/i;
+      const hasUpper = (s) => /[\p{Lu}]/u.test(s);
+
+      const seen = new Set();
+      const out = [];
+      for (const raw of list) {
+        let name = String(raw || '').replace(/\s+/g, ' ').trim();
+        if (!name || name.length > 48) continue;
+
+        const low = name.toLowerCase();
+        // Always keep exact matches from Glossary (Nhân vật) and normalize casing
+        if (glossaryCharMap.has(low)) {
+          const canonical = glossaryCharMap.get(low);
+          if (!seen.has(low)) {
+            seen.add(low);
+            out.push(canonical);
+          }
+          continue;
+        }
+
+        if (genericStandaloneRe.test(low)) continue;
+        // Must contain at least one uppercase letter (excludes all-lowercase generic descriptions like "phu nhân sau cánh cửa", "gã đầu bếp mập")
+        if (!hasUpper(name)) continue;
+
+        // If it starts with a generic role/mob word (even if first letter was capitalized), require a proper capitalized word AFTER the first word
+        if (genericLeadRe.test(name)) {
+          const words = name.split(' ').filter(Boolean);
+          const hasProperAfterFirst = words.slice(1).some(w => /^[\p{Lu}]/u.test(w));
+          if (!hasProperAfterFirst) continue;
+        }
+
+        // Normalize leading lowercase prefix when followed by proper name (e.g. "tiểu Franklin" -> "Tiểu Franklin")
+        if (/^[\p{Ll}]/u.test(name)) {
+          name = name.charAt(0).toUpperCase() + name.slice(1);
+        }
+
+        const key = name.toLowerCase();
+        if (!seen.has(key)) {
+          seen.add(key);
+          out.push(name);
+        }
+      }
+      return out;
+    }
+
     function buildBatchSummaryPayload(chapters) {
-      const systemInstruction = `${state.corePrompt.trim()}\n\nSummarize each novel chapter concisely in the target language for rolling translation context (2-4 factual sentences capturing plot progression, key characters, locations, items, and unresolved hooks) and list character names appearing in each chapter. Return ONLY JSON matching the schema.`;
+      const systemInstruction = `${state.corePrompt.trim()}\n\nSummarize each novel chapter concisely in the target language for rolling translation context (2-4 factual sentences capturing plot progression, key characters, locations, items, and unresolved hooks) and list ONLY named characters appearing in each chapter (${CHARACTER_LIST_RULE}). Return ONLY JSON matching the schema.`;
       const userPayload = {
         task: 'BATCH_CHAPTER_CONTEXT_SUMMARIZATION',
         target_language: state.storyMeta.targetLang || 'Tiếng Việt',
@@ -3180,7 +3238,7 @@ CÁCH GHI MỖI MỤC:
               chapter_id: 'string (must match input)',
               translated_title: 'string (concise chapter title in target language)',
               summary: 'string (2-4 concise sentences in target language)',
-              characters: ['string (names of characters appearing in this chapter, in target language)']
+              characters: [`string (${CHARACTER_LIST_RULE})`]
             }
           ]
         }
@@ -3270,7 +3328,7 @@ CÁCH GHI MỖI MỤC:
               chapter_id: 'string (must match input)',
               translated_title: 'string',
               paragraphs: [{ id: 'string (must match input)', translated: 'string' }],
-              characters: ['string (names of characters appearing in this chapter, in target language)'],
+              characters: [`string (${CHARACTER_LIST_RULE})`],
               summary: 'string (2-4 concise sentences in target language for dynamic context)',
               suggested_new_terms: [{ source: 'string', target: 'string', category: 'string', note: 'string' }],
               ...(state.autoAddPronouns ? {
@@ -4075,7 +4133,7 @@ CÁCH GHI MỖI MỤC:
       if (!ch) return { applied: false, newTerms: 0 };
       if (resCh.translated_title) ch.translatedTitle = resCh.translated_title;
       if (Array.isArray(resCh.characters)) {
-        ch.characters = resCh.characters.map(x => String(x || '').trim()).filter(Boolean);
+        ch.characters = sanitizeChapterCharacters(resCh.characters);
       }
       if (resCh.summary && (state.autoUpdateSummary !== false || !ch.summary)) ch.summary = resCh.summary;
       ch.status = 'translated';
@@ -4434,7 +4492,7 @@ CÁCH GHI MỖI MỤC:
       const ch = state.chapters.find(c => c.id === chapterId);
       if (!ch) return;
       const text = ch.paragraphs.map(p => (p.text && p.text.trim()) ? p.text : p.source).join('\n');
-      const systemInstruction = `${state.corePrompt.trim()}\n\nExtract ONLY the list of character names appearing in this chapter (in the target language). Return ONLY JSON: {"characters": ["Name 1", "Name 2"]}.`;
+      const systemInstruction = `${state.corePrompt.trim()}\n\nExtract ONLY the list of named characters appearing in this chapter (${CHARACTER_LIST_RULE}). Return ONLY JSON: {"characters": ["Name 1", "Name 2"]}.`;
       const userContent = JSON.stringify({
         task: 'EXTRACT_CHAPTER_CHARACTERS',
         title: ch.translatedTitle || ch.title,
@@ -4446,9 +4504,7 @@ CÁCH GHI MỖI MỤC:
         const result = await callLLM(systemInstruction, userContent, () => ({
           characters: state.glossary.filter(g => g.category === 'Nhân vật').slice(0, 4).map(g => g.target)
         }));
-        const chars = Array.isArray(result?.characters)
-          ? result.characters.map(x => String(x || '').trim()).filter(Boolean)
-          : [];
+        const chars = sanitizeChapterCharacters(result?.characters);
         ch.characters = chars;
         saveProject();
         renderReaderTab();
@@ -5048,7 +5104,7 @@ CÁCH GHI MỖI MỤC:
                 ch.translatedTitle = String(item.translated_title).trim();
               }
               if (Array.isArray(item.characters) && item.characters.length) {
-                ch.characters = item.characters.map(x => String(x).trim()).filter(Boolean);
+                ch.characters = sanitizeChapterCharacters(item.characters);
               }
             }
             saveProject();
@@ -6523,11 +6579,14 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           ${!hasTranslation ? `<p class="text-xs text-amber-500 font-sans pt-1">Chương này chưa được dịch — đang hiển thị văn bản gốc.</p>` : ''}
           <div class="pt-1.5 flex items-center justify-center flex-wrap gap-1.5 font-sans">
             <span class="text-[11px] opacity-75">Nhân vật xuất hiện:</span>
-            ${Array.isArray(ch.characters) && ch.characters.length
-              ? ch.characters.map(name => `<span class="reader-char-badge px-2.5 py-0.5 rounded-full text-[11px] font-semibold">${escapeHtml(name)}</span>`).join('')
-              : (hasTranslation
-                  ? `<button data-backfill-chars="${ch.id}" type="button" class="reader-backfill-btn px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition">+ Cập nhật nhân vật (không dịch lại)</button>`
-                  : '<span class="text-[11px] opacity-50">—</span>')}
+            ${(() => {
+              const cleanChars = sanitizeChapterCharacters(ch.characters);
+              return cleanChars.length
+                ? cleanChars.map(name => `<span class="reader-char-badge px-2.5 py-0.5 rounded-full text-[11px] font-semibold">${escapeHtml(name)}</span>`).join('')
+                : (hasTranslation
+                    ? `<button data-backfill-chars="${ch.id}" type="button" class="reader-backfill-btn px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition">+ Cập nhật nhân vật (không dịch lại)</button>`
+                    : '<span class="text-[11px] opacity-50">—</span>');
+            })()}
           </div>
         </header>`;
 
