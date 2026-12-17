@@ -3463,6 +3463,51 @@ CÁCH GHI MỖI MỤC:
 
     const CHARACTER_LIST_RULE = 'ONLY named characters with proper names/nicknames — ALWAYS prefer their FULL canonical name from the Glossary/story whenever known (e.g., "Dorothy Louisa" instead of "Louisa", "Bill Schneider" instead of "Schneider", "Lart Augus" instead of "Augus", "Lâm Mặc", "Tô Thanh Tuyết", "Jack Mập"). STRICTLY EXCLUDE unnamed/generic mobs, roles, or descriptions (e.g., "gã đầu bếp mập", "người hầu gái tầng ba", "phu nhân sau cánh cửa", "tên lính", "người đàn ông", "cô gái", "đám đông"). Capitalize the first letter.';
 
+    function buildGlossaryFullNameResolver() {
+      const titleTokens = new Set([
+        'ngài', 'ông', 'bà', 'cô', 'chú', 'bác', 'anh', 'chị', 'tiểu', 'lão', 'đại',
+        'tiểu thư', 'phu nhân', 'bác sĩ', 'giáo sư', 'giáo sĩ', 'thám tử', 'cảnh sát',
+        'thư', 'sĩ', 'sư', 'tử', 'phu', 'nhân', 'sư huynh', 'sư tỷ', 'sư đệ', 'sư muội',
+        'huynh', 'tỷ', 'đệ', 'muội', 'trưởng', 'tổ', 'giám', 'đốc', 'tổng', 'chưởng', 'môn',
+        'quý', 'người', 'kẻ', 'gã', 'tên', 'vị', 'nữ', 'nam', 'nhà', 'thầy'
+      ]);
+      const fullNames = [];
+      for (const g of (state.glossary || [])) {
+        if (g.category === 'Nhân vật' && g.target) {
+          const t = String(g.target).replace(/\s+/g, ' ').trim();
+          if (t && t.includes(' ') && t.length <= 42) fullNames.push(t);
+        }
+      }
+      const tokenToFull = new Map();
+      for (const fn of fullNames) {
+        const toks = fn.split(' ').map(w => w.replace(/^['"「『(]+|['"」』),.:;!?]+$/g, '')).filter(Boolean);
+        const nonTitle = toks.filter(w => w.length >= 3 && !titleTokens.has(w.toLowerCase()));
+        if (nonTitle.length < 2) continue;
+        for (const w of nonTitle) {
+          const k = w.toLowerCase();
+          if (!tokenToFull.has(k)) tokenToFull.set(k, new Set());
+          tokenToFull.get(k).add(fn);
+        }
+      }
+      return (rawName) => {
+        const clean = String(rawName || '').replace(/\s+/g, ' ').trim();
+        if (!clean) return '';
+        const toks = clean.split(' ').map(w => w.replace(/^['"「『(]+|['"」』),.:;!?]+$/g, '')).filter(Boolean);
+        const nonTitle = toks.filter(w => w.length >= 3 && !titleTokens.has(w.toLowerCase()));
+        if (nonTitle.length === 1) {
+          const candidates = tokenToFull.get(nonTitle[0].toLowerCase());
+          if (candidates && candidates.size === 1) {
+            return Array.from(candidates)[0];
+          }
+        }
+        return clean;
+      };
+    }
+
+    function resolveCanonicalCharacterName(rawName) {
+      return buildGlossaryFullNameResolver()(rawName);
+    }
+
     function sanitizeChapterCharacters(list) {
       if (!Array.isArray(list) || !list.length) return [];
       const glossaryCharMap = new Map();
@@ -3704,7 +3749,7 @@ CÁCH GHI MỖI MỤC:
               summary: 'string (2-4 concise sentences in target language for dynamic context)',
               suggested_new_terms: [{ source: 'string', target: 'string', category: 'string', note: 'string' }],
               ...(state.autoAddPronouns ? {
-                suggested_new_pronouns: [{ from: 'string (tên chuẩn speaker)', to: 'string (tên chuẩn listener)', self: 'string (tự xưng, VD: tôi, ta)', address: 'string (BẮT BUỘC có đại từ chung; nếu có danh xưng ghi dạng "đại từ chung / danh xưng", VD: "cô / tiểu thư Louisa", "ngài / Giáo sĩ Augus", "huynh / Lâm sư huynh", "ngài / Lão tổ")', note: 'string (chức danh/biệt danh nhận diện, VD: "Lão giáo sĩ / Giáo sĩ", "Chưởng môn / Sư tôn")' }]
+                suggested_new_pronouns: [{ from: 'string (TÊN ĐẦY ĐỦ chuẩn theo Glossary của speaker)', to: 'string (TÊN ĐẦY ĐỦ chuẩn theo Glossary của listener)', self: 'string (tự xưng, VD: tôi, ta)', address: 'string (BẮT BUỘC có đại từ chung; nếu có danh xưng ghi dạng "đại từ chung / danh xưng", VD: "cô / tiểu thư Louisa", "ngài / Giáo sĩ Augus", "huynh / Lâm sư huynh", "ngài / Lão tổ")', note: 'string (chức danh/biệt danh nhận diện, VD: "Lão giáo sĩ / Giáo sĩ", "Chưởng môn / Sư tôn")' }]
               } : {})
             }
           ]
@@ -7148,8 +7193,9 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
     }
 
     function upsertPronounRuleIfNew(from, to, self, address, note = '') {
-      const f = String(from || '').trim();
-      const t = String(to || '').trim();
+      const resolveName = buildGlossaryFullNameResolver();
+      const f = resolveName(from);
+      const t = resolveName(to);
       const s = String(self || '').trim();
       const a = String(address || '').trim();
       if (!f || !t || f.toLowerCase() === t.toLowerCase() || (!s && !a)) return false;
@@ -7168,8 +7214,9 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
     }
 
     function upsertPronounRuleForce(from, to, self, address, note = '') {
-      const f = String(from || '').trim();
-      const t = String(to || '').trim();
+      const resolveName = buildGlossaryFullNameResolver();
+      const f = resolveName(from);
+      const t = resolveName(to);
       const s = String(self || '').trim();
       const a = String(address || '').trim();
       if (!f || !t || f.toLowerCase() === t.toLowerCase() || (!s && !a)) return 'skip';
@@ -7196,9 +7243,10 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
     }
 
     function collectKnownCharacterNames() {
+      const resolveName = buildGlossaryFullNameResolver();
       const counts = new Map();
       const addName = (name, weight = 1) => {
-        const clean = String(name || '').trim();
+        const clean = resolveName(name);
         if (!clean || clean.length < 2) return;
         const key = clean.toLowerCase();
         const prev = counts.get(key);
