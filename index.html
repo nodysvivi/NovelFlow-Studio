@@ -1148,6 +1148,15 @@
             </button>
           </div>
 
+          <input id="inputRestoreProject" type="file" accept=".json" class="hidden" />
+
+          <!-- Nút lớn nổi bật khi chưa có dự án nào đang mở -->
+          <div id="emptyProjectOpenJsonWrap" class="hidden pt-2 border-t border-slate-200/70 dark:border-slate-800/80">
+            <label for="inputRestoreProject" class="w-full py-3.5 px-4 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:from-emerald-500 hover:to-teal-400 text-white text-sm font-bold flex items-center justify-center gap-2 transition shadow-lg shadow-emerald-500/25 cursor-pointer">
+              <i data-lucide="folder-open" class="w-4 h-4"></i> Mở file dự án (.json)
+            </label>
+          </div>
+
           <div id="currentProjectFieldsWrap" class="space-y-2.5 pt-2 border-t border-slate-200/70 dark:border-slate-800/80">
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
@@ -1170,9 +1179,8 @@
               <button id="btnBackupTranslatedOnly" class="py-2 px-2.5 rounded-xl bg-white dark:bg-slate-900 border border-indigo-500/40 hover:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 text-xs font-semibold flex items-center justify-center gap-1.5 transition" title="Chỉ xuất các chương đã dịch + Glossary, Khóa xưng hô, Ngữ cảnh, Prompt (nhẹ, dùng để fix lỗi)">
                 <i data-lucide="wrench" class="w-3.5 h-3.5"></i> Xuất gói Fix (.json)
               </button>
-              <label class="py-2 px-2.5 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5 transition cursor-pointer">
-                <i data-lucide="folder-open" class="w-3.5 h-3.5 text-emerald-500"></i> Mở .json
-                <input id="inputRestoreProject" type="file" accept=".json" class="hidden" />
+              <label for="inputRestoreProject" class="py-2 px-2.5 rounded-xl bg-emerald-600/15 hover:bg-emerald-600/25 border border-emerald-500/50 text-emerald-700 dark:text-emerald-300 text-xs font-bold flex items-center justify-center gap-1.5 transition cursor-pointer" title="Mở dự án mới hoặc cập nhật/gộp gói Fix (.json) vào truyện hiện tại">
+                <i data-lucide="folder-open" class="w-3.5 h-3.5 text-emerald-500"></i> Mở / Cập nhật .json
               </label>
               <button id="btnClearProjectSettings" class="py-2 px-2.5 rounded-xl text-xs font-medium text-rose-500 hover:bg-rose-500/10 border border-rose-500/30 flex items-center justify-center gap-1.5 transition">
                 <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Xóa sạch nội dung
@@ -1182,7 +1190,7 @@
         </div>
 
         <!-- Khối 2: Lịch sử sao lưu & Hoàn tác dự án (IndexedDB) -->
-        <div class="space-y-2.5">
+        <div id="projectSnapshotsSection" class="space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <div>
               <span class="text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">Lịch sử sao lưu & Hoàn tác (IndexedDB)</span>
@@ -1207,6 +1215,51 @@
 
       <div class="px-4 py-2.5 border-t border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 text-[11px] text-slate-500 dark:text-slate-400 shrink-0">
         Tự động lưu từng chương vào <strong>IndexedDB</strong> của trình duyệt. Nên xuất file <code>.json</code> định kỳ nếu muốn chuyển máy hoặc dọn bộ nhớ web.
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CHỌN CÁCH NHẬP FILE .JSON (CẬP NHẬT DỰ ÁN HIỆN TẠI VS MỞ DỰ ÁN MỚI) -->
+  <div id="modalJsonImportChoice" class="fixed inset-0 z-[60] hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
+            <i data-lucide="git-merge" class="w-5 h-5 text-emerald-500 shrink-0"></i>
+            <span>Xử lý file dự án .json</span>
+          </h3>
+          <p id="jsonImportFileInfo" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 break-words"></p>
+        </div>
+        <button id="btnCloseJsonImportChoice" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div id="jsonImportMatchSummary" class="rounded-xl border border-emerald-500/30 bg-emerald-500/[0.06] dark:bg-emerald-950/25 p-3 text-xs space-y-1.5"></div>
+
+      <div class="space-y-2 rounded-xl border border-slate-200 dark:border-slate-800 p-3 bg-slate-50/70 dark:bg-slate-950/40">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Tùy chọn khi cập nhật vào truyện đang mở</div>
+        <label class="flex items-center gap-2 text-xs cursor-pointer">
+          <input id="chkJsonMergeChapters" type="checkbox" checked class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+          <span>Cập nhật các chương khớp (giữ nguyên toàn bộ chương chưa dịch còn lại)</span>
+        </label>
+        <label class="flex items-center gap-2 text-xs cursor-pointer">
+          <input id="chkJsonMergeGlossary" type="checkbox" checked class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+          <span>Cập nhật Glossary & Khóa xưng hô từ file mới</span>
+        </label>
+        <label class="flex items-center gap-2 text-xs cursor-pointer">
+          <input id="chkJsonMergePrompts" type="checkbox" checked class="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+          <span>Cập nhật Story Prompt, Core Prompt & Lịch sử sửa nhanh</span>
+        </label>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2 pt-1">
+        <button id="btnJsonMergeIntoCurrent" type="button" class="flex-1 py-2.5 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition shadow-md shadow-emerald-500/20">
+          <i data-lucide="git-merge" class="w-4 h-4"></i> Cập nhật vào dự án hiện tại
+        </button>
+        <button id="btnJsonOpenAsNew" type="button" class="sm:w-auto py-2.5 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+          <i data-lucide="folder-plus" class="w-4 h-4 text-indigo-500"></i> Mở thành dự án mới
+        </button>
       </div>
     </div>
   </div>
@@ -1262,6 +1315,10 @@
         AI đã so sánh bản dịch cũ với các đoạn bạn vừa sửa tay. Chọn các mục bạn muốn áp dụng vào Glossary:
       </p>
       <div id="glossaryDiffList" class="flex-1 overflow-y-auto space-y-2 pr-1"></div>
+      <label class="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 bg-indigo-500/[0.06] border border-indigo-500/25 rounded-xl px-3 py-2 cursor-pointer">
+        <input id="chkSyncGlossaryAfterApply" type="checkbox" checked class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+        <span><strong>Tự động đồng bộ</strong> thuật ngữ mới cho các chương đã dịch, tiêu đề & tóm tắt ngữ cảnh bị lệch</span>
+      </label>
       <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
         <button data-close-modal="modalGlossaryDiff" class="px-3.5 py-2 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Đóng</button>
         <button id="btnApplyGlossaryDiff" class="px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white">Áp dụng các mục đã chọn</button>
@@ -2979,19 +3036,32 @@ CÁCH GHI MỖI MỤC:
       const fieldsWrap = document.getElementById('currentProjectFieldsWrap');
       const saveNowBtn = document.getElementById('btnSaveProjectNow');
 
+      const emptyOpenWrap = document.getElementById('emptyProjectOpenJsonWrap');
+      const snapSection = document.getElementById('projectSnapshotsSection');
+
       if (isEmpty) {
         if (sumTitleEl) sumTitleEl.textContent = 'Chưa có dự án nào đang mở';
-        if (sumMetaEl) sumMetaEl.textContent = 'Hãy nhập file truyện, mở file .json hoặc chọn từ thư viện bên dưới.';
-        if (fieldsWrap) fieldsWrap.classList.add('opacity-50');
+        if (sumMetaEl) sumMetaEl.textContent = 'Hãy mở file .json, nhập file truyện hoặc chọn từ thư viện bên dưới.';
+        if (fieldsWrap) {
+          fieldsWrap.classList.add('hidden');
+          fieldsWrap.classList.remove('opacity-50');
+        }
+        if (emptyOpenWrap) emptyOpenWrap.classList.remove('hidden');
         if (saveNowBtn) saveNowBtn.classList.add('hidden');
+        if (snapSection) snapSection.classList.add('hidden');
       } else {
         const chTotal = state.chapters.length;
         const chTrans = state.chapters.filter(c => c.status === 'translated').length;
         const displayTitle = (state.storyMeta?.title || '').trim() || (state.storyMeta?.originalTitle || '').trim() || 'Truyện chưa đặt tên';
         if (sumTitleEl) sumTitleEl.textContent = displayTitle;
         if (sumMetaEl) sumMetaEl.textContent = `${chTrans.toLocaleString()}/${chTotal.toLocaleString()} chương đã dịch · ${state.glossary.length.toLocaleString()} glossary`;
-        if (fieldsWrap) fieldsWrap.classList.remove('opacity-50');
+        if (fieldsWrap) {
+          fieldsWrap.classList.remove('hidden');
+          fieldsWrap.classList.remove('opacity-50');
+        }
+        if (emptyOpenWrap) emptyOpenWrap.classList.add('hidden');
         if (saveNowBtn) saveNowBtn.classList.remove('hidden');
+        if (snapSection) snapSection.classList.remove('hidden');
       }
 
       renderProjectSnapshots();
@@ -3554,7 +3624,7 @@ CÁCH GHI MỖI MỤC:
         ? `\n\n[DIALOGUE QUOTES RULE]\nBắt buộc dùng cặp dấu ngoặc vuông 「 và 」 cho toàn bộ lời thoại (mở thoại bằng 「, đóng thoại bằng 」). Nếu một lời thoại kéo dài qua nhiều đoạn liên tiếp, chỉ mở 「 ở đầu đoạn đầu tiên và chỉ đóng 」 ở cuối đoạn cuối cùng. Không dùng dấu ngoặc kép "..." hay “...” cho lời thoại.`
         : '';
       const pronounLockRule = pronounLocksForPayload.length
-        ? `\n\n[PRONOUN LOCKS RULE]\nBắt buộc tuân thủ tuyệt đối danh sách pronoun_locks (speaker tự xưng là self_pronoun và gọi listener là address_as). Quy tắc này ưu tiên cao hơn mọi suy đoán từ ngữ cảnh tôn giáo, tuổi tác hay địa vị (tuyệt đối không tự ý đổi sang "con"/"cháu" nếu đã khóa là "tôi"/"ta").\n- Áp dụng cả khi nhân vật chỉ được gọi bằng chức danh/biệt danh (VD: Lão giáo sĩ / Giáo sĩ = Lart Augus, Bác sĩ = Bill Schneider, Tiểu thư = Dorothy Louisa...).\n- Nếu address_as có cả đại từ chung và danh xưng (VD: "cô / tiểu thư Louisa", "ngài / Giáo sĩ Augus"), dùng linh hoạt đại từ chung ("cô", "ngài") trong hội thoại tự nhiên và dùng danh xưng khi gọi trực tiếp hoặc nhấn mạnh lễ nghi. Nếu address_as chỉ ghi danh xưng (VD: "tiểu thư Louisa"), vẫn phải kết hợp đại từ nhân xưng chung tương ứng ("cô") thay vì lặp lại danh xưng cứng nhắc ở mọi câu.`
+        ? `\n\n[PRONOUN LOCKS RULE]\nBắt buộc tuân thủ tuyệt đối danh sách pronoun_locks (speaker tự xưng là self_pronoun và gọi listener là address_as). Quy tắc này có ĐỘ ƯU TIÊN CAO NHẤT — GHI ĐÈ mọi quy tắc xưng hô mâu thuẫn trong Story Prompt (VD: kể cả Story Prompt cấm "tôi"/"cậu" hoặc gợi ý "ta"/"ngươi") và ghi đè mọi suy đoán từ ngữ cảnh tôn giáo, tuổi tác hay địa vị (tuyệt đối không tự ý đổi sang "con"/"cháu" nếu đã khóa là "tôi"/"ta").\n- Áp dụng cả khi nhân vật chỉ được gọi bằng chức danh/biệt danh (VD: Lão giáo sĩ / Giáo sĩ = Lart Augus, Bác sĩ = Bill Schneider, Tiểu thư = Dorothy Louisa...).\n- Nếu address_as có cả đại từ chung và danh xưng (VD: "cô / tiểu thư Louisa", "ngài / Giáo sĩ Augus"), dùng linh hoạt đại từ chung ("cô", "ngài") trong hội thoại tự nhiên và dùng danh xưng khi gọi trực tiếp hoặc nhấn mạnh lễ nghi. Nếu address_as chỉ ghi danh xưng (VD: "tiểu thư Louisa"), vẫn phải kết hợp đại từ nhân xưng chung tương ứng ("cô") thay vì lặp lại danh xưng cứng nhắc ở mọi câu.`
         : '';
       const systemInstruction = `${state.corePrompt.trim()}\n\n[STORY TRANSLATION DIRECTIVES]\n${state.storyPrompt.trim()}${cornerQuoteRule}${pronounLockRule}`;
 
@@ -4408,15 +4478,42 @@ CÁCH GHI MỖI MỤC:
 
       if (Array.isArray(resCh.paragraphs)) {
         const quoteCtx = { inQuote: false };
+        const usedParaIds = new Set();
         resCh.paragraphs.forEach((rp, idx) => {
-          const targetPara = ch.paragraphs.find(p => p.id === rp.id) || ch.paragraphs[idx];
+          let targetPara = rp.id ? ch.paragraphs.find(p => p.id === rp.id) : null;
+          if (!targetPara || usedParaIds.has(targetPara.id)) {
+            const byIdx = ch.paragraphs[idx];
+            if (byIdx && !usedParaIds.has(byIdx.id)) {
+              targetPara = byIdx;
+            } else {
+              targetPara = ch.paragraphs.find(p => !usedParaIds.has(p.id) && (p.source || '').trim());
+            }
+          }
           if (targetPara && typeof rp.translated === 'string') {
+            usedParaIds.add(targetPara.id);
             const formatted = formatTranslatedQuotes(rp.translated, quoteCtx);
             targetPara.aiText = formatted;
             targetPara.text = formatted;
             targetPara.modified = false;
           }
         });
+        // Auto-split if LLM accidentally merged two consecutive paragraphs with blank line and left the next one empty
+        for (let i = 0; i < ch.paragraphs.length - 1; i++) {
+          const cur = ch.paragraphs[i];
+          const nxt = ch.paragraphs[i + 1];
+          if ((nxt.source || '').trim() && !(nxt.text || '').trim() && (cur.text || '').includes('\n\n')) {
+            const parts = cur.text.split(/\n{2,}/).map(s => s.trim()).filter(Boolean);
+            if (parts.length >= 2) {
+              cur.text = cur.aiText = parts[0];
+              nxt.text = nxt.aiText = parts.slice(1).join(' ');
+              nxt.modified = false;
+            }
+          }
+        }
+        const missingCount = ch.paragraphs.filter(p => (p.source || '').trim() && !(p.text || '').trim()).length;
+        if (missingCount > 0) {
+          showToast(`Cảnh báo: "${ch.translatedTitle || ch.title}" còn ${missingCount} đoạn bị trống sau khi dịch.`, 'warn');
+        }
       }
 
       let newTerms = 0;
@@ -8715,30 +8812,160 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         if (item) item.selected = cb.checked;
       });
 
-      document.getElementById('btnApplyGlossaryDiff').addEventListener('click', () => {
+      async function syncGlossaryTermsAcrossTranslated(terms) {
+        const validTerms = (terms || []).filter(t => t && String(t.source || '').trim() && String(t.target || '').trim());
+        if (!validTerms.length) return { updatedParas: 0, updatedMeta: 0 };
+
+        const paraJobs = [];
+        const metaJobs = [];
+        for (const ch of state.chapters) {
+          if (ch.status !== 'translated') continue;
+          const chMatchedTerms = validTerms.filter(t =>
+            (ch.title || '').includes(t.source) ||
+            (ch.paragraphs || []).some(p => (p.source || '').includes(t.source))
+          );
+          if (!chMatchedTerms.length) continue;
+
+          for (const p of (ch.paragraphs || [])) {
+            const pTerms = chMatchedTerms.filter(t =>
+              (p.source || '').includes(t.source) &&
+              !(p.text || '').toLowerCase().includes(t.target.toLowerCase())
+            );
+            if (pTerms.length && (p.text || '').trim()) {
+              paraJobs.push({ ch, p, terms: pTerms });
+            }
+          }
+          // Check title & summary if chapter uses any of these terms
+          const titleNeed = chMatchedTerms.some(t => (ch.title || '').includes(t.source) && !(ch.translatedTitle || '').toLowerCase().includes(t.target.toLowerCase()));
+          const sumNeed = !!(ch.summary && ch.summary.trim());
+          if (titleNeed || sumNeed) {
+            metaJobs.push({ ch, terms: chMatchedTerms });
+          }
+        }
+
+        if (!paraJobs.length && !metaJobs.length) {
+          showToast('Các chương đã dịch đều đã khớp thuật ngữ mới, không cần đồng bộ thêm.', 'info');
+          return { updatedParas: 0, updatedMeta: 0 };
+        }
+
+        setLoading(true, 'Đang đồng bộ thuật ngữ mới sang các chương đã dịch...', `${paraJobs.length} đoạn & ${metaJobs.length} tiêu đề/tóm tắt`);
+        let updatedParas = 0;
+        let updatedMeta = 0;
+        try {
+          const lang = (state.storyMeta && state.storyMeta.targetLang) || 'Tiếng Việt';
+          const CHUNK = 20;
+          for (let i = 0; i < paraJobs.length; i += CHUNK) {
+            const batch = paraJobs.slice(i, i + CHUNK);
+            const sysInst = `Bạn là biên tập viên chuẩn hóa thuật ngữ tiểu thuyết tiếng ${lang}.\nMỗi mục trong "items" có "id", "source" (nguyên văn), "current" (bản dịch hiện tại), và "must_use" (danh sách thuật ngữ chuẩn bắt buộc dùng).\nNhiệm vụ: CHỈ thay thế các biến thể cũ tương ứng với "must_use" trong "current" bằng bản dịch chuẩn (giữ nguyên văn phong, xưng hô, dấu ngoặc và mọi chi tiết khác). Trả về JSON: { "results": [ { "id": "...", "translated": "..." } ] }.`;
+            const payload = {
+              items: batch.map((j, k) => ({
+                id: String(k),
+                source: j.p.source,
+                current: j.p.text,
+                must_use: j.terms.map(t => ({ source: t.source, target: t.target }))
+              }))
+            };
+            const res = await callLLM(sysInst, JSON.stringify(payload), () => ({
+              results: batch.map((j, k) => ({ id: String(k), translated: j.p.text }))
+            }));
+            for (const r of (res?.results || [])) {
+              const job = batch[Number(r.id)];
+              if (job && typeof r.translated === 'string' && r.translated.trim() && r.translated.trim() !== job.p.text.trim()) {
+                const formatted = formatTranslatedQuotes(r.translated.trim());
+                job.p.text = formatted;
+                job.p.aiText = formatted;
+                markChapterDirty(job.ch.id);
+                updatedParas++;
+              }
+            }
+          }
+
+          if (metaJobs.length) {
+            const META_CHUNK = 25;
+            for (let i = 0; i < metaJobs.length; i += META_CHUNK) {
+              const batch = metaJobs.slice(i, i + META_CHUNK);
+              const sysInst = `Bạn là biên tập viên chuẩn hóa thuật ngữ cho tiêu đề chương và tóm tắt ngữ cảnh tiếng ${lang}.\nVới mỗi chương trong "items", nếu "translatedTitle" hoặc "summary" có dùng cách dịch cũ của bất kỳ thuật ngữ nào trong "must_use", hãy sửa lại cho khớp đúng thuật ngữ chuẩn; nếu không chứa biến thể cũ thì giữ nguyên y hệt.\nTrả về JSON: { "results": [ { "id": "...", "translatedTitle": "...", "summary": "..." } ] }.`;
+              const payload = {
+                items: batch.map((j, k) => ({
+                  id: String(k),
+                  originalTitle: j.ch.title,
+                  translatedTitle: j.ch.translatedTitle || '',
+                  summary: j.ch.summary || '',
+                  must_use: j.terms.map(t => ({ source: t.source, target: t.target }))
+                }))
+              };
+              const res = await callLLM(sysInst, JSON.stringify(payload), () => ({
+                results: batch.map((j, k) => ({ id: String(k), translatedTitle: j.ch.translatedTitle || '', summary: j.ch.summary || '' }))
+              }));
+              for (const r of (res?.results || [])) {
+                const job = batch[Number(r.id)];
+                if (!job) continue;
+                let changed = false;
+                if (typeof r.translatedTitle === 'string' && r.translatedTitle.trim() && r.translatedTitle.trim() !== (job.ch.translatedTitle || '').trim()) {
+                  job.ch.translatedTitle = r.translatedTitle.trim();
+                  changed = true;
+                }
+                if (typeof r.summary === 'string' && r.summary.trim() && r.summary.trim() !== (job.ch.summary || '').trim()) {
+                  job.ch.summary = r.summary.trim();
+                  changed = true;
+                }
+                if (changed) {
+                  markChapterDirty(job.ch.id);
+                  updatedMeta++;
+                }
+              }
+            }
+          }
+
+          if (updatedParas > 0 || updatedMeta > 0) {
+            saveProject();
+            renderAll();
+            showToast(`Đã đồng bộ xong: ${updatedParas} đoạn & ${updatedMeta} tiêu đề/tóm tắt chương!`, 'success');
+          } else {
+            showToast('Không có đoạn nào cần chỉnh sửa sau khi đối chiếu.', 'info');
+          }
+        } catch (err) {
+          showToast('Lỗi khi đồng bộ Glossary: ' + (err.message || err), 'error');
+        } finally {
+          setLoading(false);
+        }
+        return { updatedParas, updatedMeta };
+      }
+
+      document.getElementById('btnApplyGlossaryDiff').addEventListener('click', async () => {
         const chosen = pendingGlossaryDiffs.filter(x => x.selected);
+        const appliedTerms = [];
         let applied = 0;
         for (const item of chosen) {
-          const existing = state.glossary.find(g => g.source.trim() === item.source.trim());
+          const src = String(item.source || '').trim();
+          const tgt = String(item.target || '').trim();
+          if (!src || !tgt) continue;
+          const normCat = normalizeGlossaryCategory(item.category, src, tgt, item.note);
+          const existing = state.glossary.find(g => g.source.trim() === src);
           if (existing) {
-            existing.target = item.target;
-            existing.category = item.category || existing.category;
+            existing.target = tgt;
+            existing.category = normCat || existing.category;
             existing.note = item.note || existing.note;
           } else {
             state.glossary.push({
               id: 'g_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-              source: item.source.trim(),
-              target: item.target.trim(),
-              category: item.category || 'Khác',
+              source: src,
+              target: tgt,
+              category: normCat || 'Thuật ngữ',
               note: item.note || ''
             });
           }
+          appliedTerms.push({ source: src, target: tgt, category: normCat, note: item.note || '' });
           applied++;
         }
+        const shouldSync = document.getElementById('chkSyncGlossaryAfterApply')?.checked;
         saveProject();
         renderAll();
         closeModal('modalGlossaryDiff');
         showToast(`Đã áp dụng ${applied} thay đổi vào Glossary!`, 'success');
+        if (shouldSync && appliedTerms.length) {
+          await syncGlossaryTermsAcrossTranslated(appliedTerms);
+        }
       });
 
       // Glossary tab events
@@ -9675,14 +9902,22 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         }
       });
 
-      document.getElementById('inputRestoreProject').addEventListener('change', async e => {
-        const file = e.target.files?.[0];
-        if (!file) return;
-        setLoading(true, 'Đang mở file dự án .json...', file.name);
+      let _pendingJsonImport = null;
+
+      function findMatchingChapterForPatch(inCh, indexById, indexByOrigIdx, indexByTitle) {
+        if (inCh.id && indexById.has(inCh.id)) return indexById.get(inCh.id);
+        if (Number.isFinite(inCh.originalIndex) && indexByOrigIdx.has(inCh.originalIndex)) {
+          return indexByOrigIdx.get(inCh.originalIndex);
+        }
+        const t = String(inCh.title || '').trim();
+        if (t && indexByTitle.has(t)) return indexByTitle.get(t);
+        return null;
+      }
+
+      async function openParsedJsonAsNewProject(parsed, fileName) {
+        setLoading(true, 'Đang mở thành dự án mới...', fileName);
         await nextFrame();
         try {
-          const parsed = JSON.parse(await file.text());
-          if (!Array.isArray(parsed.chapters)) throw new Error('File dự án không hợp lệ.');
           if (!isStateEmptyProject(state)) {
             await flushProjectToIDB();
             await waitForIdbIdle();
@@ -9698,11 +9933,173 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           renderAll();
           renderProjectsModal();
           const modeNote = parsed.exportMode === 'translated_only' ? ` (gói Fix: ${state.chapters.length} chương đã dịch)` : '';
-          showToast(`Đã mở dự án: ${state.storyMeta?.title || state.storyMeta?.originalTitle || file.name}${modeNote}`, 'success');
+          showToast(`Đã mở dự án: ${state.storyMeta?.title || state.storyMeta?.originalTitle || fileName}${modeNote}`, 'success');
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      async function mergeParsedJsonIntoCurrentProject(parsed, fileName, opts = {}) {
+        const mergeChapters = opts.mergeChapters !== false;
+        const mergeGlossary = opts.mergeGlossary !== false;
+        const mergePrompts = opts.mergePrompts !== false;
+
+        setLoading(true, 'Đang tạo mốc sao lưu & cập nhật dự án hiện tại...', fileName);
+        await nextFrame();
+        try {
+          await createProjectSnapshotInIDB('Trước khi cập nhật .json');
+
+          let updatedChCount = 0;
+          if (mergeChapters && Array.isArray(parsed.chapters)) {
+            const indexById = new Map();
+            const indexByOrigIdx = new Map();
+            const indexByTitle = new Map();
+            state.chapters.forEach((ch, idx) => {
+              if (ch.id) indexById.set(ch.id, ch);
+              indexByOrigIdx.set(Number.isFinite(ch.originalIndex) ? ch.originalIndex : (idx + 1), ch);
+              const t = String(ch.title || '').trim();
+              if (t && !indexByTitle.has(t)) indexByTitle.set(t, ch);
+            });
+
+            for (const inCh of parsed.chapters) {
+              const targetCh = findMatchingChapterForPatch(inCh, indexById, indexByOrigIdx, indexByTitle);
+              if (!targetCh) continue;
+
+              if (typeof inCh.translatedTitle === 'string') targetCh.translatedTitle = inCh.translatedTitle;
+              if (typeof inCh.summary === 'string') targetCh.summary = inCh.summary;
+              if (Array.isArray(inCh.characters)) targetCh.characters = sanitizeChapterCharacters(inCh.characters);
+              if (inCh.status) targetCh.status = inCh.status;
+              if (typeof inCh.pinned === 'boolean') targetCh.pinned = inCh.pinned;
+
+              if (Array.isArray(inCh.paragraphs) && Array.isArray(targetCh.paragraphs)) {
+                const pById = new Map(targetCh.paragraphs.map(p => [p.id, p]));
+                inCh.paragraphs.forEach((inP, pIdx) => {
+                  const targetP = (inP.id && pById.get(inP.id)) || targetCh.paragraphs[pIdx];
+                  if (!targetP) return;
+                  if (typeof inP.text === 'string') targetP.text = inP.text;
+                  if (typeof inP.aiText === 'string') targetP.aiText = inP.aiText;
+                  if (typeof inP.modified === 'boolean') targetP.modified = inP.modified;
+                });
+              }
+              _forcedDirtyChapterIds.add(targetCh.id);
+              updatedChCount++;
+            }
+          }
+
+          if (mergeGlossary) {
+            if (Array.isArray(parsed.glossary)) {
+              state.glossary = parsed.glossary.map(g => ({
+                ...g,
+                category: normalizeGlossaryCategory(g.category, g.source, g.target, g.note)
+              }));
+            }
+            if (Array.isArray(parsed.pronounRules)) {
+              state.pronounRules = parsed.pronounRules;
+            }
+          }
+
+          if (mergePrompts) {
+            if (typeof parsed.storyPrompt === 'string') state.storyPrompt = parsed.storyPrompt;
+            if (typeof parsed.corePrompt === 'string') state.corePrompt = parsed.corePrompt;
+            if (Array.isArray(parsed.quickReviseHistory)) state.quickReviseHistory = parsed.quickReviseHistory;
+          }
+
+          resetProjectViewCaches();
+          saveLightweightPrefs();
+          await flushProjectToIDB();
+          renderAll();
+          renderProjectsModal();
+          const keptCount = Math.max(0, state.chapters.length - updatedChCount);
+          showToast(
+            `Đã cập nhật ${updatedChCount} chương${mergeGlossary ? `, ${state.glossary.length} Glossary, ${(state.pronounRules || []).length} Khóa xưng hô` : ''} vào dự án hiện tại (giữ nguyên ${keptCount.toLocaleString()} chương còn lại)!`,
+            'success'
+          );
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      document.getElementById('btnCloseJsonImportChoice')?.addEventListener('click', () => {
+        _pendingJsonImport = null;
+        closeModal('modalJsonImportChoice');
+      });
+
+      document.getElementById('btnJsonMergeIntoCurrent')?.addEventListener('click', async () => {
+        if (!_pendingJsonImport) return;
+        const { parsed, fileName } = _pendingJsonImport;
+        const opts = {
+          mergeChapters: !!document.getElementById('chkJsonMergeChapters')?.checked,
+          mergeGlossary: !!document.getElementById('chkJsonMergeGlossary')?.checked,
+          mergePrompts: !!document.getElementById('chkJsonMergePrompts')?.checked
+        };
+        _pendingJsonImport = null;
+        closeModal('modalJsonImportChoice');
+        try {
+          await mergeParsedJsonIntoCurrentProject(parsed, fileName, opts);
+        } catch (err) {
+          showToast(err.message || 'Lỗi khi cập nhật dự án từ file JSON.', 'error');
+        }
+      });
+
+      document.getElementById('btnJsonOpenAsNew')?.addEventListener('click', async () => {
+        if (!_pendingJsonImport) return;
+        const { parsed, fileName } = _pendingJsonImport;
+        _pendingJsonImport = null;
+        closeModal('modalJsonImportChoice');
+        try {
+          await openParsedJsonAsNewProject(parsed, fileName);
+        } catch (err) {
+          showToast(err.message || 'Không thể mở thành dự án mới.', 'error');
+        }
+      });
+
+      document.getElementById('inputRestoreProject').addEventListener('change', async e => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const parsed = JSON.parse(await file.text());
+          if (!Array.isArray(parsed.chapters)) throw new Error('File dự án không hợp lệ.');
+
+          if (isStateEmptyProject(state)) {
+            await openParsedJsonAsNewProject(parsed, file.name);
+          } else {
+            // Current project is open -> let user choose Update/Merge vs Open as New
+            const indexById = new Map();
+            const indexByOrigIdx = new Map();
+            const indexByTitle = new Map();
+            state.chapters.forEach((ch, idx) => {
+              if (ch.id) indexById.set(ch.id, ch);
+              indexByOrigIdx.set(Number.isFinite(ch.originalIndex) ? ch.originalIndex : (idx + 1), ch);
+              const t = String(ch.title || '').trim();
+              if (t && !indexByTitle.has(t)) indexByTitle.set(t, ch);
+            });
+            let matchedCount = 0;
+            for (const inCh of parsed.chapters) {
+              if (findMatchingChapterForPatch(inCh, indexById, indexByOrigIdx, indexByTitle)) matchedCount++;
+            }
+
+            _pendingJsonImport = { parsed, fileName: file.name };
+            const isFixPack = parsed.exportMode === 'translated_only';
+            const inTitle = parsed.storyMeta?.title || parsed.storyMeta?.originalTitle || file.name;
+            const curTitle = state.storyMeta?.title || state.storyMeta?.originalTitle || 'Truyện đang mở';
+
+            const infoEl = document.getElementById('jsonImportFileInfo');
+            if (infoEl) {
+              infoEl.textContent = `${file.name} · ${isFixPack ? 'Gói Fix (chỉ chương đã dịch)' : 'File dự án đầy đủ'}`;
+            }
+            const sumEl = document.getElementById('jsonImportMatchSummary');
+            if (sumEl) {
+              sumEl.innerHTML =
+                `<div class="font-semibold text-emerald-700 dark:text-emerald-300">Tệp tải lên: ${escapeHtml(inTitle)} (${parsed.chapters.length.toLocaleString()} chương · ${(parsed.glossary || []).length.toLocaleString()} Glossary · ${(parsed.pronounRules || []).length} Khóa xưng hô)</div>` +
+                `<div class="text-slate-600 dark:text-slate-300">Khớp <strong>${matchedCount.toLocaleString()}/${parsed.chapters.length.toLocaleString()}</strong> chương với dự án đang mở <strong>${escapeHtml(curTitle)}</strong> (${state.chapters.length.toLocaleString()} chương).</div>` +
+                `<div class="text-[11px] text-slate-500 dark:text-slate-400">Hệ thống sẽ tự tạo 1 mốc sao lưu hoàn tác trong IndexedDB trước khi gộp.</div>`;
+            }
+            openModal('modalJsonImportChoice');
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+          }
         } catch (err) {
           showToast(err.message || 'Không thể đọc file dự án.', 'error');
         } finally {
-          setLoading(false);
           e.target.value = '';
         }
       });
