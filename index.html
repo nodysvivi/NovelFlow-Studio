@@ -8467,20 +8467,27 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         try {
           const parsed = JSON.parse(await file.text());
           let rawList = [];
+          let rawPronouns = [];
+
           if (Array.isArray(parsed)) {
             rawList = parsed;
-          } else if (parsed && Array.isArray(parsed.glossary)) {
-            rawList = parsed.glossary;
-          } else if (parsed && Array.isArray(parsed.terms)) {
-            rawList = parsed.terms;
           } else if (parsed && typeof parsed === 'object') {
-            rawList = Object.entries(parsed)
-              .filter(([k, v]) => typeof k === 'string' && typeof v === 'string')
-              .map(([source, target]) => ({ source, target }));
+            if (Array.isArray(parsed.glossary)) rawList = parsed.glossary;
+            else if (Array.isArray(parsed.terms)) rawList = parsed.terms;
+
+            if (Array.isArray(parsed.pronounRules)) rawPronouns = parsed.pronounRules;
+            else if (Array.isArray(parsed.pronoun_locks)) rawPronouns = parsed.pronoun_locks;
+            else if (Array.isArray(parsed.pronouns)) rawPronouns = parsed.pronouns;
+
+            if (!rawList.length && !rawPronouns.length) {
+              rawList = Object.entries(parsed)
+                .filter(([k, v]) => typeof k === 'string' && typeof v === 'string')
+                .map(([source, target]) => ({ source, target }));
+            }
           }
 
-          if (!rawList.length) {
-            throw new Error('File JSON không chứa mục Glossary hợp lệ.');
+          if (!rawList.length && !rawPronouns.length) {
+            throw new Error('File JSON không chứa mục Glossary hoặc Khóa xưng hô hợp lệ.');
           }
 
           const existingBySource = new Map(state.glossary.map(g => [String(g.source || '').trim(), g]));
@@ -8514,13 +8521,33 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
             }
           }
 
-          if (!added && !updated) {
-            throw new Error('Không tìm thấy cặp từ gốc / bản dịch hợp lệ trong file.');
+          let addedPronouns = 0;
+          let updatedPronouns = 0;
+          for (const p of rawPronouns) {
+            if (!p || typeof p !== 'object') continue;
+            const from = String(p.from ?? p.speaker ?? '').trim();
+            const to = String(p.to ?? p.listener ?? '').trim();
+            const self = String(p.self ?? p.self_pronoun ?? '').trim();
+            const address = String(p.address ?? p.address_as ?? '').trim();
+            const note = String(p.note ?? '').trim();
+            const res = upsertPronounRuleForce(from, to, self, address, note);
+            if (res === 'added') addedPronouns++;
+            else if (res === 'updated') updatedPronouns++;
+          }
+
+          if (!added && !updated && !addedPronouns && !updatedPronouns) {
+            throw new Error('Không tìm thấy dữ liệu Glossary hoặc Khóa xưng hô hợp lệ trong file.');
           }
           saveProject();
           renderGlossaryTable();
+          if (typeof updateGlossarySubTabCounts === 'function') updateGlossarySubTabCounts();
+          if (glossarySubTab === 'pronouns' && typeof renderPronounRulesTable === 'function') renderPronounRulesTable();
           renderHeaderBadges();
-          showToast(`Đã nhập Glossary: thêm ${added} từ mới, cập nhật ${updated} từ!`, 'success');
+
+          const summaryParts = [];
+          if (added || updated) summaryParts.push(`Glossary (+${added} mới, ~${updated} cập nhật)`);
+          if (addedPronouns || updatedPronouns) summaryParts.push(`Khóa xưng hô (+${addedPronouns} mới, ~${updatedPronouns} cập nhật)`);
+          showToast(`Đã nhập xong: ${summaryParts.join(' · ')}!`, 'success');
         } catch (err) {
           showToast(err.message || 'File JSON Glossary không hợp lệ.', 'error');
         } finally {
@@ -8529,8 +8556,12 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       });
 
       document.getElementById('btnExportGlossary').addEventListener('click', () => {
-        downloadFile(storyFileName('json', 'glossary.json', 'glossary'), JSON.stringify(state.glossary, null, 2), 'application/json');
-        showToast('Đã xuất file glossary.json!', 'success');
+        const exportPayload = {
+          glossary: Array.isArray(state.glossary) ? state.glossary : [],
+          pronounRules: Array.isArray(state.pronounRules) ? state.pronounRules : []
+        };
+        downloadFile(storyFileName('json', 'glossary.json', 'glossary'), JSON.stringify(exportPayload, null, 2), 'application/json');
+        showToast(`Đã xuất ${exportPayload.glossary.length} từ Glossary và ${exportPayload.pronounRules.length} khóa xưng hô!`, 'success');
       });
 
       document.getElementById('glossarySearch').addEventListener('input', debounce(() => {
