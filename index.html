@@ -2486,31 +2486,44 @@ CÁCH GHI MỖI MỤC:
 
     const API_TASK_LIST = [
       { id: 'translate', label: 'Dịch' },
-      { id: 'glossary', label: 'Glossary' },
+      { id: 'glossary', label: 'Glossary & xưng hô' },
       { id: 'quickfix', label: 'Sửa nhanh AI' },
-      { id: 'prompt', label: 'Tạo Prompt' },
-      { id: 'cjkfix', label: 'Quét sửa chữ Hán' },
+      { id: 'cjkfix', label: 'Quét & sửa chữ Hán' },
       { id: 'resume', label: 'Đọc tiếp từ chương' },
-      { id: 'pronoun', label: 'Quét xưng hô' },
-      { id: 'context', label: 'Ngữ cảnh / Tóm tắt' }
+      { id: 'prompt', label: 'Tạo Prompt' },
+      { id: 'feedback', label: 'Học từ sửa tay' }
     ];
     const ALL_API_TASK_IDS = API_TASK_LIST.map(t => t.id);
 
     function initApiProfiles() {
       const saved = loadFromStorage(STORAGE_KEY_API_PROFILES, null);
       if (Array.isArray(saved) && saved.length > 0) {
-        return saved.map((p, i) => ({
-          id: i + 1,
-          provider: p.provider || 'gemini',
-          model: p.model || DEFAULT_API_CONFIG.model,
-          endpoint: p.endpoint || '',
-          apiKey: p.apiKey || '',
-          keyIndex: Number(p.keyIndex) || 0,
-          temperature: p.temperature ?? 0.3,
-          maxTokens: Number(p.maxTokens) || 8192,
-          effort: p.effort || 'default',
-          tasks: Array.isArray(p.tasks) ? p.tasks.filter(t => ALL_API_TASK_IDS.includes(t)) : []
-        }));
+        const mapped = saved.map((p, i) => {
+          const rawTasks = Array.isArray(p.tasks) ? p.tasks : [];
+          const normalized = [];
+          for (const t of rawTasks) {
+            const nt = (t === 'pronoun') ? 'glossary' : (t === 'context' ? 'translate' : t);
+            if (ALL_API_TASK_IDS.includes(nt) && !normalized.includes(nt)) normalized.push(nt);
+          }
+          return {
+            id: i + 1,
+            provider: p.provider || 'gemini',
+            model: p.model || DEFAULT_API_CONFIG.model,
+            endpoint: p.endpoint || '',
+            apiKey: p.apiKey || '',
+            keyIndex: Number(p.keyIndex) || 0,
+            temperature: p.temperature ?? 0.3,
+            maxTokens: Number(p.maxTokens) || 8192,
+            effort: p.effort || 'default',
+            tasks: normalized
+          };
+        });
+        // Ensure newly added 'feedback' task is assigned to a profile on upgrade
+        if (!mapped.some(p => p.tasks.includes('feedback'))) {
+          const holder = mapped.find(p => p.tasks.includes('quickfix')) || mapped[0];
+          if (holder) holder.tasks.push('feedback');
+        }
+        return mapped;
       }
       // One-time migration from legacy apiConfig + apiExtra
       const legacyExtra = loadFromStorage(STORAGE_KEY_API_EXTRA, { prompt: null, fix: null }) || {};
@@ -2583,8 +2596,9 @@ CÁCH GHI MỖI MỤC:
     }
 
     function normalizeTaskTypeAlias(name) {
-      if (!name || name === 'main') return 'translate';
+      if (!name || name === 'main' || name === 'context') return 'translate';
       if (name === 'fix') return 'cjkfix';
+      if (name === 'pronoun') return 'glossary';
       return name;
     }
 
@@ -5265,7 +5279,7 @@ CÁCH GHI MỖI MỤC:
       try {
         const result = await callLLM(systemInstruction, userContent, () => ({
           characters: state.glossary.filter(g => g.category === 'Nhân vật').slice(0, 4).map(g => g.target)
-        }), { profile: 'context' });
+        }), { profile: 'translate' });
         const chars = sanitizeChapterCharacters(result?.characters);
         ch.characters = chars;
         saveProject();
@@ -5415,7 +5429,7 @@ CÁCH GHI MỖI MỤC:
             glossary_patches: (editGlossary && includeMeta) ? [] : [],
             pronoun_patches: (editPronouns && includeMeta) ? [] : [],
             updated_story_prompt: (editPrompt && includeMeta) ? `${state.storyPrompt}\n- [Bổ sung Demo]: ${instruction}` : undefined
-          }), { profile: 'fix' });
+          }), { profile: 'quickfix' });
 
           // Apply chapter & summary patches
           if (Array.isArray(result?.chapter_patches)) {
@@ -6210,7 +6224,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
               }
             ]
           };
-        }, { profile: 'quickfix' });
+        }, { profile: 'feedback' });
 
         pendingGlossaryDiffs = (result?.proposals || []).map((p, idx) => ({
           ...p,
@@ -7915,7 +7929,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
             pronouns: [
               { from: 'Shade', to: 'Bác sĩ Schneider', self: 'tôi', address: 'ngài', note: 'xã giao / tôn trọng' }
             ]
-          }), { profile: 'pronoun' });
+          }), { profile: 'glossary' });
 
           const items = Array.isArray(result?.pronouns) ? result.pronouns : [];
           for (const pr of items) {
