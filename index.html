@@ -994,10 +994,6 @@
                 <input id="settingContextWindow" type="number" min="0" max="100" step="5" value="15" class="w-full text-xs sm:text-sm font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2" />
               </div>
               <div>
-                <label class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Số chương quét khi tạo Glossary</label>
-                <input id="settingGlossaryScanCount" type="number" min="1" max="30" value="5" class="w-full text-xs sm:text-sm font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2" />
-              </div>
-              <div>
                 <label class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Độ trễ giữa các lượt dịch đơn tự động (giây)</label>
                 <input id="settingCallDelaySec" type="number" min="0" max="120" step="0.5" value="2" class="w-full text-xs sm:text-sm font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-3 py-2" />
               </div>
@@ -8304,7 +8300,6 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       updateKeyPoolBadge();
       document.getElementById('settingBatchSize').value = state.batchSize ?? 3;
       document.getElementById('settingContextWindow').value = state.contextWindow ?? 15;
-      document.getElementById('settingGlossaryScanCount').value = state.glossaryScanCount ?? 5;
       document.getElementById('settingCallDelaySec').value = state.callDelaySec ?? 2;
       document.getElementById('settingBatchCallDelaySec').value = state.batchCallDelaySec ?? 5;
       document.getElementById('settingAutoAddGlossary').checked = state.autoAddGlossary !== false;
@@ -10850,7 +10845,6 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       document.getElementById('btnSaveTranslationSettings').addEventListener('click', () => {
         state.batchSize = Math.max(1, Math.min(20, Number(document.getElementById('settingBatchSize').value) || 3));
         state.contextWindow = Math.max(0, Number(document.getElementById('settingContextWindow').value) || 0);
-        state.glossaryScanCount = Math.max(1, Math.min(30, Number(document.getElementById('settingGlossaryScanCount').value) || 5));
         state.callDelaySec = Math.max(0, Number(document.getElementById('settingCallDelaySec').value) || 0);
         state.batchCallDelaySec = Math.max(0, Number(document.getElementById('settingBatchCallDelaySec').value) || 0);
         state.autoAddGlossary = document.getElementById('settingAutoAddGlossary').checked;
