@@ -468,9 +468,14 @@
             <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Sửa trực tiếp từng mục hoặc sửa hàng loạt theo dạng <code class="px-1 rounded bg-slate-100 dark:bg-slate-800">Gốc=Dịch</code>.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button id="btnAutoGenerateGlossary" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white flex items-center gap-1.5 shadow-sm transition">
-              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> AI Quét Glossary
-            </button>
+            <div class="inline-flex items-stretch rounded-xl shadow-sm overflow-hidden">
+              <button id="btnAutoGenerateGlossary" type="button" class="px-3 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white flex items-center gap-1.5 transition">
+                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> AI Quét Glossary
+              </button>
+              <button id="btnAiGlossarySettings" type="button" title="Cài đặt thông số AI Quét Glossary" aria-label="Cài đặt thông số AI Quét Glossary" class="px-2 py-1.5 bg-indigo-700 hover:bg-indigo-500 text-indigo-100 border-l border-indigo-400/35 flex items-center justify-center transition">
+                <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
             <button id="btnToggleTermExtractor" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/35 hover:bg-cyan-500/25 flex items-center gap-1.5 transition" title="Lọc & thống kê tần suất thuật ngữ từ file truyện gốc (.txt) hoặc các chương đã tải">
               <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i> Lọc từ gốc
             </button>
@@ -496,6 +501,49 @@
             <button id="btnClearAllGlossary" type="button" title="Xóa toàn bộ Glossary và Khóa xưng hô của truyện hiện tại" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 flex items-center gap-1.5 transition">
               <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Xóa tất cả
             </button>
+          </div>
+        </div>
+
+        <!-- AI Glossary Scan Settings Panel -->
+        <div id="aiGlossarySettingsPanel" class="hidden bg-white dark:bg-slate-900 border border-indigo-500/35 rounded-2xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-bold text-indigo-600 dark:text-indigo-400 flex items-center gap-1.5">
+              <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
+              Cài đặt thông số AI Quét Glossary
+            </p>
+            <button id="btnCloseAiGlossarySettings" type="button" class="px-2 py-0.5 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Đóng</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <div>
+              <label for="aiGlossaryMinFreq" class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Tần suất tối thiểu (lớn hơn)</label>
+              <input id="aiGlossaryMinFreq" type="number" min="2" max="5000" value="20" class="w-full text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="aiGlossaryMode" class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Chế độ lọc từ gốc</label>
+              <select id="aiGlossaryMode" class="w-full text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="strict" selected>Chặt — Ưu tiên tên riêng & thuật ngữ</option>
+                <option value="broad">Mở rộng — Giữ thêm cụm từ hay gặp</option>
+              </select>
+            </div>
+            <div>
+              <label for="aiGlossaryBatchSize" class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Số từ / lượt gọi AI</label>
+              <select id="aiGlossaryBatchSize" class="w-full text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="0" selected>Gửi toàn bộ 1 lượt (không chia)</option>
+                <option value="400">400 từ / lượt (giữ nhiều từ nhất)</option>
+                <option value="600">600 từ / lượt (cân bằng)</option>
+                <option value="1000">1.000 từ / lượt</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-2 pt-0.5">
+            <label class="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+              <input id="chkAiGlossaryIncludeDotNames" type="checkbox" checked class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500" />
+              <span>Kèm tên đầy đủ có dấu chấm (A.B.C)</span>
+            </label>
+            <label class="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+              <input id="chkAiGlossaryAutoClassify" type="checkbox" checked class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500" />
+              <span>Tự động chạy Bước 2 (Phân loại AI)</span>
+            </label>
           </div>
         </div>
 
@@ -1663,23 +1711,37 @@
   </div>
 
   <!-- Multi-Task Progress Manager (Bottom-Left Floating Icon + Expandable Drawer) -->
-  <div id="taskManagerRoot" class="fixed left-4 z-50 flex flex-col items-start gap-2 pointer-events-none" style="bottom: calc(1rem + env(safe-area-inset-bottom, 0px));">
-    <div id="taskManagerPanel" class="hidden pointer-events-auto w-[calc(100vw-2rem)] sm:w-96 max-h-[60vh] overflow-y-auto bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-indigo-500/40 rounded-2xl shadow-2xl p-3 space-y-2">
+  <div id="taskManagerRoot" class="fixed left-4 z-[70] flex flex-col items-start gap-2.5 pointer-events-none" style="bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));">
+    <div id="taskManagerPanel" class="hidden pointer-events-auto w-[calc(100vw-2rem)] sm:w-96 max-h-[62vh] overflow-y-auto bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-indigo-500/40 rounded-2xl shadow-2xl p-3 space-y-2">
       <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-200 dark:border-slate-800">
         <span class="text-xs font-bold flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400">
           <i data-lucide="activity" class="w-3.5 h-3.5"></i>
           Tiến trình đang chạy (<span id="taskManagerPanelCount">0</span>)
         </span>
-        <button id="btnCloseTaskManagerPanel" type="button" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
-          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        <button id="btnCloseTaskManagerPanel" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400" style="touch-action:manipulation;">
+          <i data-lucide="x" class="w-4 h-4 pointer-events-none"></i>
         </button>
       </div>
       <div id="taskManagerList" class="space-y-2"></div>
     </div>
 
-    <button id="taskManagerFab" type="button" title="Xem các tiến trình đang chạy" class="hidden pointer-events-auto relative w-11 h-11 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white shadow-xl shadow-indigo-900/40 flex items-center justify-center transition">
-      <div class="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
-      <span id="taskManagerBadge" class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow">0</span>
+    <button id="taskManagerFab" type="button" title="Xem các tiến trình đang chạy" aria-label="Xem các tiến trình đang chạy" class="hidden pointer-events-auto relative w-[52px] h-[52px] rounded-2xl bg-gradient-to-br from-indigo-500 via-violet-600 to-fuchsia-600 hover:brightness-110 active:scale-95 text-white ring-2 ring-white/25 shadow-xl shadow-indigo-950/60 flex items-center justify-center select-none transition-transform duration-150" style="touch-action:manipulation; -webkit-tap-highlight-color:transparent;">
+      <svg class="w-8 h-8 pointer-events-none" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <defs>
+          <linearGradient id="nfOrbitGrad" x1="4" y1="4" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#FFFFFF" stop-opacity="1"/>
+            <stop offset="55%" stop-color="#C7D2FE" stop-opacity="0.9"/>
+            <stop offset="100%" stop-color="#F0ABFC" stop-opacity="0.15"/>
+          </linearGradient>
+        </defs>
+        <circle cx="18" cy="18" r="13.5" stroke="white" stroke-opacity="0.2" stroke-width="2.2"/>
+        <g style="transform-origin:18px 18px;" class="animate-spin">
+          <circle cx="18" cy="18" r="13.5" stroke="url(#nfOrbitGrad)" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="32 54"/>
+        </g>
+        <path d="M18 10.5L19.9 15.6L25 17.5L19.9 19.4L18 24.5L16.1 19.4L11 17.5L16.1 15.6L18 10.5Z" fill="white" fill-opacity="0.96"/>
+        <circle cx="24.5" cy="11.5" r="1.4" fill="#FDE68A"/>
+      </svg>
+      <span id="taskManagerBadge" class="pointer-events-none absolute -top-1.5 -right-1.5 min-w-[20px] h-[20px] px-1.5 rounded-full bg-rose-500 ring-2 ring-slate-900 text-white text-[10px] font-extrabold flex items-center justify-center shadow-md">0</span>
     </button>
   </div>
 
@@ -3540,7 +3602,21 @@ CÁCH GHI MỖI MỤC:
     const activeTasks = new Map();
     let _taskSeq = 0;
 
-    function renderTaskManager() {
+    function getTaskStreamHintText(t) {
+      const charLen = (t.streamText || '').length;
+      const thinkLen = t.thinkingLen || 0;
+      if (charLen > 0) return `${t.expanded ? 'Ẩn' : 'Xem'} stream (${charLen.toLocaleString()} ký tự)`;
+      if (thinkLen > 0) return `${t.expanded ? 'Ẩn' : 'Xem'} stream (đang suy nghĩ: ${thinkLen.toLocaleString()} ký tự)`;
+      return `${t.expanded ? 'Ẩn' : 'Xem'} stream trực tiếp`;
+    }
+
+    function getTaskStreamDisplayText(t) {
+      if (t.streamText) return t.streamText;
+      if (t.thinkingLen > 0) return `AI đang suy nghĩ (${t.thinkingLen.toLocaleString()} ký tự), sắp bắt đầu xuất kết quả...`;
+      return 'Đang chờ AI trả dữ liệu stream...';
+    }
+
+    function renderTaskManager(forceRebuild = true) {
       const fab = document.getElementById('taskManagerFab');
       const badge = document.getElementById('taskManagerBadge');
       const panel = document.getElementById('taskManagerPanel');
@@ -3558,35 +3634,66 @@ CÁCH GHI MỖI MỤC:
         return;
       }
 
+      // Fast in-place update when task IDs have not changed (prevents dropping mobile taps during progress updates)
+      if (!forceRebuild) {
+        const existingCards = list.querySelectorAll('[data-task-card]');
+        if (existingCards.length === count) {
+          let allMatch = true;
+          for (const t of activeTasks.values()) {
+            const card = list.querySelector(`[data-task-card="${CSS.escape(t.id)}"]`);
+            if (!card) { allMatch = false; break; }
+            const titleEl = card.querySelector('[data-task-title]');
+            const subEl = card.querySelector('[data-task-subtitle]');
+            const barWrap = card.querySelector('[data-task-bar-wrap]');
+            if (titleEl) titleEl.textContent = t.title || 'Đang xử lý...';
+            if (subEl) {
+              subEl.textContent = t.subtitle || '';
+              subEl.classList.toggle('hidden', !t.subtitle);
+            }
+            if (barWrap) {
+              const hasPct = typeof t.pct === 'number' && !Number.isNaN(t.pct);
+              const pctVal = hasPct ? Math.max(0, Math.min(100, Math.round(t.pct))) : null;
+              barWrap.innerHTML = hasPct
+                ? `<div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full bg-indigo-500 transition-all duration-200" style="width:${pctVal}%"></div></div>`
+                : `<div class="w-full h-1 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div class="h-full w-1/3 bg-indigo-500/80 rounded-full animate-pulse"></div></div>`;
+            }
+          }
+          if (allMatch) return;
+        }
+      }
+
       list.innerHTML = [...activeTasks.values()].map(t => {
         const hasPct = typeof t.pct === 'number' && !Number.isNaN(t.pct);
         const pctVal = hasPct ? Math.max(0, Math.min(100, Math.round(t.pct))) : null;
-        const charLen = (t.streamText || '').length;
-        const streamHint = charLen > 0
-          ? `${t.expanded ? 'Ẩn' : 'Xem'} output (${charLen.toLocaleString()} ký tự)`
-          : `${t.expanded ? 'Ẩn' : 'Xem'} output trực tiếp`;
+        const streamHint = getTaskStreamHintText(t);
+        const safeId = escapeHtml(t.id);
         return `
-          <div data-toggle-task-stream="${escapeHtml(t.id)}" class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/80 border ${t.expanded ? 'border-indigo-500/50' : 'border-slate-200 dark:border-slate-800'} hover:border-indigo-400/60 cursor-pointer space-y-1.5 transition">
+          <div data-task-card="${safeId}" class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/80 border ${t.expanded ? 'border-indigo-500/60' : 'border-slate-200 dark:border-slate-800'} space-y-1.5 transition">
             <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0 flex-1">
-                <p class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(t.title || 'Đang xử lý...')}</p>
-                ${t.subtitle ? `<p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">${escapeHtml(t.subtitle)}</p>` : ''}
-                <p data-task-stream-len="${escapeHtml(t.id)}" class="text-[10px] font-medium text-indigo-600 dark:text-indigo-400 mt-0.5">${streamHint} ${t.expanded ? '▴' : '▾'}</p>
+              <button type="button" data-toggle-task-stream="${safeId}" class="min-w-0 flex-1 text-left cursor-pointer focus:outline-none" style="touch-action:manipulation;">
+                <p data-task-title class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(t.title || 'Đang xử lý...')}</p>
+                <p data-task-subtitle class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5 ${t.subtitle ? '' : 'hidden'}">${escapeHtml(t.subtitle || '')}</p>
+                <p data-task-stream-len="${safeId}" class="text-[10px] font-medium text-indigo-600 dark:text-indigo-400 mt-1">${escapeHtml(streamHint)} ${t.expanded ? '▴' : '▾'}</p>
+              </button>
+              <div class="shrink-0 flex items-center gap-1.5">
+                <button type="button" data-toggle-task-stream="${safeId}" class="px-2 py-1 rounded-lg text-[10px] font-semibold bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30 hover:bg-indigo-500/25 active:scale-95 transition" style="touch-action:manipulation;">${t.expanded ? 'Ẩn' : 'Stream'}</button>
+                <button type="button" data-cancel-task="${safeId}" class="px-2 py-1 rounded-lg text-[10px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 hover:bg-rose-500/25 active:scale-95 transition" style="touch-action:manipulation;">Hủy</button>
               </div>
-              <button type="button" data-cancel-task="${escapeHtml(t.id)}" class="shrink-0 px-2 py-1 rounded-lg text-[10px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 hover:bg-rose-500/25 transition">Hủy</button>
             </div>
-            ${hasPct ? `
-              <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
-                <div class="h-full bg-indigo-500 transition-all duration-200" style="width:${pctVal}%"></div>
-              </div>
-            ` : `
-              <div class="w-full h-1 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
-                <div class="h-full w-1/3 bg-indigo-500/80 rounded-full animate-pulse"></div>
-              </div>
-            `}
+            <div data-task-bar-wrap>
+              ${hasPct ? `
+                <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                  <div class="h-full bg-indigo-500 transition-all duration-200" style="width:${pctVal}%"></div>
+                </div>
+              ` : `
+                <div class="w-full h-1 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                  <div class="h-full w-1/3 bg-indigo-500/80 rounded-full animate-pulse"></div>
+                </div>
+              `}
+            </div>
             ${t.expanded ? `
-              <div data-task-stream-box="1" class="mt-1.5 rounded-lg bg-slate-900 text-slate-100 border border-slate-700/80 p-2 max-h-48 overflow-y-auto cursor-text">
-                <pre data-task-stream-pre="${escapeHtml(t.id)}" class="text-[10px] leading-relaxed font-mono whitespace-pre-wrap break-words m-0">${t.streamText ? escapeHtml(t.streamText) : '<span class="text-slate-400 italic">Đang chờ AI trả dữ liệu stream...</span>'}</pre>
+              <div data-task-stream-box="1" class="mt-1.5 rounded-lg bg-slate-900 text-slate-100 border border-slate-700/80 p-2 max-h-52 overflow-y-auto cursor-text select-text">
+                <pre data-task-stream-pre="${safeId}" class="text-[10px] leading-relaxed font-mono whitespace-pre-wrap break-words m-0">${escapeHtml(getTaskStreamDisplayText(t))}</pre>
               </div>
             ` : ''}
           </div>
@@ -3594,28 +3701,29 @@ CÁCH GHI MỖI MỤC:
       }).join('');
     }
 
-    function updateTaskStreamText(taskId, fullText) {
+    function updateTaskStreamText(taskId, fullText, thinkingLen = 0) {
       const task = activeTasks.get(taskId);
       if (!task) return;
+      const prevLen = (task.streamText || '').length;
       task.streamText = String(fullText || '');
+      task.thinkingLen = Number(thinkingLen || 0);
+      const isReset = !task.streamText && !task.thinkingLen;
+      const isFirstRealChunk = prevLen === 0 && task.streamText.length > 0;
       const now = performance.now();
-      if (now - (task._lastStreamPaint || 0) < 100) return;
-      task._lastStreamPaint = now;
+      if (!isReset && !isFirstRealChunk && (now - (task._lastStreamPaint || 0) < 100)) return;
+      task._lastStreamPaint = isReset ? 0 : now;
 
-      const lenEl = document.querySelector(`[data-task-stream-len="${taskId}"]`);
+      const escId = CSS.escape(taskId);
+      const lenEl = document.querySelector(`[data-task-stream-len="${escId}"]`);
       if (lenEl) {
-        const charLen = task.streamText.length;
-        const hint = charLen > 0
-          ? `${task.expanded ? 'Ẩn' : 'Xem'} output (${charLen.toLocaleString()} ký tự)`
-          : `${task.expanded ? 'Ẩn' : 'Xem'} output trực tiếp`;
-        lenEl.textContent = `${hint} ${task.expanded ? '▴' : '▾'}`;
+        lenEl.textContent = `${getTaskStreamHintText(task)} ${task.expanded ? '▴' : '▾'}`;
       }
       if (task.expanded) {
-        const pre = document.querySelector(`[data-task-stream-pre="${taskId}"]`);
+        const pre = document.querySelector(`[data-task-stream-pre="${escId}"]`);
         if (pre) {
           const box = pre.parentElement;
-          const nearBottom = !box || (box.scrollHeight - box.scrollTop - box.clientHeight < 40);
-          pre.textContent = task.streamText || 'Đang chờ AI trả dữ liệu stream...';
+          const nearBottom = !box || (box.scrollHeight - box.scrollTop - box.clientHeight < 48);
+          pre.textContent = getTaskStreamDisplayText(task);
           if (box && nearBottom) box.scrollTop = box.scrollHeight;
         }
       }
@@ -3633,11 +3741,12 @@ CÁCH GHI MỖI MỤC:
         cancelled: false,
         onCancel,
         streamText: '',
+        thinkingLen: 0,
         expanded: false,
         _lastStreamPaint: 0
       };
       activeTasks.set(id, task);
-      renderTaskManager();
+      renderTaskManager(true);
       return {
         id,
         signal: controller.signal,
@@ -3648,7 +3757,7 @@ CÁCH GHI MỖI MỤC:
           if (newTitle !== undefined && newTitle !== null) task.title = newTitle;
           if (newSubtitle !== undefined && newSubtitle !== null) task.subtitle = newSubtitle;
           if (pct !== undefined) task.pct = pct;
-          renderTaskManager();
+          renderTaskManager(false);
         },
         cancel() {
           task.cancelled = true;
@@ -4267,30 +4376,33 @@ CÁCH GHI MỖI MỤC:
         if (/thuật ngữ|term|khác|other|concept/.test(rc)) return 'Thuật ngữ';
       }
 
-      // Pure Western/Latin proper name (avoid Chinese single-char false positives like 派/门/瓦/丹 in transliterations)
+      // Check titles / honorifics BEFORE faction keywords (so 学院长 = Viện Trưởng -> Xưng hô, not Thế lực)
+      if (/(xưng hô|gọi là|sư huynh|sư tỷ|sư đệ|tiền bối|trưởng lão|đại nhân|danh xưng|viện trưởng|hiệu trưởng|đạo sư|điện hạ|chủ quân|学院长|院长|校长|大人$|殿下$|主君$|导师$)/.test(text)) {
+        return 'Xưng hô';
+      }
+
+      // Pure Western/Latin proper name (require dot-name or Western transliteration chars in source to avoid matching diacritic-free Vietnamese like "Tinh Linh")
       const isPureLatinName = /^[A-Z][a-zA-ZéèêëàâäôöûüçÉÈÊËÀÂÄÔÖÛÜÇ'\.\-\s]+$/.test(tgt) &&
         !/[áàảãạăắằẳẵặâầấẩẫậđèéẻẽẹêềếểễệíìỉĩịóòỏõọôồốổỗộơờớởỡợúùủũụưừứửữựýỳỷỹỵ]/i.test(tgt);
-      if (isPureLatinName && !/(thành phố|vương quốc|công quốc|quận|sông|núi|đại lộ|phố|ngõ|giáo hội|học viện|tổ chức|di vật|kỳ thuật|chú thuật)/i.test(nt)) {
+      const looksWesternSource = !src || /[\.·•]/.test(src) || /[阿艾安奥巴柏贝尔布达德迪多法菲弗格哈赫加卡克科拉莱兰劳雷莉丽利林罗洛萝玛麦梅蒙米摩莫姆娜纳尼妮宁诺欧帕佩皮普齐奇乔瑞萨塞桑森莎斯苏塔泰特蒂托瓦威维温沃西希夏亚娅雅伊依因尤约詹]/.test(src);
+      if (isPureLatinName && looksWesternSource && !/(thành phố|vương quốc|công quốc|quận|sông|núi|đại lộ|phố|ngõ|giáo hội|học viện|tổ chức|di vật|kỳ thuật|chú thuật)/i.test(nt)) {
         return 'Nhân vật';
       }
 
       // Heuristic auto-classification from note/source/target
-      if (/(học viện|giáo hội|giáo đoàn|hiệp hội|hội đồng|công ty|cục tình báo|học phái|bang phái|bang hội|tổ chức|thế lực|tông môn|môn phái|gia tộc|学院|教会|教团|协会|议会|学派|公司|帮|宗)/.test(text)) {
+      if (/(học viện|giáo hội|giáo đoàn|hiệp hội|hội đồng|công ty|cục tình báo|học phái|bang phái|bang hội|tổ chức|thế lực|tông môn|môn phái|gia tộc|quân đoàn|学院$|教会$|教团$|协会$|议会$|学派$|公司$|帮$|宗$|军团$|一族$)/.test(text)) {
         return 'Thế lực';
       }
-      if (/(địa danh|thành phố|vương quốc|công quốc|thị trấn|quận |đại lục|đại lộ|phố đi bộ|ngõ |cảng |sông |núi |vùng núi|quảng trường|dinh thự|cung điện|giáo đường|nhà thờ|lễ đường|thư viện|câu lạc bộ|quán rượu|nhà đấu giá|nhà máy|cửa hàng|市$|港$|国$|郡$|镇$|山$|河$|街$|巷$|大道$|广场$|宫$|教堂$|礼堂$|图书馆$|殿堂$)/.test(text)) {
+      if (/(địa danh|thành phố|vương quốc|công quốc|thị trấn|quận |đại lục|đại lộ|phố đi bộ|ngõ |cảng |sông |núi |vùng núi|quảng trường|dinh thự|cung điện|giáo đường|nhà thờ|lễ đường|thư viện|câu lạc bộ|quán rượu|nhà đấu giá|nhà máy|cửa hàng|市$|港$|国$|郡$|镇$|山$|河$|谷$|街$|巷$|大道$|广场$|宫$|教堂$|礼堂$|图书馆$|殿堂$|要塞$)/.test(text)) {
         return 'Địa danh';
       }
       if (/(cảnh giới|tu vi|cấp bậc|luyện khí|trúc cơ|kim đan|nguyên anh|mệnh hoàn|hoàn thuật sư|cấp bất khả tri|^[一二三四五六七八九十百]+环$|级$|层$|境$|阶$)/.test(text)) {
         return 'Cảnh giới';
       }
-      if (/(di vật|kỳ thuật|chú thuật|thần thuật|bí thuật|huyễn thuật|pháp ấn|quang hoàn|ma dược|phù văn cốt lõi|chiêu thức|công pháp|kỹ năng|pháp bảo|vũ khí|đan dược|vật phẩm|bí kíp|ngọc giản|术$|咒$|法印$|光环$|魔药$|戒指$|怀表$|之剑$|之刃$|之书$|之匣$)/.test(text)) {
+      if (/(kỳ thuật|chú thuật|thần thuật|bí thuật|huyễn thuật|pháp ấn|quang hoàn|phù văn cốt lõi|chiêu thức|công pháp|kỹ năng|ma pháp trận|kết giới|术$|咒$|法印$|光环$|魔法阵$|结界$)/.test(text)) {
         return 'Kỹ năng';
       }
-      if (/(xưng hô|gọi là|sư huynh|sư tỷ|sư đệ|tiền bối|trưởng lão|đại nhân|danh xưng)/.test(text)) {
-        return 'Xưng hô';
-      }
-      if (/(nhân vật|nam chính|nữ chính|tiểu |lão |sơ |nam tước|giáo sư|công tước|chi thần|ma nữ|nữ sĩ|tiên sinh|hiền giả|chúa tể|chi chủ|thần linh|biệt danh|thuật sĩ|kẻ sát nhân|chủ tiệm|viện trưởng|thư ký|之神$|魔女$|女士$|先生$|教授$|男爵$|修女$)/.test(text)) {
+      if (/(nhân vật|nam chính|nữ chính|tiểu |lão |ma sơ |nam tước|giáo sư|công tước|chi thần|ma nữ|nữ sĩ|tiên sinh|hiền giả|chúa tể|chi chủ|thần linh|biệt danh|thuật sĩ|kẻ sát nhân|chủ tiệm|thư ký|之神$|魔女$|女士$|先生$|教授$|男爵$|修女$)/.test(text)) {
         return 'Nhân vật';
       }
 
@@ -4461,6 +4573,7 @@ CÁCH GHI MỖI MỤC:
           const decoder = new TextDecoder('utf-8');
           let sseRemainder = '';
           let fullText = '';
+          let thinkingLen = 0;
 
           while (true) {
             const { value, done } = await reader.read();
@@ -4476,9 +4589,12 @@ CÁCH GHI MỖI MỤC:
                 const chunk = JSON.parse(payload);
                 const parts = chunk?.candidates?.[0]?.content?.parts || [];
                 for (const pt of parts) {
-                  if (!pt.thought && typeof pt.text === 'string') {
+                  if (pt.thought && typeof pt.text === 'string') {
+                    thinkingLen += pt.text.length;
+                    if (onStreamText) onStreamText(fullText, thinkingLen);
+                  } else if (!pt.thought && typeof pt.text === 'string') {
                     fullText += pt.text;
-                    if (onStreamText) onStreamText(fullText);
+                    if (onStreamText) onStreamText(fullText, thinkingLen);
                   }
                 }
               } catch (_) {}
@@ -4549,6 +4665,7 @@ CÁCH GHI MỖI MỤC:
           const decoder = new TextDecoder('utf-8');
           let sseRemainder = '';
           let fullText = '';
+          let thinkingLen = 0;
 
           while (true) {
             const { value, done } = await reader.read();
@@ -4562,10 +4679,16 @@ CÁCH GHI MỖI MỤC:
               if (!payload || payload === '[DONE]') continue;
               try {
                 const chunk = JSON.parse(payload);
-                const delta = chunk?.choices?.[0]?.delta?.content;
-                if (typeof delta === 'string') {
+                const dObj = chunk?.choices?.[0]?.delta || {};
+                const rDelta = dObj.reasoning_content || dObj.reasoning;
+                if (typeof rDelta === 'string' && rDelta) {
+                  thinkingLen += rDelta.length;
+                  if (onStreamText) onStreamText(fullText, thinkingLen);
+                }
+                const delta = dObj.content;
+                if (typeof delta === 'string' && delta) {
                   fullText += delta;
-                  if (onStreamText) onStreamText(fullText);
+                  if (onStreamText) onStreamText(fullText, thinkingLen);
                 }
               } catch (_) {}
             }
@@ -4622,9 +4745,9 @@ CÁCH GHI MỖI MỤC:
               updateTaskStreamText(matchedTask.id, '');
               const origOnStream = typeof options.onStreamText === 'function' ? options.onStreamText : null;
               reqOpts.stream = true;
-              reqOpts.onStreamText = (fullText) => {
-                updateTaskStreamText(matchedTask.id, fullText);
-                if (origOnStream) origOnStream(fullText);
+              reqOpts.onStreamText = (fullText, thinkingLen = 0) => {
+                updateTaskStreamText(matchedTask.id, fullText, thinkingLen);
+                if (origOnStream) origOnStream(fullText, thinkingLen);
               };
             }
             const result = await sendSingleLLMRequest(currentKey, systemInstruction, userContent, signal, reqOpts);
@@ -5815,21 +5938,25 @@ CÁCH GHI MỖI MỤC:
 
       let updated = 0;
       const sysInst = `Bạn là chuyên gia phân loại thuật ngữ tiểu thuyết.
-Nhiệm vụ: Đọc danh sách thuật ngữ (dạng "Từ gốc=Bản dịch || ngữ cảnh xuất hiện") và phân loại chính xác từng mục vào ĐÚNG 1 trong 7 nhóm sau:
-- Nhân vật (tên người, biệt danh nhân vật, thần linh, boss có tên riêng)
-- Địa danh (thành phố, vương quốc, vị diện, rừng, núi, pháo đài, học viện cụ thể)
-- Thế lực (tổ chức, tông môn, gia tộc, giáo hội, công hội, quân đoàn, chủng tộc lớn)
-- Cảnh giới (cấp bậc tu luyện, giai vị, hệ thống đẳng cấp, chức nghiệp)
-- Kỹ năng (phép thuật, chiêu thức, công pháp, vũ khí, vật phẩm, dược tề, pháp bảo, khoáng thạch)
-- Xưng hô (danh xưng, tước vị, cách gọi chung)
-- Thuật ngữ (khái niệm thế giới quan, quy tắc, thuật ngữ khác)
+Nhiệm vụ: Đọc danh sách thuật ngữ (dạng "Từ gốc=Bản dịch || ngữ cảnh xuất hiện") và phân loại CHÍNH XÁC, THỐNG NHẤT từng mục vào ĐÚNG 1 trong 7 nhóm sau:
+- Nhân vật: tên riêng cá nhân, biệt danh/biệt hiệu của 1 nhân vật cụ thể (VD: 卡俄斯, 白胖胖, 黑煤球, 大萝莉, 小蕾芙, 老皮特), thần linh/boss có tên riêng.
+- Địa danh: nơi chốn, thành phố, vương quốc, vị diện, rừng, núi, thung lũng, pháo đài, học viện cụ thể (VD: 不落要塞, 泽维亚王国, 深渊, 雏龙谷).
+- Thế lực: tổ chức, tông môn, gia tộc, giáo hội, công hội, quân đoàn/đội ngũ (chỉ CẢ tập thể có từ 团/队/会/教/族/帮/宗 như 恶魔军团, 圣光教会, 赫卡一族), chủng tộc/loài sinh vật lớn (VD: 精灵, 恶魔, 人类, 深渊魔龙, 五色龙). KHÔNG xếp chức nghiệp/binh chủng cá nhân vào Thế lực.
+- Cảnh giới: cấp bậc tu luyện, giai vị, tầng cấp, giai đoạn trưởng thành, hệ thống đẳng cấp & chức nghiệp chiến đấu (VD: 九环, 二环, 下位恶魔, 位阶, 雏龙, 幼龙, 骑士, 圣骑士, 神圣骑士, 归乡骑士, 黑甲骑士, 银甲骑士, 守城骑士, 魔法师, 炼金师, 牧师, 冒险者, 佣兵).
+- Kỹ năng: phép thuật, chiêu thức, công pháp, ma pháp trận, kết giới, kỹ thuật thi pháp/luyện kim (VD: 施法环, 魔法阵, 结界, 炼金术, 空间传送).
+- Xưng hô: danh xưng, tước vị, chức vụ hành chính/xã hội, cách gọi chung (VD: 学院长, 导师, 殿下, 主君, 贤者大人, 精灵王, 国王, 贵族).
+- Thuật ngữ: vật phẩm, vũ khí, pháp bảo, khoáng sản, dược tề, nguyên liệu, khái niệm thế giới quan, quy tắc, hiện tượng đặc thù (VD: 药剂, 魔药, 魔晶矿, 紫晶, 魔核, 空间戒指, 法杖, 神器, 界锚, 魔纹, 空间裂隙). KHÔNG nhồi khoáng sản/dược tề/vật phẩm vào Kỹ năng.
 
-QUY TẮC ĐẦU RA BẮT BUỘC:
+QUY TẮC THỐNG NHẤT BẮT BUỘC:
+- Các thuật ngữ cùng họ chức nghiệp/binh chủng PHẢI nằm CÙNG 1 phân loại (VD: mọi loại "...骑士" như 骑士, 圣骑士, 神圣骑士, 归乡骑士, 黑甲骑士, 银甲骑士, 守城骑士 ĐỀU vào Cảnh giới; không được chia nửa sang Thế lực, nửa sang Cảnh giới).
 - KHÔNG dùng JSON, KHÔNG dùng markdown, KHÔNG giải thích, KHÔNG đánh số thứ tự.
 - Mỗi dòng đúng 1 mục theo định dạng: Từ gốc|Phân loại
 - Ví dụ:
 卡俄斯|Nhân vật
 不落要塞|Địa danh
+归乡骑士|Cảnh giới
+学院长|Xưng hô
+魔晶矿|Thuật ngữ
 施法环|Kỹ năng`;
 
       try {
@@ -5879,6 +6006,40 @@ QUY TẮC ĐẦU RA BẮT BUỘC:
       }
     }
 
+    const STORAGE_KEY_AI_GLOSSARY_CFG = 'novelflow_ai_glossary_cfg_v1';
+    function getAiGlossarySettings() {
+      const saved = loadFromStorage(STORAGE_KEY_AI_GLOSSARY_CFG, null) || {};
+      const minFreqEl = document.getElementById('aiGlossaryMinFreq');
+      const modeEl = document.getElementById('aiGlossaryMode');
+      const batchEl = document.getElementById('aiGlossaryBatchSize');
+      const dotEl = document.getElementById('chkAiGlossaryIncludeDotNames');
+      const clsEl = document.getElementById('chkAiGlossaryAutoClassify');
+      const rawBatch = parseInt(batchEl?.value ?? saved.batchSize ?? '0', 10);
+      return {
+        minFreq: Math.max(2, parseInt(minFreqEl?.value ?? saved.minFreq ?? '20', 10) || 20),
+        mode: (modeEl?.value || saved.mode) === 'broad' ? 'broad' : 'strict',
+        batchSize: Number.isFinite(rawBatch) && rawBatch >= 0 ? rawBatch : 0,
+        includeDotNames: dotEl ? dotEl.checked : (saved.includeDotNames !== false),
+        autoClassify: clsEl ? clsEl.checked : (saved.autoClassify !== false)
+      };
+    }
+    function syncAiGlossarySettingsUI() {
+      const saved = loadFromStorage(STORAGE_KEY_AI_GLOSSARY_CFG, null) || {};
+      const minFreqEl = document.getElementById('aiGlossaryMinFreq');
+      const modeEl = document.getElementById('aiGlossaryMode');
+      const batchEl = document.getElementById('aiGlossaryBatchSize');
+      const dotEl = document.getElementById('chkAiGlossaryIncludeDotNames');
+      const clsEl = document.getElementById('chkAiGlossaryAutoClassify');
+      if (minFreqEl && saved.minFreq) minFreqEl.value = saved.minFreq;
+      if (modeEl && saved.mode) modeEl.value = saved.mode;
+      if (batchEl && typeof saved.batchSize === 'number') batchEl.value = String(saved.batchSize);
+      if (dotEl && typeof saved.includeDotNames === 'boolean') dotEl.checked = saved.includeDotNames;
+      if (clsEl && typeof saved.autoClassify === 'boolean') clsEl.checked = saved.autoClassify;
+    }
+    function saveAiGlossarySettings() {
+      saveToStorage(STORAGE_KEY_AI_GLOSSARY_CFG, getAiGlossarySettings());
+    }
+
     async function runAutoGenerateGlossary() {
       const rawText = getProjectRawNovelText();
       if (!rawText || rawText.trim().length < 50) {
@@ -5886,15 +6047,20 @@ QUY TẮC ĐẦU RA BẮT BUỘC:
         return;
       }
 
-      const minFreq = Math.max(2, parseInt(document.getElementById('termExtractMinFreq')?.value || '20', 10) || 20);
-      const task = createTask('AI Quét Glossary (2 bước)', `Đang lọc thuật ngữ gốc (tần suất > ${minFreq})...`);
+      const cfg = getAiGlossarySettings();
+      const minFreq = cfg.minFreq;
+      const mode = cfg.mode;
+      const includeDotNames = cfg.includeDotNames;
+      const autoClassify = cfg.autoClassify;
+      const stepLabel = autoClassify ? '2 bước' : '1 bước';
+      const task = createTask(`AI Quét Glossary (${stepLabel})`, `Đang lọc thuật ngữ gốc (>${minFreq}, ${mode === 'broad' ? 'Mở rộng' : 'Chặt'})...`);
 
       try {
         // Local statistical extraction (Step 0)
         const extracted = await window.extractNovelTermsAsync(rawText, {
           minFreq,
-          mode: 'strict',
-          includeDotNames: true,
+          mode,
+          includeDotNames,
           onProgress: (pct, msg) => task.update(undefined, msg, Math.round(pct * 0.15))
         });
         if (task.isCancelled()) return;
@@ -5914,12 +6080,19 @@ QUY TẮC ĐẦU RA BẮT BUỘC:
           return;
         }
 
-        // STEP 1: Send full candidate list in 1 call without artificial input cap
+        // STEP 1: Send all candidates in 1 call (batchSize=0) or user-configured batch size for higher recall
         const allCandidateLines = candidates.map(c => {
           const kwic = buildKwicSnippets(rawText, c.term, 1, 28);
           return kwic ? `${c.term} (${c.count}) || ${kwic}` : `${c.term} (${c.count})`;
         });
-        const batches = allCandidateLines.length ? [allCandidateLines] : [];
+        const batches = [];
+        if (cfg.batchSize > 0) {
+          for (let i = 0; i < allCandidateLines.length; i += cfg.batchSize) {
+            batches.push(allCandidateLines.slice(i, i + cfg.batchSize));
+          }
+        } else if (allCandidateLines.length) {
+          batches.push(allCandidateLines);
+        }
 
         const targetLang = state.storyMeta.targetLang || 'Tiếng Việt';
         const storyContextLines = [
@@ -5933,13 +6106,13 @@ ${String(state.storyPrompt).trim().slice(0, 1400)}` : ''
 ${storyContextLines ? `NGỮ CẢNH TRUYỆN:\n${storyContextLines}\n` : ''}
 NHIỆM VỤ: Duyệt TỪNG DÒNG TỪ ĐẦU ĐẾN CUỐI danh sách ứng viên (dạng "Từ gốc (tần suất) || ngữ cảnh") và xuất ra bộ Glossary ĐẦY ĐỦ cho toàn bộ truyện.
 
-QUY TẮC LỌC (KHÔNG ĐƯỢC LƯỜI / KHÔNG ĐƯỢC CẮT XÉN QUÁ MỨC):
-1. CHỈ LOẠI BỎ từ vựng đời thường phổ thông (động từ, tính từ, trạng từ, từ nối, đồ vật thông thường như 赶忙, 一枚, 关系, 等待, 颜色, 茶杯, 床上) và cụm câu dở dang/lỗi cắt từ (như 目光扫视一圈, 化作一道, 肯定会, 左右两边).
-2. PHẢI GIỮ LẠI ĐẦY ĐỦ tất cả các mục sau (tuyệt đối không bỏ sót hay chỉ chọn vài chục từ tiêu biểu):
-   - Mọi tên nhân vật (tên đầy đủ có dấu chấm, tên ngắn, họ), biệt danh/biệt hiệu lặp lại (VD: 白胖胖, 黑煤球, 大萝莉, 菜精灵, 屑龙, 绿呆呆, 臭小鬼, 老女人...).
+QUY TẮC LỌC (THÀ GIỮ DƯ CÒN HƠN BỎ SÓT — TUYỆT ĐỐI KHÔNG NÉN ĐẦU RA):
+1. CHỈ LOẠI BỎ từ vựng đời thường phổ thông (động từ, tính từ, trạng từ, từ nối, đồ vật sinh hoạt thường như 赶忙, 一枚, 关系, 等待, 颜色, 茶杯, 床上, 十分钟, 肯定会) và mảnh cụm câu cắt lỗi (như 目光扫视一圈, 化作一道, 色眼眸, 圆滚滚白色龙首).
+2. PHẢI GIỮ LẠI ĐẦY ĐỦ 100% các mục sau từ đầu đến cuối danh sách (KHÔNG tự ý rút gọn xuống 200-350 từ khi danh sách có nhiều thuật ngữ hợp lệ):
+   - Mọi tên nhân vật (tên đầy đủ có dấu chấm, tên ngắn, họ), cụm tên+xưng hô lặp lại (VD: 小莱拉, 希娅奶奶, 安小姐, 卡俄斯少爷, 赫卡首领...), và MỌI biệt danh/biệt hiệu lặp lại (VD: 白胖胖, 黑煤球, 大萝莉, 菜精灵, 屑龙, 绿呆呆, 臭小鬼, 老女人, 坏女人, 小灰龙, 小绿毛, 小金毛, 小飞龙...).
    - Mọi địa danh, vị diện, thành phố, vương quốc, pháo đài, khu vực đặc thù.
-   - Mọi thế lực, tổ chức, giáo hội, quân đoàn, chủng tộc, phân loại sinh vật/ma vật/rồng/ác ma (VD: 深渊魔龙, 五色龙, 沉沦魔, 下位恶魔, 元素妖精, 恶魔军团...).
-   - Mọi hệ thống sức mạnh, cảnh giới, giai cấp, chức danh, kỹ năng, phép thuật, ma pháp trận, vật phẩm/khoáng sản/dược tề/khí cụ đặc thù của thế giới truyện (VD: 施法环, 魔晶矿, 魔纹, 位面, 空间裂隙, 血脉, 权柄, 界锚, 晶焰, 试作魔炮, 位面意志...).
+   - Mọi thế lực, tổ chức, giáo hội, quân đoàn, chủng tộc, phân loại sinh vật/ma vật/rồng/ác ma (VD: 深渊魔龙, 五色龙, 沉沦魔, 下位恶魔, 元素妖精, 恶魔军团, 绿雏龙, 湛蓝龙...).
+   - Mọi hệ thống sức mạnh, cảnh giới, giai cấp, chức danh, kỹ năng, phép thuật, ma pháp trận, vật phẩm/khoáng sản/dược tề/năng lượng đặc thù của thế giới truyện (VD: 施法环, 透明施法环, 魔晶矿, 魔纹, 位面, 空间裂隙, 血脉, 权柄, 界锚, 晶焰, 晶核, 冰晶, 紫晶火焰, 试作魔炮, 位面意志...).
 
 QUY TẮC DỊCH THUẬT NGỮ BẮT BUỘC:
 1. TUYỆT ĐỐI KHÔNG ĐỂ SÓT BẤT KỲ CHỮ HÁN / CJK NÀO trong bản dịch (CẤM kiểu "A奇 Acardo Villia" -> phải dịch trọn vẹn thành "Aki Acardo Villia" hoặc "Archie Acardo Villia").
@@ -6004,8 +6177,8 @@ QUY TẮC ĐẦU RA:
           renderAll();
         }
 
-        // STEP 2: AI classifies newly added terms using KWIC
-        if (addedSources.size > 0 && !task.isCancelled()) {
+        // STEP 2: AI classifies newly added terms using KWIC (if enabled in settings)
+        if (autoClassify && addedSources.size > 0 && !task.isCancelled()) {
           await runAutoClassifyGlossaryAI(addedSources, rawText, task);
         }
 
@@ -8604,22 +8777,23 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       });
 
       document.getElementById('taskManagerList').addEventListener('click', e => {
-        const btn = e.target.closest('[data-cancel-task]');
-        if (btn) {
+        const cancelBtn = e.target.closest('[data-cancel-task]');
+        if (cancelBtn) {
           e.stopPropagation();
-          cancelTaskById(btn.dataset.cancelTask);
+          cancelTaskById(cancelBtn.dataset.cancelTask);
           return;
         }
         if (e.target.closest('[data-task-stream-box]')) return;
-        const card = e.target.closest('[data-toggle-task-stream]');
-        if (!card) return;
-        const tid = card.dataset.toggleTaskStream;
+        const toggleEl = e.target.closest('[data-toggle-task-stream]');
+        if (!toggleEl) return;
+        e.stopPropagation();
+        const tid = toggleEl.dataset.toggleTaskStream;
         const t = activeTasks.get(tid);
         if (!t) return;
         t.expanded = !t.expanded;
-        renderTaskManager();
+        renderTaskManager(true);
         if (t.expanded) {
-          const pre = document.querySelector(`[data-task-stream-pre="${tid}"]`);
+          const pre = document.querySelector(`[data-task-stream-pre="${CSS.escape(tid)}"]`);
           if (pre && pre.parentElement) pre.parentElement.scrollTop = pre.parentElement.scrollHeight;
         }
       });
@@ -10388,6 +10562,22 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           </div>
         `).join('') + (filteredList.length > 200 ? `<div class="px-3 py-2 text-center text-[11px] text-slate-400">Đang hiển thị 200 / ${filteredList.length.toLocaleString()} thuật ngữ — nhấn "Tải file (.txt)" để lấy toàn bộ.</div>` : '');
       }
+
+      syncAiGlossarySettingsUI();
+      document.getElementById('btnAiGlossarySettings')?.addEventListener('click', () => {
+        const panel = document.getElementById('aiGlossarySettingsPanel');
+        if (!panel) return;
+        panel.classList.toggle('hidden');
+        if (!panel.classList.contains('hidden') && typeof lucide !== 'undefined') {
+          lucide.createIcons({ root: panel });
+        }
+      });
+      document.getElementById('btnCloseAiGlossarySettings')?.addEventListener('click', () => {
+        document.getElementById('aiGlossarySettingsPanel')?.classList.add('hidden');
+      });
+      ['aiGlossaryMinFreq', 'aiGlossaryMode', 'aiGlossaryBatchSize', 'chkAiGlossaryIncludeDotNames', 'chkAiGlossaryAutoClassify'].forEach(id => {
+        document.getElementById(id)?.addEventListener('change', saveAiGlossarySettings);
+      });
 
       document.getElementById('btnToggleTermExtractor').addEventListener('click', () => {
         const panel = document.getElementById('termExtractorPanel');
