@@ -471,6 +471,9 @@
             <button id="btnAutoGenerateGlossary" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white flex items-center gap-1.5 shadow-sm transition">
               <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> AI Quét Glossary
             </button>
+            <button id="btnToggleTermExtractor" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 border border-cyan-500/35 hover:bg-cyan-500/25 flex items-center gap-1.5 transition" title="Lọc & thống kê tần suất thuật ngữ từ file truyện gốc (.txt) hoặc các chương đã tải">
+              <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i> Lọc từ gốc
+            </button>
             <button id="btnToggleStvBulk" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25 flex items-center gap-1.5 transition">
               <i data-lucide="file-edit" class="w-3.5 h-3.5"></i> Sửa hàng loạt
             </button>
@@ -490,9 +493,100 @@
             <button id="btnToggleGlossarySelect" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-amber-600 dark:text-amber-400 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 flex items-center gap-1.5 transition">
               <i data-lucide="check-square" class="w-3.5 h-3.5"></i> Xóa nhiều
             </button>
-            <button id="btnClearAllGlossary" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 flex items-center gap-1.5 transition">
+            <button id="btnClearAllGlossary" type="button" title="Xóa toàn bộ Glossary và Khóa xưng hô của truyện hiện tại" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 flex items-center gap-1.5 transition">
               <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Xóa tất cả
             </button>
+          </div>
+        </div>
+
+        <!-- Raw Novel Term Frequency Extractor Panel -->
+        <div id="termExtractorPanel" class="hidden bg-white dark:bg-slate-900 border border-cyan-500/35 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="text-xs sm:text-sm font-bold text-cyan-700 dark:text-cyan-300 flex items-center gap-1.5">
+                <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+                Lọc & Thống kê Thuật ngữ từ Truyện gốc
+              </p>
+              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                Tự động tách cụm từ có độ kết dính cao (PMI + Entropy biên + lọc từ loại), xuất mỗi thuật ngữ 1 dòng kèm tần suất để tạo Glossary tổng thể.
+              </p>
+            </div>
+            <button id="btnCloseTermExtractor" type="button" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Ẩn</button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border border-dashed border-cyan-500/50 bg-cyan-500/5 hover:bg-cyan-500/10 cursor-pointer transition">
+              <div class="flex items-center gap-2 min-w-0">
+                <i data-lucide="file-text" class="w-4 h-4 text-cyan-600 dark:text-cyan-400 shrink-0"></i>
+                <span id="termExtractFileLabel" class="text-xs font-medium truncate text-slate-700 dark:text-slate-200">Chọn file truyện gốc (.txt)...</span>
+              </div>
+              <span class="px-2 py-0.5 rounded-md text-[10px] font-semibold bg-cyan-600 text-white shrink-0">Chọn file</span>
+              <input id="inputTermExtractFile" type="file" accept=".txt,text/plain" class="hidden" />
+            </label>
+            <button id="btnTermExtractUseProject" type="button" class="px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="book-open" class="w-3.5 h-3.5"></i> Dùng các chương gốc đang có trong dự án
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+            <div>
+              <label for="termExtractMinFreq" class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Tần suất tối thiểu (lớn hơn)</label>
+              <input id="termExtractMinFreq" type="number" min="2" max="5000" value="20" class="w-full text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500" />
+            </div>
+            <div>
+              <label for="termExtractMode" class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Chế độ lọc</label>
+              <select id="termExtractMode" class="w-full text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                <option value="strict" selected>Chặt — Ưu tiên tên riêng & thuật ngữ</option>
+                <option value="broad">Mở rộng — Giữ thêm cụm từ hay gặp</option>
+              </select>
+            </div>
+            <div>
+              <label for="termExtractFormat" class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Định dạng dòng khi xuất</label>
+              <select id="termExtractFormat" class="w-full text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-cyan-500">
+                <option value="paren" selected>Thuật ngữ (tần suất)</option>
+                <option value="tsv">Thuật ngữ [Tab] Tần suất</option>
+                <option value="plain">Chỉ thuật ngữ (1 từ / dòng)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+            <label class="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+              <input id="chkTermExtractIncludeDotNames" type="checkbox" checked class="rounded border-slate-400 text-cyan-600 focus:ring-cyan-500" />
+              <span>Kèm tên đầy đủ có dấu chấm (VD: 卡俄斯.福柏托耳.阿莫罗斯)</span>
+            </label>
+            <div class="flex flex-wrap items-center gap-2">
+              <button id="btnRunTermExtract" type="button" class="px-4 py-2 rounded-xl text-xs font-semibold bg-cyan-600 hover:bg-cyan-500 text-white shadow-sm flex items-center gap-1.5 transition">
+                <i data-lucide="play" class="w-3.5 h-3.5"></i> Bắt đầu lọc
+              </button>
+              <button id="btnDownloadExtractedTerms" type="button" disabled class="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white flex items-center gap-1.5 transition">
+                <i data-lucide="download" class="w-3.5 h-3.5"></i> Tải file (.txt)
+              </button>
+              <button id="btnCopyExtractedTerms" type="button" disabled class="px-3 py-2 rounded-xl text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-40 flex items-center gap-1.5 transition">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i> Sao chép
+              </button>
+            </div>
+          </div>
+
+          <!-- Progress Bar -->
+          <div id="termExtractProgressWrap" class="hidden space-y-1">
+            <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+              <span id="termExtractProgressText">Đang xử lý...</span>
+              <span id="termExtractProgressPct">0%</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+              <div id="termExtractProgressBar" class="h-full bg-cyan-500 transition-all duration-150" style="width:0%"></div>
+            </div>
+          </div>
+
+          <!-- Result Preview -->
+          <div id="termExtractResultBox" class="hidden space-y-2 pt-1 border-t border-slate-200 dark:border-slate-800">
+            <div id="termExtractStatsBar" class="flex flex-wrap items-center gap-1.5 text-[11px]"></div>
+            <div class="relative">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+              <input id="termExtractPreviewSearch" type="text" placeholder="Lọc nhanh trong kết quả vừa quét..." class="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-cyan-500" />
+            </div>
+            <div id="termExtractPreviewList" class="max-h-60 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 divide-y divide-slate-200/70 dark:divide-slate-800/70 text-xs"></div>
           </div>
         </div>
 
@@ -592,9 +686,7 @@
                 <input id="chkAutoAddPronouns" type="checkbox" class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500" />
                 <span>Tự thêm khi dịch</span>
               </label>
-              <button id="btnClearAllPronouns" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 flex items-center gap-1.5 transition">
-                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Xóa tất cả
-              </button>
+
             </div>
           </div>
 
@@ -787,46 +879,27 @@
               Cấu hình kết nối AI (Lưu trên máy)
             </h2>
 
-            <!-- Chọn kết nối: Dịch / Tạo prompt / Tự sửa -->
-            <div class="space-y-2">
-              <div class="grid grid-cols-3 gap-1 p-1 rounded-xl bg-slate-100 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800">
-                <button type="button" data-api-profile="main" title="Dịch chương, ngữ cảnh/tóm tắt, glossary" class="api-profile-btn px-1.5 py-1.5 rounded-lg text-[11px] font-semibold leading-tight transition">Dịch · Ngữ cảnh · Glossary</button>
-                <button type="button" data-api-profile="prompt" title="Tự tạo System Prompt" class="api-profile-btn px-1.5 py-1.5 rounded-lg text-[11px] font-semibold leading-tight transition">Tạo prompt</button>
-                <button type="button" data-api-profile="fix" title="Tự sửa chữ Hán/Nhật còn sót" class="api-profile-btn px-1.5 py-1.5 rounded-lg text-[11px] font-semibold leading-tight transition">Tự sửa</button>
+            <!-- Dynamic Numbered API Profiles (1, 2, 3...) -->
+            <div class="space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div id="apiProfileTabs" class="flex flex-wrap items-center gap-1.5"></div>
+                <div class="flex items-center gap-1.5">
+                  <button id="btnAddApiProfile" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white flex items-center gap-1 transition">
+                    <i data-lucide="plus" class="w-3.5 h-3.5"></i> Thêm Profile
+                  </button>
+                  <button id="btnDeleteApiProfile" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 flex items-center gap-1 transition" title="Xóa Profile đang chọn">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
               </div>
-              <div id="apiProfileEnableRow" class="hidden">
-                <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 cursor-pointer">
-                  <div>
-                    <p class="text-xs font-semibold">Dùng kết nối riêng cho mục này</p>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Bật nếu muốn dùng model nhanh/rẻ hơn cho các tác vụ phụ. Để trống Key để dùng chung với mục Dịch.</p>
-                  </div>
-                  <input id="apiProfileEnabled" type="checkbox" class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500 w-4 h-4 shrink-0" />
-                </label>
-              </div>
-            </div>
 
-            <!-- API Presets Bar -->
-            <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-2">
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Preset API đã lưu</span>
-                <span id="presetCountBadge" class="text-[11px] text-indigo-500 font-medium">0 preset</span>
-              </div>
-              <div class="flex flex-wrap items-center gap-2">
-                <select id="apiPresetSelect" class="flex-1 min-w-[160px] text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-2">
-                  <option value="">-- Chọn Preset API --</option>
-                </select>
-                <button id="btnLoadPreset" class="px-2.5 py-2 rounded-lg text-xs font-medium text-indigo-600 dark:text-indigo-400 border border-indigo-500/30 hover:bg-indigo-500/10 transition shrink-0" title="Tải/nạp preset đang chọn">
-                  Tải preset
-                </button>
-                <button id="btnDeletePreset" class="px-2.5 py-2 rounded-lg text-xs font-medium text-rose-500 border border-rose-500/30 hover:bg-rose-500/10 transition" title="Xóa preset đang chọn">
-                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                </button>
-              </div>
-              <div class="flex items-center gap-2">
-                <input id="apiPresetNameInput" type="text" placeholder="Đặt tên Preset (VD: Gemini 5 Keys, DeepSeek...)" class="flex-1 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-                <button id="btnSavePreset" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shrink-0 transition">
-                  Lưu Preset
-                </button>
+              <!-- Task Assignment Checkboxes for Selected Profile -->
+              <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span id="apiProfileTasksTitle" class="text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Mục áp dụng cho Profile #1</span>
+                  <span class="text-[10px] text-slate-400">Mục chưa tick ở đâu sẽ mặc định dùng Profile #1</span>
+                </div>
+                <div id="apiProfileTaskCheckboxes" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5"></div>
               </div>
             </div>
 
@@ -1468,10 +1541,10 @@
           <label class="flex items-start gap-2.5 cursor-pointer">
             <input id="midStoryRunSummaries" type="checkbox" checked class="mt-0.5 rounded border-slate-400 text-cyan-600 focus:ring-cyan-500" />
             <div class="flex-1 min-w-0">
-              <p class="text-xs font-semibold">Bước 1: Tự động tóm tắt ngữ cảnh các chương ngay trước đó</p>
+              <p class="text-xs font-semibold">Bước 1 (1 call): Tóm tắt ngữ cảnh các chương ngay trước đó</p>
               <div class="flex items-center gap-2 mt-1.5 flex-wrap">
-                <span class="text-[11px] text-slate-500 dark:text-slate-400">Số chương tóm tắt (theo Cửa sổ ngữ cảnh):</span>
-                <input id="midStorySummaryCount" type="number" min="1" max="999" value="15" class="w-20 text-xs font-mono text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1" />
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">Số chương trước cần tóm tắt:</span>
+                <input id="midStorySummaryCount" type="number" min="1" max="100" value="15" class="w-20 text-xs font-mono text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1" />
                 <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 cursor-pointer ml-1">
                   <input id="midStorySkipExistingSummaries" type="checkbox" checked class="rounded border-slate-400 text-cyan-600" />
                   Bỏ qua chương đã có tóm tắt
@@ -1481,10 +1554,14 @@
           </label>
 
           <label class="flex items-start gap-2.5 pt-2 border-t border-slate-200/70 dark:border-slate-800 cursor-pointer">
-            <input id="midStoryRunGlossary" type="checkbox" checked class="mt-0.5 rounded border-slate-400 text-cyan-600 focus:ring-cyan-500" />
+            <input id="midStoryRunTranslate" type="checkbox" checked class="mt-0.5 rounded border-slate-400 text-cyan-600 focus:ring-cyan-500" />
             <div class="flex-1 min-w-0">
-              <p class="text-xs font-semibold">Bước 2: Quét lấy Glossary từ toàn bộ các chương trước đó</p>
-              <p class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">Tự động chia lô hợp lý từ Chương 1 đến ngay trước chương bắt đầu, lọc trùng và phân loại tự động.</p>
+              <p class="text-xs font-semibold">Bước 2 (1 call): Dịch ngay các chương đầu tiên từ chương muốn đọc</p>
+              <div class="flex items-center gap-2 mt-1.5 flex-wrap">
+                <span class="text-[11px] text-slate-500 dark:text-slate-400">Số chương dịch mở đầu:</span>
+                <input id="midStoryTranslateCount" type="number" min="1" max="30" value="10" class="w-20 text-xs font-mono text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1" />
+                <span class="text-[11px] text-slate-400">Tự động chuyển sang trang đọc đúng chương đã chọn</span>
+              </div>
             </div>
           </label>
         </div>
@@ -1584,20 +1661,30 @@
     <i data-lucide="arrow-up" class="w-4 h-4"></i>
   </button>
 
-  <!-- Floating Bottom Stack: Toasts always sit directly above Task Progress Bar -->
-  <div class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-4 sm:w-96 z-50 pointer-events-none flex flex-col gap-2" style="bottom: calc(1rem + env(safe-area-inset-bottom, 0px));">
+  <!-- Floating Toasts (Bottom-Right) -->
+  <div class="fixed bottom-4 left-16 right-4 sm:left-auto sm:right-4 sm:w-96 z-50 pointer-events-none flex flex-col gap-2" style="bottom: calc(1rem + env(safe-area-inset-bottom, 0px));">
     <div id="toastContainer" class="space-y-2 w-full"></div>
-    <div id="loadingOverlay" class="hidden w-full">
-      <div class="pointer-events-auto bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-indigo-500/40 rounded-2xl px-4 py-3 flex items-center gap-3 shadow-2xl">
-        <div class="w-5 h-5 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin shrink-0"></div>
-        <div class="min-w-0 flex-1">
-          <p id="loadingTitle" class="text-xs sm:text-sm font-semibold truncate">Đang xử lý...</p>
-          <p id="loadingSubtitle" class="text-[11px] text-slate-500 dark:text-slate-400 truncate"></p>
-        </div>
-        <button id="btnCancelActiveTask" type="button" class="shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 hover:bg-rose-500/25 transition">Hủy</button>
-        <button id="btnStopAutoTranslate" type="button" class="hidden shrink-0 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-rose-600 hover:bg-rose-500 text-white transition">Dừng lô</button>
+  </div>
+
+  <!-- Multi-Task Progress Manager (Bottom-Left Floating Icon + Expandable Drawer) -->
+  <div id="taskManagerRoot" class="fixed left-4 z-50 flex flex-col items-start gap-2 pointer-events-none" style="bottom: calc(1rem + env(safe-area-inset-bottom, 0px));">
+    <div id="taskManagerPanel" class="hidden pointer-events-auto w-[calc(100vw-2rem)] sm:w-96 max-h-[60vh] overflow-y-auto bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-indigo-500/40 rounded-2xl shadow-2xl p-3 space-y-2">
+      <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-slate-200 dark:border-slate-800">
+        <span class="text-xs font-bold flex items-center gap-1.5 text-indigo-600 dark:text-indigo-400">
+          <i data-lucide="activity" class="w-3.5 h-3.5"></i>
+          Tiến trình đang chạy (<span id="taskManagerPanelCount">0</span>)
+        </span>
+        <button id="btnCloseTaskManagerPanel" type="button" class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
+          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+        </button>
       </div>
+      <div id="taskManagerList" class="space-y-2"></div>
     </div>
+
+    <button id="taskManagerFab" type="button" title="Xem các tiến trình đang chạy" class="hidden pointer-events-auto relative w-11 h-11 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white shadow-xl shadow-indigo-900/40 flex items-center justify-center transition">
+      <div class="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+      <span id="taskManagerBadge" class="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-bold flex items-center justify-center shadow">0</span>
+    </button>
   </div>
 
   <script>
@@ -2394,49 +2481,145 @@ CÁCH GHI MỖI MỤC:
 
     let state = mergeLoadedProject(loadFromStorage(STORAGE_KEY_PREFS, null));
     let apiConfig = loadFromStorage(STORAGE_KEY_API, { ...DEFAULT_API_CONFIG });
-    let apiPresets = loadFromStorage(STORAGE_KEY_PRESETS, []);
-
-    // --- Nhiều kết nối API: main (Dịch/Ngữ cảnh/Glossary), prompt (Tạo prompt), fix (Tự sửa) ---
     const STORAGE_KEY_API_EXTRA = 'novelflow_api_extra_v1';
-    const API_PROFILE_LABELS = { main: 'Dịch · Ngữ cảnh · Glossary', prompt: 'Tạo prompt', fix: 'Tự sửa' };
-    let apiExtra = loadFromStorage(STORAGE_KEY_API_EXTRA, { prompt: null, fix: null });
-    if (!apiExtra || typeof apiExtra !== 'object') apiExtra = { prompt: null, fix: null };
-    let settingsApiProfile = 'main';
+    const STORAGE_KEY_API_PROFILES = 'novelflow_api_profiles_v2';
 
-    // Kết nối phụ: tắt => dùng y hệt kết nối chính. Bật => dùng model/tham số riêng;
-    // key hoặc endpoint để trống sẽ dùng chung với kết nối chính.
-    function getApiProfile(name) {
-      if (!name || name === 'main') return apiConfig;
-      const ex = apiExtra && apiExtra[name];
-      if (!ex || !ex.enabled || !String(ex.model || '').trim()) return apiConfig;
-      const ownKeys = parseApiKeys(ex.apiKey).length > 0;
-      let endpoint = String(ex.endpoint || '').trim();
+    const API_TASK_LIST = [
+      { id: 'translate', label: 'Dịch' },
+      { id: 'glossary', label: 'Glossary' },
+      { id: 'quickfix', label: 'Sửa nhanh AI' },
+      { id: 'prompt', label: 'Tạo Prompt' },
+      { id: 'cjkfix', label: 'Quét sửa chữ Hán' },
+      { id: 'resume', label: 'Đọc tiếp từ chương' },
+      { id: 'pronoun', label: 'Quét xưng hô' },
+      { id: 'context', label: 'Ngữ cảnh / Tóm tắt' }
+    ];
+    const ALL_API_TASK_IDS = API_TASK_LIST.map(t => t.id);
+
+    function initApiProfiles() {
+      const saved = loadFromStorage(STORAGE_KEY_API_PROFILES, null);
+      if (Array.isArray(saved) && saved.length > 0) {
+        return saved.map((p, i) => ({
+          id: i + 1,
+          provider: p.provider || 'gemini',
+          model: p.model || DEFAULT_API_CONFIG.model,
+          endpoint: p.endpoint || '',
+          apiKey: p.apiKey || '',
+          keyIndex: Number(p.keyIndex) || 0,
+          temperature: p.temperature ?? 0.3,
+          maxTokens: Number(p.maxTokens) || 8192,
+          effort: p.effort || 'default',
+          tasks: Array.isArray(p.tasks) ? p.tasks.filter(t => ALL_API_TASK_IDS.includes(t)) : []
+        }));
+      }
+      // One-time migration from legacy apiConfig + apiExtra
+      const legacyExtra = loadFromStorage(STORAGE_KEY_API_EXTRA, { prompt: null, fix: null }) || {};
+      const profiles = [];
+      const p1Tasks = [...ALL_API_TASK_IDS];
+      const p1 = {
+        id: 1,
+        provider: apiConfig.provider || 'gemini',
+        model: apiConfig.model || DEFAULT_API_CONFIG.model,
+        endpoint: apiConfig.endpoint || DEFAULT_API_CONFIG.endpoint,
+        apiKey: apiConfig.apiKey || '',
+        keyIndex: Number(apiConfig.keyIndex) || 0,
+        temperature: apiConfig.temperature ?? 0.3,
+        maxTokens: Number(apiConfig.maxTokens) || 8192,
+        effort: apiConfig.effort || 'default',
+        tasks: p1Tasks
+      };
+      profiles.push(p1);
+
+      if (legacyExtra.prompt && legacyExtra.prompt.enabled && String(legacyExtra.prompt.model || '').trim()) {
+        p1.tasks = p1.tasks.filter(t => t !== 'prompt');
+        profiles.push({
+          id: profiles.length + 1,
+          provider: legacyExtra.prompt.provider || p1.provider,
+          model: legacyExtra.prompt.model,
+          endpoint: legacyExtra.prompt.endpoint || p1.endpoint,
+          apiKey: legacyExtra.prompt.apiKey || p1.apiKey,
+          keyIndex: Number(legacyExtra.prompt.keyIndex) || 0,
+          temperature: legacyExtra.prompt.temperature ?? 0.3,
+          maxTokens: Number(legacyExtra.prompt.maxTokens) || 8192,
+          effort: legacyExtra.prompt.effort || 'default',
+          tasks: ['prompt']
+        });
+      }
+      if (legacyExtra.fix && legacyExtra.fix.enabled && String(legacyExtra.fix.model || '').trim()) {
+        p1.tasks = p1.tasks.filter(t => t !== 'cjkfix');
+        profiles.push({
+          id: profiles.length + 1,
+          provider: legacyExtra.fix.provider || p1.provider,
+          model: legacyExtra.fix.model,
+          endpoint: legacyExtra.fix.endpoint || p1.endpoint,
+          apiKey: legacyExtra.fix.apiKey || p1.apiKey,
+          keyIndex: Number(legacyExtra.fix.keyIndex) || 0,
+          temperature: legacyExtra.fix.temperature ?? 0.2,
+          maxTokens: Number(legacyExtra.fix.maxTokens) || 8192,
+          effort: legacyExtra.fix.effort || 'default',
+          tasks: ['cjkfix']
+        });
+      }
+      return profiles;
+    }
+
+    let apiProfiles = initApiProfiles();
+    let activeApiProfileIdx = 0; // 0-based index into apiProfiles
+
+    function syncMainApiConfigMirror() {
+      const p = getApiProfile('translate') || apiProfiles[0];
+      if (p) {
+        apiConfig = {
+          provider: p.provider,
+          model: p.model,
+          endpoint: p.endpoint,
+          apiKey: p.apiKey,
+          keyIndex: p.keyIndex,
+          temperature: p.temperature,
+          maxTokens: p.maxTokens,
+          effort: p.effort
+        };
+      }
+    }
+
+    function normalizeTaskTypeAlias(name) {
+      if (!name || name === 'main') return 'translate';
+      if (name === 'fix') return 'cjkfix';
+      return name;
+    }
+
+    function getApiProfile(taskType) {
+      const norm = normalizeTaskTypeAlias(taskType);
+      let found = apiProfiles.find(p => Array.isArray(p.tasks) && p.tasks.includes(norm));
+      if (!found) found = apiProfiles[0];
+      if (!found) return apiConfig;
+      const ownKeys = parseApiKeys(found.apiKey).length > 0;
+      const fallbackKeys = apiProfiles[0]?.apiKey || '';
+      let endpoint = String(found.endpoint || '').trim();
       if (!endpoint) {
-        endpoint = ex.provider === apiConfig.provider
-          ? apiConfig.endpoint
-          : ((PROVIDER_PRESETS[ex.provider] || {}).endpoint || '');
+        endpoint = (PROVIDER_PRESETS[found.provider] || {}).endpoint || '';
       }
       return {
-        ...ex,
+        ...found,
         endpoint,
-        apiKey: ownKeys ? ex.apiKey : apiConfig.apiKey,
-        keyIndex: ownKeys ? (Number(ex.keyIndex) || 0) : (Number(apiConfig.keyIndex) || 0),
-        _ownKeys: ownKeys
+        apiKey: ownKeys ? found.apiKey : fallbackKeys,
+        keyIndex: ownKeys ? (Number(found.keyIndex) || 0) : (Number(apiProfiles[0]?.keyIndex) || 0),
+        _profileRef: ownKeys ? found : (apiProfiles[0] || found)
       };
     }
 
-    function setProfileKeyIndex(profile, cfg, idx) {
-      if (profile && profile !== 'main' && cfg._ownKeys && apiExtra[profile]) apiExtra[profile].keyIndex = idx;
-      else apiConfig.keyIndex = idx;
+    function setProfileKeyIndex(taskType, cfg, idx) {
+      const ref = cfg && cfg._profileRef ? cfg._profileRef : apiProfiles[0];
+      if (ref) ref.keyIndex = idx;
+      syncMainApiConfigMirror();
       saveApiConfig();
     }
 
-    // Cấu hình đang hiển thị/chỉnh trong form Cài đặt
     function getEditingCfg() {
-      if (settingsApiProfile === 'main') return apiConfig;
-      const ex = apiExtra[settingsApiProfile];
-      return ex && ex.enabled ? ex : apiConfig;
+      if (activeApiProfileIdx < 0 || activeApiProfileIdx >= apiProfiles.length) activeApiProfileIdx = 0;
+      return apiProfiles[activeApiProfileIdx] || apiProfiles[0];
     }
+    syncMainApiConfigMirror();
     let keysMasked = false;
     let stopAutoTranslateFlag = false;
     let currentAbortController = null;
@@ -2691,12 +2874,6 @@ CÁCH GHI MỖI MỤC:
           activeChapterId: state.activeChapterId
         };
         localStorage.setItem(STORAGE_KEY_PREFS, JSON.stringify(prefs));
-      } catch (e) {}
-    }
-
-    function saveApiPresets() {
-      try {
-        localStorage.setItem(STORAGE_KEY_PRESETS, JSON.stringify(apiPresets));
       } catch (e) {}
     }
 
@@ -3157,8 +3334,9 @@ CÁCH GHI MỖI MỤC:
 
     function saveApiConfig() {
       try {
+        syncMainApiConfigMirror();
+        localStorage.setItem(STORAGE_KEY_API_PROFILES, JSON.stringify(apiProfiles));
         localStorage.setItem(STORAGE_KEY_API, JSON.stringify(apiConfig));
-        localStorage.setItem(STORAGE_KEY_API_EXTRA, JSON.stringify(apiExtra));
       } catch (e) {
         // Ignore storage restrictions
       }
@@ -3349,11 +3527,129 @@ CÁCH GHI MỖI MỤC:
       setTimeout(dismiss, 3600);
     }
 
+    const activeTasks = new Map();
+    let _taskSeq = 0;
+
+    function renderTaskManager() {
+      const fab = document.getElementById('taskManagerFab');
+      const badge = document.getElementById('taskManagerBadge');
+      const panel = document.getElementById('taskManagerPanel');
+      const panelCount = document.getElementById('taskManagerPanelCount');
+      const list = document.getElementById('taskManagerList');
+      if (!fab || !list) return;
+
+      const count = activeTasks.size;
+      fab.classList.toggle('hidden', count === 0);
+      if (badge) badge.textContent = String(count);
+      if (panelCount) panelCount.textContent = String(count);
+      if (count === 0 && panel) {
+        panel.classList.add('hidden');
+        list.innerHTML = '';
+        return;
+      }
+
+      list.innerHTML = [...activeTasks.values()].map(t => {
+        const hasPct = typeof t.pct === 'number' && !Number.isNaN(t.pct);
+        const pctVal = hasPct ? Math.max(0, Math.min(100, Math.round(t.pct))) : null;
+        return `
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(t.title || 'Đang xử lý...')}</p>
+                ${t.subtitle ? `<p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">${escapeHtml(t.subtitle)}</p>` : ''}
+              </div>
+              <button type="button" data-cancel-task="${escapeHtml(t.id)}" class="shrink-0 px-2 py-1 rounded-lg text-[10px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 hover:bg-rose-500/25 transition">Hủy</button>
+            </div>
+            ${hasPct ? `
+              <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div class="h-full bg-indigo-500 transition-all duration-200" style="width:${pctVal}%"></div>
+              </div>
+            ` : `
+              <div class="w-full h-1 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden">
+                <div class="h-full w-1/3 bg-indigo-500/80 rounded-full animate-pulse"></div>
+              </div>
+            `}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function createTask(title, subtitle = '', onCancel = null, customId = null) {
+      const id = customId || ('task_' + (++_taskSeq));
+      const controller = new AbortController();
+      const task = {
+        id,
+        title,
+        subtitle,
+        pct: null,
+        controller,
+        cancelled: false,
+        onCancel
+      };
+      activeTasks.set(id, task);
+      renderTaskManager();
+      return {
+        id,
+        signal: controller.signal,
+        controller,
+        isCancelled: () => task.cancelled || controller.signal.aborted,
+        update(newTitle, newSubtitle = '', pct = null) {
+          if (!activeTasks.has(id)) return;
+          if (newTitle !== undefined && newTitle !== null) task.title = newTitle;
+          if (newSubtitle !== undefined && newSubtitle !== null) task.subtitle = newSubtitle;
+          if (pct !== undefined) task.pct = pct;
+          renderTaskManager();
+        },
+        cancel() {
+          task.cancelled = true;
+          try { controller.abort(); } catch (_) {}
+          if (typeof task.onCancel === 'function') {
+            try { task.onCancel(); } catch (_) {}
+          }
+          activeTasks.delete(id);
+          renderTaskManager();
+        },
+        finish() {
+          activeTasks.delete(id);
+          renderTaskManager();
+        }
+      };
+    }
+
+    function cancelTaskById(id) {
+      const task = activeTasks.get(id);
+      if (!task) return;
+      task.cancelled = true;
+      try { task.controller.abort(); } catch (_) {}
+      if (typeof task.onCancel === 'function') {
+        try { task.onCancel(); } catch (_) {}
+      }
+      activeTasks.delete(id);
+      renderTaskManager();
+      showToast(`Đã hủy tác vụ: ${task.title}`, 'info');
+    }
+
+    // Legacy compatibility wrapper mapped to its own slot in activeTasks
     function setLoading(show, title = 'Đang gọi AI...', subtitle = '') {
-      const el = document.getElementById('loadingOverlay');
-      document.getElementById('loadingTitle').textContent = title;
-      document.getElementById('loadingSubtitle').textContent = subtitle;
-      el.classList.toggle('hidden', !show);
+      const legacyId = 'legacy_default_task';
+      if (show) {
+        const existing = activeTasks.get(legacyId);
+        if (existing) {
+          existing.title = title;
+          existing.subtitle = subtitle;
+          renderTaskManager();
+        } else {
+          createTask(title, subtitle, () => {
+            stopAutoTranslateFlag = true;
+            if (currentAbortController) {
+              try { currentAbortController.abort(); } catch (_) {}
+            }
+          }, legacyId);
+        }
+      } else {
+        activeTasks.delete(legacyId);
+        renderTaskManager();
+      }
     }
 
     function openModal(id) {
@@ -3748,6 +4044,7 @@ CÁCH GHI MỖI MỤC:
               characters: [`string (${CHARACTER_LIST_RULE})`],
               summary: 'string (2-4 concise sentences in target language for dynamic context)',
               suggested_new_terms: [{ source: 'string', target: 'string', category: 'string', note: 'string' }],
+              glossary_updates: [{ source: 'string (khớp chính xác source đã có trong glossary đầu vào)', category: 'string (chỉ điền nếu phân loại cũ sai hoặc đang là Thuật ngữ chung)', note: 'string (1-2 câu ngắn gọn; CHỈ trả về mục này khi mục đó chưa có ghi chú mà chương này giải thích, HOẶC có biến cố mới làm ghi chú cũ lỗi thời — KHÔNG viết lại ghi chú đang đúng, KHÔNG đổi target)' }],
               ...(state.autoAddPronouns ? {
                 suggested_new_pronouns: [{ from: 'string (TÊN ĐẦY ĐỦ chuẩn theo Glossary của speaker)', to: 'string (TÊN ĐẦY ĐỦ chuẩn theo Glossary của listener)', self: 'string (tự xưng, VD: tôi, ta)', address: 'string (BẮT BUỘC có đại từ chung; nếu có danh xưng ghi dạng "đại từ chung / danh xưng", VD: "cô / tiểu thư Louisa", "ngài / Giáo sĩ Augus", "huynh / Lâm sư huynh", "ngài / Lão tổ")', note: 'string (chức danh/biệt danh nhận diện, VD: "Lão giáo sĩ / Giáo sĩ", "Chưởng môn / Sư tôn")' }]
               } : {})
@@ -4153,7 +4450,7 @@ CÁCH GHI MỖI MỤC:
         if (!text) {
           throw new Error(`Gemini trả về rỗng (finishReason: ${candidate?.finishReason || 'UNKNOWN'}).`);
         }
-        return extractJsonFromText(text);
+        return options.rawText ? text : extractJsonFromText(text);
       } else {
         const chatUrl = normalizeOpenAIChatEndpoint(cfg.endpoint);
         if (!chatUrl) throw new Error('Chưa nhập Endpoint URL.');
@@ -4173,7 +4470,7 @@ CÁCH GHI MỖI MỤC:
         };
         const rEffort = buildOpenAIReasoningEffort(cfg.model, effort);
         if (rEffort) body.reasoning_effort = rEffort;
-        const useJsonFormat = !options.disableJsonFormat && (cfg.provider === 'openai' || cfg.provider === 'deepseek');
+        const useJsonFormat = !options.rawText && !options.disableJsonFormat && (cfg.provider === 'openai' || cfg.provider === 'deepseek');
         if (useJsonFormat) {
           body.response_format = { type: 'json_object' };
         }
@@ -4227,19 +4524,20 @@ CÁCH GHI MỖI MỤC:
 
         const data = await res.json();
         const text = data?.choices?.[0]?.message?.content;
-        return extractJsonFromText(text);
+        return options.rawText ? (text || '') : extractJsonFromText(text);
       }
     }
 
     async function callLLM(systemInstruction, userContent, demoHandler, options = {}) {
-      currentAbortController = new AbortController();
-      const signal = currentAbortController.signal;
+      const localController = options.signal ? null : new AbortController();
+      const signal = options.signal || localController.signal;
+      if (localController) currentAbortController = localController;
 
-      const profile = options.profile || 'main';
+      const profile = options.profile || 'translate';
       const cfg = getApiProfile(profile);
       const keys = parseApiKeys(cfg.apiKey);
       if (!keys.length) {
-        currentAbortController = null;
+        if (localController && currentAbortController === localController) currentAbortController = null;
         throw new Error('Chưa nhập API Key. Hãy vào tab "Cài đặt" để nhập ít nhất 1 key.');
       }
 
@@ -4252,7 +4550,7 @@ CÁCH GHI MỖI MỤC:
           const currentIdx = (startIdx + attempt) % keys.length;
           const currentKey = keys[currentIdx];
           try {
-            const result = await sendSingleLLMRequest(currentKey, systemInstruction, userContent, signal, options);
+            const result = await sendSingleLLMRequest(currentKey, systemInstruction, userContent, signal, { ...options, profile });
             setProfileKeyIndex(profile, cfg, (currentIdx + 1) % keys.length);
             updateKeyPoolBadge();
             return result;
@@ -4269,7 +4567,7 @@ CÁCH GHI MỖI MỤC:
         }
         throw new Error(`Tất cả ${keys.length} API Key đều thất bại. Lỗi cuối: ${lastError?.message || 'Không xác định'}`);
       } finally {
-        currentAbortController = null;
+        if (localController && currentAbortController === localController) currentAbortController = null;
       }
     }
 
@@ -4454,17 +4752,6 @@ CÁCH GHI MỖI MỤC:
       }
     }
 
-    function renderApiPresetsSelect() {
-      const sel = document.getElementById('apiPresetSelect');
-      const badge = document.getElementById('presetCountBadge');
-      if (!sel || !badge) return;
-      badge.textContent = `${apiPresets.length} preset`;
-      const prevVal = sel.value;
-      sel.innerHTML = '<option value="">-- Chọn Preset API --</option>' +
-        apiPresets.map(pr => `<option value="${escapeHtml(pr.id)}">${escapeHtml(pr.name)} (${escapeHtml(pr.provider)} · ${escapeHtml(pr.model)})</option>`).join('');
-      if (apiPresets.some(p => p.id === prevVal)) sel.value = prevVal;
-    }
-
     // Demo simulator so user can test every workflow immediately without an API key
     function simulateBatchTranslation(chapterIds) {
       const demoMap = {
@@ -4625,6 +4912,25 @@ CÁCH GHI MỖI MỤC:
           }
         }
       }
+      if (Array.isArray(resCh.glossary_updates)) {
+        for (const upd of resCh.glossary_updates) {
+          const src = String(upd?.source || '').trim();
+          if (!src) continue;
+          const existing = state.glossary.find(g => g.source.trim().toLowerCase() === src.toLowerCase());
+          if (!existing) continue;
+          const newNote = String(upd.note || '').trim();
+          if (newNote && newNote !== existing.note) {
+            existing.note = newNote;
+          }
+          const newCatRaw = String(upd.category || '').trim();
+          if (newCatRaw) {
+            const normCat = normalizeGlossaryCategory(newCatRaw, existing.source, existing.target, existing.note);
+            if (normCat && normCat !== existing.category) {
+              existing.category = normCat;
+            }
+          }
+        }
+      }
       if (state.autoAddPronouns && Array.isArray(resCh.suggested_new_pronouns)) {
         state.pronounRules = Array.isArray(state.pronounRules) ? state.pronounRules : [];
         for (const pr of resCh.suggested_new_pronouns) {
@@ -4755,7 +5061,7 @@ CÁCH GHI MỖI MỤC:
             `Đoạn ${Math.min(i + CHUNK, items.length)}/${items.length} · model: ${modelName}`);
           try {
             const { systemInstruction, userContent } = buildCjkFixPayload(chunk);
-            const res = await callLLM(systemInstruction, userContent, () => ({ fixes: [] }), { profile: 'fix' });
+            const res = await callLLM(systemInstruction, userContent, () => ({ fixes: [] }), { profile: 'cjkfix', signal: opts.signal });
             applyCjkFixes(chunk, res);
           } catch (err) {
             result.error = (err && err.message) || 'Lỗi không xác định';
@@ -4786,7 +5092,7 @@ CÁCH GHI MỖI MỤC:
       return msg;
     }
 
-    async function runBatchTranslation(chapterIds) {
+    async function runBatchTranslation(chapterIds, opts = {}) {
       if (!chapterIds.length) {
         showToast('Hãy chọn ít nhất 1 chương để dịch.', 'warn');
         return false;
@@ -4799,7 +5105,8 @@ CÁCH GHI MỖI MỤC:
       const appliedIds = new Set();
       let totalNewTerms = 0;
 
-      setLoading(true, `Đang stream dịch lô ${chapterIds.length} chương...`, 'Chương nào xong sẽ tự cập nhật ngay');
+      const ownTask = opts.parentTask ? null : createTask(`Dịch lô ${chapterIds.length} chương`, 'Đang kết nối AI...');
+      const taskRef = opts.parentTask || ownTask;
 
       try {
         const result = await callLLM(
@@ -4807,6 +5114,8 @@ CÁCH GHI MỖI MỤC:
           userContent,
           () => simulateBatchTranslation(chapterIds),
           {
+            profile: opts.profile || 'translate',
+            signal: taskRef.signal,
             stream: true,
             onStreamText: fullText => {
               const completed = extractCompletedChaptersFromStream(fullText);
@@ -4818,10 +5127,10 @@ CÁCH GHI MỖI MỤC:
                     appliedIds.add(resCh.chapter_id);
                     totalNewTerms += res.newTerms;
                     changed = true;
-                    setLoading(
-                      true,
-                      `Đang stream: xong ${appliedIds.size}/${chapterIds.length} chương`,
-                      `Vừa cập nhật: ${res.title}`
+                    taskRef.update(
+                      `Dịch lô (${appliedIds.size}/${chapterIds.length} chương)`,
+                      `Vừa cập nhật: ${res.title}`,
+                      (appliedIds.size / chapterIds.length) * 100
                     );
                   }
                 }
@@ -4892,7 +5201,7 @@ CÁCH GHI MỖI MỤC:
         }
         return false;
       } finally {
-        setLoading(false);
+        if (ownTask) ownTask.finish();
       }
     }
 
@@ -4911,8 +5220,6 @@ CÁCH GHI MỖI MỤC:
       }
 
       stopAutoTranslateFlag = false;
-      const stopBtn = document.getElementById('btnStopAutoTranslate');
-      stopBtn.classList.remove('hidden');
 
       let roundNum = 1;
       try {
@@ -4939,7 +5246,6 @@ CÁCH GHI MỖI MỤC:
           showToast('Đã dừng dịch tự động theo yêu cầu.', 'info');
         }
       } finally {
-        stopBtn.classList.add('hidden');
         setLoading(false);
       }
     }
@@ -4959,7 +5265,7 @@ CÁCH GHI MỖI MỤC:
       try {
         const result = await callLLM(systemInstruction, userContent, () => ({
           characters: state.glossary.filter(g => g.category === 'Nhân vật').slice(0, 4).map(g => g.target)
-        }));
+        }), { profile: 'context' });
         const chars = sanitizeChapterCharacters(result?.characters);
         ch.characters = chars;
         saveProject();
@@ -5373,55 +5679,265 @@ CÁCH GHI MỖI MỤC:
       }).join('');
     }
 
-    async function runAutoGenerateGlossary() {
-      const sampleChapters = state.chapters.slice(0, Math.max(1, Number(state.glossaryScanCount) || 5));
-      if (!sampleChapters.length) {
-        showToast('Chưa có chương nào để quét Glossary.', 'warn');
-        return;
+    function getProjectRawNovelText() {
+      const parts = (state.chapters || []).map(ch => {
+        const body = Array.isArray(ch.paragraphs)
+          ? ch.paragraphs.map(p => p.source || '').join('\n')
+          : (ch.raw || '');
+        return `${ch.title || ''}\n${body}`;
+      }).filter(s => s.trim());
+      if (parts.length) return parts.join('\n\n');
+      return typeof termExtractSourceText === 'string' ? termExtractSourceText : '';
+    }
+
+    function buildKwicSnippets(rawText, term, maxSnippets = 2, radius = 38) {
+      if (!rawText || !term) return '';
+      const snips = [];
+      const len = rawText.length;
+      const tLen = term.length;
+      // 1. First occurrence
+      const firstIdx = rawText.indexOf(term);
+      if (firstIdx === -1) return '';
+      const cleanSnip = (idx) => {
+        const s = Math.max(0, idx - radius);
+        const e = Math.min(len, idx + tLen + radius);
+        return rawText.slice(s, e).replace(/[\r\n\s]+/g, ' ').trim();
+      };
+      snips.push(cleanSnip(firstIdx));
+      if (maxSnippets >= 2) {
+        // 2. Mid-story occurrence
+        const midStart = Math.min(len - 1, Math.max(firstIdx + radius * 4, Math.floor(len * 0.45)));
+        let midIdx = rawText.indexOf(term, midStart);
+        if (midIdx === -1) midIdx = rawText.indexOf(term, firstIdx + radius * 3);
+        if (midIdx !== -1 && Math.abs(midIdx - firstIdx) > radius * 2) {
+          snips.push(cleanSnip(midIdx));
+        }
       }
-      const { systemInstruction, userContent } = buildGlossaryExtractionPayload(sampleChapters);
-      setLoading(true, 'AI đang quét truyện & tạo Glossary...', `Phân tích ${sampleChapters.length} chương đầu`);
+      return snips.join(' // ');
+    }
+
+    async function runAutoClassifyGlossaryAI(targetSources = null, preloadedRawText = null, parentTask = null) {
+      const targetItems = targetSources
+        ? state.glossary.filter(g => targetSources.has(g.source.trim()))
+        : state.glossary;
+      if (!targetItems.length) {
+        showToast('Glossary đang trống, chưa có thuật ngữ để phân loại.', 'warn');
+        return 0;
+      }
+
+      const rawText = preloadedRawText || getProjectRawNovelText();
+      const ownTask = parentTask ? null : createTask('AI Tự phân loại Glossary', `Chuẩn bị ngữ cảnh cho ${targetItems.length} thuật ngữ...`);
+      const taskRef = parentTask || ownTask;
+
+      const MAX_PER_CALL = 2000;
+      const MAX_CHARS_PER_CALL = 320000;
+      const batches = [];
+      let curBatch = [];
+      let curChars = 0;
+
+      for (const g of targetItems) {
+        const kwic = rawText ? buildKwicSnippets(rawText, g.source.trim(), 2, 34) : '';
+        const line = kwic ? `${g.source.trim()}=${g.target.trim()} || ${kwic}` : `${g.source.trim()}=${g.target.trim()}`;
+        if (curBatch.length && (curBatch.length >= MAX_PER_CALL || curChars + line.length > MAX_CHARS_PER_CALL)) {
+          batches.push(curBatch);
+          curBatch = [];
+          curChars = 0;
+        }
+        curBatch.push(line);
+        curChars += line.length + 1;
+      }
+      if (curBatch.length) batches.push(curBatch);
+
+      let updated = 0;
+      const sysInst = `Bạn là chuyên gia phân loại thuật ngữ tiểu thuyết.
+Nhiệm vụ: Đọc danh sách thuật ngữ (dạng "Từ gốc=Bản dịch || ngữ cảnh xuất hiện") và phân loại chính xác từng mục vào ĐÚNG 1 trong 7 nhóm sau:
+- Nhân vật (tên người, biệt danh nhân vật, thần linh, boss có tên riêng)
+- Địa danh (thành phố, vương quốc, vị diện, rừng, núi, pháo đài, học viện cụ thể)
+- Thế lực (tổ chức, tông môn, gia tộc, giáo hội, công hội, quân đoàn, chủng tộc lớn)
+- Cảnh giới (cấp bậc tu luyện, giai vị, hệ thống đẳng cấp, chức nghiệp)
+- Kỹ năng (phép thuật, chiêu thức, công pháp, vũ khí, vật phẩm, dược tề, pháp bảo, khoáng thạch)
+- Xưng hô (danh xưng, tước vị, cách gọi chung)
+- Thuật ngữ (khái niệm thế giới quan, quy tắc, thuật ngữ khác)
+
+QUY TẮC ĐẦU RA BẮT BUỘC:
+- KHÔNG dùng JSON, KHÔNG dùng markdown, KHÔNG giải thích, KHÔNG đánh số thứ tự.
+- Mỗi dòng đúng 1 mục theo định dạng: Từ gốc|Phân loại
+- Ví dụ:
+卡俄斯|Nhân vật
+不落要塞|Địa danh
+施法环|Kỹ năng`;
 
       try {
-        const result = await callLLM(systemInstruction, userContent, () => ({
-          terms: [
-            { source: '黑风崖', target: 'Hắc Phong Nhai', category: 'Địa danh', note: 'Vách đá nơi Lâm Mặc nhặt được tàn bi' },
-            { source: '青玄诀', target: 'Thanh Huyền Quyết', category: 'Kỹ năng', note: 'Công pháp cơ bản của Thanh Huyền Tông' },
-            { source: '藏经阁', target: 'Tàng Kinh Các', category: 'Địa danh', note: 'Thư viện công pháp tông môn' },
-            { source: '赵虎', target: 'Triệu Hổ', category: 'Nhân vật', note: 'Đối thủ ngoại môn âm mưu dùng Hắc Sát Đan' },
-            { source: '黑煞丹', target: 'Hắc Sát Đan', category: 'Kỹ năng', note: 'Cấm đan tăng tu vi ngắn hạn nhưng tổn căn cơ' }
-          ]
-        }));
+        for (let i = 0; i < batches.length; i++) {
+          if (taskRef.isCancelled()) break;
+          taskRef.update(
+            parentTask ? `AI Quét Glossary · Bước 2/2: Phân loại (${i + 1}/${batches.length})` : `AI Phân loại Glossary (${i + 1}/${batches.length})`,
+            `Đang phân loại ${batches[i].length} thuật ngữ...`,
+            parentTask ? 60 + ((i + 1) / batches.length) * 40 : ((i + 0.5) / batches.length) * 100
+          );
+          const userContent = batches[i].join('\n');
+          const rawOut = await callLLM(sysInst, userContent, () => '', {
+            profile: 'glossary',
+            rawText: true,
+            signal: taskRef.signal
+          });
+          const lines = String(rawOut || '').split(/\r?\n/);
+          const mapBySrc = new Map(state.glossary.map(g => [g.source.trim().toLowerCase(), g]));
+          for (const line of lines) {
+            const clean = line.trim().replace(/^[-*•\d\.\)\s]+/, '').trim();
+            if (!clean || !clean.includes('|')) continue;
+            const sep = clean.lastIndexOf('|');
+            const src = clean.slice(0, sep).trim();
+            const catRaw = clean.slice(sep + 1).trim();
+            if (!src || !catRaw) continue;
+            const item = mapBySrc.get(src.toLowerCase());
+            if (!item) continue;
+            const normCat = normalizeGlossaryCategory(catRaw, item.source, item.target, item.note);
+            if (normCat && normCat !== item.category) {
+              item.category = normCat;
+              updated++;
+            }
+          }
+          saveProject();
+          renderGlossaryTable();
+        }
+        if (!parentTask) {
+          showToast(updated > 0 ? `AI đã phân loại lại ${updated} thuật ngữ!` : 'Toàn bộ thuật ngữ đã được phân loại chuẩn.', 'success');
+        }
+        return updated;
+      } catch (err) {
+        if (!parentTask) showToast(err.message || 'Lỗi khi AI phân loại Glossary.', 'error');
+        else throw err;
+        return updated;
+      } finally {
+        if (ownTask) ownTask.finish();
+      }
+    }
 
-        const terms = Array.isArray(result?.terms) ? result.terms : [];
-        let added = 0;
-        for (const t of terms) {
-          if (!isAcceptableGlossaryTerm(t.source, t.target)) continue;
-          const exists = state.glossary.some(g => g.source.trim() === t.source.trim());
-          if (!exists) {
+    async function runAutoGenerateGlossary() {
+      const rawText = getProjectRawNovelText();
+      if (!rawText || rawText.trim().length < 50) {
+        showToast('Chưa có nội dung truyện gốc. Hãy nhập truyện vào dự án hoặc chọn file .txt ở mục "Lọc từ gốc".', 'warn');
+        return;
+      }
+
+      const minFreq = Math.max(2, parseInt(document.getElementById('termExtractMinFreq')?.value || '20', 10) || 20);
+      const task = createTask('AI Quét Glossary (2 bước)', `Đang lọc thuật ngữ gốc (tần suất > ${minFreq})...`);
+
+      try {
+        // Local statistical extraction (Step 0)
+        const extracted = await extractNovelTermsAsync(rawText, { minFreq, mode: 'strict', includeDotNames: true });
+        if (task.isCancelled()) return;
+
+        const existingSet = new Set(state.glossary.map(g => g.source.trim().toLowerCase()));
+        const candidates = [];
+        for (const t of (extracted.terms || [])) {
+          if (!existingSet.has(t.term.toLowerCase())) candidates.push({ term: t.term, count: t.count });
+        }
+        for (const d of (extracted.dotNames || [])) {
+          if (!existingSet.has(d.term.toLowerCase())) candidates.push({ term: d.term, count: d.count });
+        }
+
+        if (!candidates.length) {
+          showToast(`Không tìm thấy thuật ngữ mới nào (ngưỡng > ${minFreq}). Bạn có thể giảm ngưỡng trong "Lọc từ gốc".`, 'info');
+          return;
+        }
+
+        // STEP 1 (Call 1): AI filters noise & translates to plain text "Gốc=Dịch"
+        const MAX_PER_CALL = 2200;
+        const MAX_CHARS_PER_CALL = 320000;
+        const batches = [];
+        let cur = [];
+        let curChars = 0;
+        for (const c of candidates) {
+          const kwic = buildKwicSnippets(rawText, c.term, 1, 28);
+          const line = kwic ? `${c.term} (${c.count}) || ${kwic}` : `${c.term} (${c.count})`;
+          if (cur.length && (cur.length >= MAX_PER_CALL || curChars + line.length > MAX_CHARS_PER_CALL)) {
+            batches.push(cur);
+            cur = [];
+            curChars = 0;
+          }
+          cur.push(line);
+          curChars += line.length + 1;
+        }
+        if (cur.length) batches.push(cur);
+
+        const sysInstStep1 = `Bạn là biên dịch viên tiểu thuyết chuyên nghiệp sang ${state.storyMeta.targetLang || 'Tiếng Việt'}.
+Nhiệm vụ: Từ danh sách ứng viên lọc thống kê (dạng "Từ gốc (tần suất) || ngữ cảnh"), hãy:
+1. TỰ LỌC BỎ các từ thông thường, động từ/tính từ thường, từ nối, từ rác không phải thuật ngữ Glossary.
+2. GIỮ LẠI và DỊCH CHUẨN mọi tên riêng (nhân vật, biệt danh, tên Tây có dấu chấm), địa danh, thế lực, chủng tộc, cảnh giới, kỹ năng, phép thuật, vật phẩm, thuật ngữ thế giới quan.
+3. Thống nhất cách dịch nhất quán giữa tên đầy đủ và tên rút gọn.
+
+QUY TẮC ĐẦU RA BẮT BUỘC:
+- KHÔNG dùng JSON, KHÔNG markdown, KHÔNG lời mở đầu/kết thúc, KHÔNG đánh số thứ tự.
+- Mỗi dòng đúng 1 thuật ngữ theo định dạng: Từ gốc=Bản dịch
+- Ví dụ:
+卡俄斯=Kaos
+卡俄斯.福柏托耳.阿莫罗斯=Kaos Phobetor Amoros
+不落要塞=Pháo Đài Bất Lạc`;
+
+        const addedSources = new Set();
+        for (let i = 0; i < batches.length; i++) {
+          if (task.isCancelled()) break;
+          task.update(
+            `AI Quét Glossary · Bước 1/2: Lọc & Dịch (${i + 1}/${batches.length})`,
+            `Gửi ${batches[i].length} ứng viên kèm ngữ cảnh...`,
+            15 + ((i + 0.5) / batches.length) * 45
+          );
+          const rawOut = await callLLM(sysInstStep1, batches[i].join('\n'), () => '', {
+            profile: 'glossary',
+            rawText: true,
+            signal: task.signal
+          });
+          const lines = String(rawOut || '').split(/\r?\n/);
+          for (const line of lines) {
+            const clean = line.trim().replace(/^[-*•\d\.\)\s]+/, '').trim();
+            if (!clean || !clean.includes('=')) continue;
+            const eq = clean.indexOf('=');
+            const src = clean.slice(0, eq).replace(/^\$/, '').trim();
+            const tgt = clean.slice(eq + 1).trim();
+            if (!isAcceptableGlossaryTerm(src, tgt)) continue;
+            const key = src.toLowerCase();
+            if (existingSet.has(key)) continue;
+            existingSet.add(key);
+            addedSources.add(src);
             state.glossary.push({
               id: 'g_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-              source: t.source.trim(),
-              target: t.target.trim(),
-              category: normalizeGlossaryCategory(t.category, t.source, t.target, t.note),
-              note: t.note || ''
+              source: src,
+              target: tgt,
+              category: normalizeGlossaryCategory('', src, tgt, ''),
+              note: ''
             });
-            added++;
           }
+          saveProject();
+          renderAll();
         }
+
+        // STEP 2 (Call 2): AI classifies newly added terms using KWIC
+        if (addedSources.size > 0 && !task.isCancelled()) {
+          await runAutoClassifyGlossaryAI(addedSources, rawText, task);
+        }
+
         saveProject();
         renderAll();
-        showToast(added > 0 ? `Đã thêm ${added} thuật ngữ mới vào Glossary!` : 'Không có thuật ngữ mới chưa tồn tại.', 'success');
+        if (!task.isCancelled()) {
+          showToast(
+            addedSources.size > 0
+              ? `Hoàn tất AI Quét Glossary: đã lọc, dịch & phân loại ${addedSources.size} thuật ngữ mới!`
+              : 'Không có thuật ngữ mới nào được thêm.',
+            'success'
+          );
+        }
       } catch (err) {
-        showToast(err.message || 'Lỗi tạo Glossary.', 'error');
+        if (!task.isCancelled()) showToast(err.message || 'Lỗi khi AI Quét Glossary.', 'error');
       } finally {
-        setLoading(false);
+        task.finish();
       }
     }
 
     function openMidStoryPrepModal() {
       if (state.chapters.length < 2) {
-        showToast('Cần có ít nhất 2 chương trong dự án để khởi tạo từ giữa truyện.', 'warn');
+        showToast('Cần có ít nhất 2 chương trong dự án để dùng Đọc tiếp từ chương.', 'warn');
         return;
       }
       const sel = document.getElementById('midStoryStartChapterSelect');
@@ -5431,9 +5947,10 @@ CÁCH GHI MỖI MỤC:
       const activeIdx = state.chapters.findIndex(c => c.id === state.activeChapterId);
       const defaultIdx = activeIdx > 0 ? activeIdx : Math.min(1, state.chapters.length - 1);
       sel.value = state.chapters[defaultIdx].id;
-      const ctxWin = Number(state.contextWindow);
-      const defaultSumCount = ctxWin >= 999 ? Math.max(1, state.chapters.length) : Math.max(1, ctxWin || 15);
+      const defaultSumCount = Math.min(100, Math.max(1, Number(state.contextWindow) || 15));
       document.getElementById('midStorySummaryCount').value = defaultSumCount;
+      const trEl = document.getElementById('midStoryTranslateCount');
+      if (trEl) trEl.value = 10;
       updateMidStoryPlanPreview();
       openModal('modalMidStoryPrep');
     }
@@ -5449,29 +5966,24 @@ CÁCH GHI MỖI MỤC:
       const startIdx = state.chapters.findIndex(c => c.id === startId);
       const runSum = document.getElementById('midStoryRunSummaries').checked;
       const skipExisting = document.getElementById('midStorySkipExistingSummaries').checked;
-      const runGlos = document.getElementById('midStoryRunGlossary').checked;
-      const sumCount = Math.max(1, Number(document.getElementById('midStorySummaryCount').value) || Number(state.contextWindow) || 15);
+      const runTr = document.getElementById('midStoryRunTranslate').checked;
+      const sumCount = Math.max(1, Number(document.getElementById('midStorySummaryCount').value) || 15);
+      const trCount = Math.max(1, Number(document.getElementById('midStoryTranslateCount')?.value) || 10);
 
-      if (startIdx <= 0) {
-        previewEl.innerHTML = 'Bạn đang chọn <strong>Chương 1</strong> nên chưa có chương trước đó để tóm tắt hoặc quét Glossary. Hãy chọn từ <strong>Chương 2</strong> trở đi.';
-        return;
-      }
-
-      const sumStart = Math.max(0, startIdx - sumCount);
-      const sumSlice = state.chapters.slice(sumStart, startIdx);
-      const sumNeed = skipExisting ? sumSlice.filter(c => !(c.summary && c.summary.trim())) : sumSlice;
       const parts = [];
-      if (runSum) {
-        parts.push(`<strong>Bước 1 (Tóm tắt theo cửa sổ ngữ cảnh):</strong> ${formatChapterRange(sumStart + 1, startIdx)} (${sumNeed.length}/${sumSlice.length} chương cần gọi AI).`);
+      if (runSum && startIdx > 0) {
+        const sumStart = Math.max(0, startIdx - sumCount);
+        const sumSlice = state.chapters.slice(sumStart, startIdx);
+        const sumNeed = skipExisting ? sumSlice.filter(c => !(c.summary && c.summary.trim())) : sumSlice;
+        parts.push(`<strong>Bước 1 (1 call — Tóm tắt ngữ cảnh):</strong> ${formatChapterRange(sumStart + 1, startIdx)} (${sumNeed.length}/${sumSlice.length} chương cần gọi AI).`);
+      } else if (runSum && startIdx === 0) {
+        parts.push('<strong>Bước 1:</strong> Chương 1 chưa có chương trước đó (bỏ qua tóm tắt).');
       }
-      if (runGlos) {
-        parts.push(`<strong>Bước 2 (Glossary):</strong> Quét toàn bộ ${formatChapterRange(1, startIdx)} (${startIdx} chương, tự động chia lô an toàn).`);
+      if (runTr && startIdx >= 0) {
+        const endIdx = Math.min(state.chapters.length, startIdx + trCount);
+        parts.push(`<strong>Bước 2 (1 call — Dịch mở đầu):</strong> Dịch ${formatChapterRange(startIdx + 1, endIdx)} (${endIdx - startIdx} chương) và tự động mở sang trang đọc <strong>Chương ${startIdx + 1}</strong>.`);
       }
-      if (!parts.length) {
-        previewEl.innerHTML = 'Hãy chọn ít nhất một bước để thực hiện.';
-      } else {
-        previewEl.innerHTML = parts.join('<br/>');
-      }
+      previewEl.innerHTML = parts.length ? parts.join('<br/>') : 'Hãy chọn ít nhất một bước để thực hiện.';
     }
 
     function chunkChaptersByChars(chapters, maxChars = 26000, maxChapters = 8) {
@@ -5495,149 +6007,116 @@ CÁCH GHI MỖI MỤC:
     async function runMidStoryPreparation() {
       const startId = document.getElementById('midStoryStartChapterSelect').value;
       const startIdx = state.chapters.findIndex(c => c.id === startId);
-      if (startIdx <= 0) {
-        showToast('Hãy chọn chương bắt đầu từ Chương 2 trở đi.', 'warn');
+      if (startIdx < 0) {
+        showToast('Hãy chọn chương muốn bắt đầu đọc.', 'warn');
         return;
       }
       const runSum = document.getElementById('midStoryRunSummaries').checked;
       const skipExisting = document.getElementById('midStorySkipExistingSummaries').checked;
-      const runGlos = document.getElementById('midStoryRunGlossary').checked;
-      const sumCount = Math.max(1, Number(document.getElementById('midStorySummaryCount').value) || Number(state.contextWindow) || 15);
+      const runTr = document.getElementById('midStoryRunTranslate').checked;
+      const sumCount = Math.max(1, Number(document.getElementById('midStorySummaryCount').value) || 15);
+      const trCount = Math.max(1, Number(document.getElementById('midStoryTranslateCount')?.value) || 10);
 
-      if (!runSum && !runGlos) {
-        showToast('Hãy chọn ít nhất 1 bước (Tóm tắt hoặc Quét Glossary).', 'warn');
+      if (!runSum && !runTr) {
+        showToast('Hãy chọn ít nhất 1 bước (Tóm tắt hoặc Dịch mở đầu).', 'warn');
         return;
       }
 
       closeModal('modalMidStoryPrep');
-      stopAutoTranslateFlag = false;
-      const stopBtn = document.getElementById('btnStopAutoTranslate');
-      stopBtn.classList.remove('hidden');
-
-      const delayMs = Math.max(0, Number(state.batchCallDelaySec ?? 5)) * 1000;
+      const task = createTask(`Đọc tiếp từ Chương ${startIdx + 1}`, 'Đang khởi tạo...');
       let summarizedTotal = 0;
-      let glossaryAddedTotal = 0;
+
+      // Immediately jump active chapter & list page to the target chapter
+      state.activeChapterId = state.chapters[startIdx].id;
+      syncTranslatePageToChapter(state.activeChapterId);
+      const translateSlice = state.chapters.slice(startIdx, Math.min(state.chapters.length, startIdx + trCount));
+      state.selectedChapterIds = translateSlice.map(c => c.id);
+      saveProject();
+      renderAll();
 
       try {
-        // STEP 1: Summarize preceding N chapters (default 15)
-        if (runSum && !stopAutoTranslateFlag) {
+        // STEP 1 (1 call): Summarize preceding N chapters (default 15) in a single call
+        if (runSum && startIdx > 0 && !task.isCancelled()) {
           const sumStart = Math.max(0, startIdx - sumCount);
           const candidates = state.chapters.slice(sumStart, startIdx);
           const toSummarize = skipExisting
             ? candidates.filter(c => !(c.summary && c.summary.trim()))
             : candidates;
-          const sumChunks = chunkChaptersByChars(toSummarize, 24000, 5);
 
-          for (let i = 0; i < sumChunks.length; i++) {
-            if (stopAutoTranslateFlag) break;
-            const chunk = sumChunks[i];
-            const firstNum = state.chapters.indexOf(chunk[0]) + 1;
-            const lastNum = state.chapters.indexOf(chunk[chunk.length - 1]) + 1;
-            setLoading(
-              true,
-              `Bước 1/2: Đang tóm tắt ngữ cảnh (lô ${i + 1}/${sumChunks.length})...`,
-              `${formatChapterRange(firstNum, lastNum)} (trước Chương ${startIdx + 1})`
-            );
-            const { systemInstruction, userContent } = buildBatchSummaryPayload(chunk);
-            const result = await callLLM(systemInstruction, userContent, () => ({
-              summaries: chunk.map(c => ({
-                chapter_id: c.id,
-                translated_title: c.translatedTitle || c.title,
-                summary: `[Demo] Tóm tắt diễn biến chính của ${c.title}, cập nhật nhân vật và bối cảnh cho các chương sau.`,
-                characters: []
-              }))
-            }));
+          if (toSummarize.length > 0) {
+            // Send all 15 chapters in 1 call (only chunk if exceptionally huge > 300k chars)
+            const sumChunks = chunkChaptersByChars(toSummarize, 300000, 30);
+            for (let i = 0; i < sumChunks.length; i++) {
+              if (task.isCancelled()) break;
+              const chunk = sumChunks[i];
+              const firstNum = state.chapters.indexOf(chunk[0]) + 1;
+              const lastNum = state.chapters.indexOf(chunk[chunk.length - 1]) + 1;
+              task.update(
+                `Đọc tiếp Ch.${startIdx + 1} · Bước 1/2: Tóm tắt (${i + 1}/${sumChunks.length})`,
+                `${formatChapterRange(firstNum, lastNum)} (1 call)`,
+                25
+              );
+              const { systemInstruction, userContent } = buildBatchSummaryPayload(chunk);
+              const result = await callLLM(systemInstruction, userContent, () => ({
+                summaries: chunk.map(c => ({
+                  chapter_id: c.id,
+                  translated_title: c.translatedTitle || c.title,
+                  summary: `[Demo] Tóm tắt diễn biến chính của ${c.title}.`,
+                  characters: []
+                }))
+              }), { profile: 'resume', signal: task.signal });
 
-            const items = Array.isArray(result?.summaries) ? result.summaries : [];
-            for (const item of items) {
-              const ch = state.chapters.find(c => c.id === item.chapter_id);
-              if (!ch) continue;
-              if (item.summary && String(item.summary).trim()) {
-                ch.summary = String(item.summary).trim();
-                summarizedTotal++;
+              const items = Array.isArray(result?.summaries) ? result.summaries : [];
+              for (const item of items) {
+                const ch = state.chapters.find(c => c.id === item.chapter_id);
+                if (!ch) continue;
+                if (item.summary && String(item.summary).trim()) {
+                  ch.summary = String(item.summary).trim();
+                  summarizedTotal++;
+                }
+                if (item.translated_title && !ch.translatedTitle) {
+                  ch.translatedTitle = String(item.translated_title).trim();
+                }
+                if (Array.isArray(item.characters) && item.characters.length) {
+                  ch.characters = sanitizeChapterCharacters(item.characters);
+                }
               }
-              if (item.translated_title && !ch.translatedTitle) {
-                ch.translatedTitle = String(item.translated_title).trim();
-              }
-              if (Array.isArray(item.characters) && item.characters.length) {
-                ch.characters = sanitizeChapterCharacters(item.characters);
-              }
-            }
-            saveProject();
-            renderAll();
-
-            if (i < sumChunks.length - 1 && delayMs > 0 && !stopAutoTranslateFlag) {
-              setLoading(true, `Bước 1/2: Chờ ${delayMs / 1000}s trước lô tóm tắt tiếp theo...`, `Đã tóm tắt ${summarizedTotal} chương`);
-              await new Promise(r => setTimeout(r, delayMs));
+              saveProject();
+              renderAll();
             }
           }
         }
 
-        // STEP 2: Extract Glossary from ALL chapters prior to startIdx
-        if (runGlos && !stopAutoTranslateFlag) {
-          const allPrior = state.chapters.slice(0, startIdx);
-          const glosChunks = chunkChaptersByChars(allPrior, 28000, 10);
-
-          for (let i = 0; i < glosChunks.length; i++) {
-            if (stopAutoTranslateFlag) break;
-            const chunk = glosChunks[i];
-            const firstNum = state.chapters.indexOf(chunk[0]) + 1;
-            const lastNum = state.chapters.indexOf(chunk[chunk.length - 1]) + 1;
-            setLoading(
-              true,
-              `Bước 2/2: Đang quét Glossary (lô ${i + 1}/${glosChunks.length})...`,
-              `${formatChapterRange(firstNum, lastNum)} / ${startIdx} chương trước đó`
-            );
-            const { systemInstruction, userContent } = buildGlossaryExtractionPayload(chunk);
-            const result = await callLLM(systemInstruction, userContent, () => ({
-              terms: [
-                { source: `Thuật ngữ CH-${firstNum}`, target: `Bản dịch CH-${firstNum}`, category: 'Thuật ngữ', note: `Trích xuất demo từ lô Chương ${firstNum}-${lastNum}` }
-              ]
-            }));
-
-            const terms = Array.isArray(result?.terms) ? result.terms : [];
-            for (const t of terms) {
-              if (!isAcceptableGlossaryTerm(t.source, t.target)) continue;
-              const srcKey = String(t.source).trim();
-              const exists = state.glossary.some(g => g.source.trim() === srcKey);
-              if (!exists) {
-                state.glossary.push({
-                  id: 'g_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-                  source: srcKey,
-                  target: String(t.target).trim(),
-                  category: normalizeGlossaryCategory(t.category, t.source, t.target, t.note),
-                  note: t.note || ''
-                });
-                glossaryAddedTotal++;
-              }
-            }
-            saveProject();
-            renderAll();
-
-            if (i < glosChunks.length - 1 && delayMs > 0 && !stopAutoTranslateFlag) {
-              setLoading(true, `Bước 2/2: Chờ ${delayMs / 1000}s trước lô quét Glossary tiếp theo...`, `Đã thêm ${glossaryAddedTotal} thuật ngữ mới`);
-              await new Promise(r => setTimeout(r, delayMs));
-            }
-          }
+        // STEP 2 (1 call): Translate first N chapters (default 10) in a single call
+        if (runTr && translateSlice.length > 0 && !task.isCancelled()) {
+          const endNum = startIdx + translateSlice.length;
+          task.update(
+            `Đọc tiếp Ch.${startIdx + 1} · Bước 2/2: Dịch ${translateSlice.length} chương`,
+            `${formatChapterRange(startIdx + 1, endNum)} (1 call)`,
+            60
+          );
+          await runBatchTranslation(translateSlice.map(c => c.id), { profile: 'resume', parentTask: task });
         }
 
-        // Jump active chapter to the chosen starting chapter
+        // Auto-navigate to the reading view of the target chapter
         state.activeChapterId = state.chapters[startIdx].id;
         syncTranslatePageToChapter(state.activeChapterId);
-        state.selectedChapterIds = state.chapters.slice(startIdx, startIdx + (state.batchSize || 3)).map(c => c.id);
         saveProject();
         renderAll();
+        if (typeof switchTab === 'function') {
+          switchTab('read');
+        }
 
-        if (stopAutoTranslateFlag) {
-          showToast(`Đã dừng giữa chừng. Đã lưu ${summarizedTotal} tóm tắt và ${glossaryAddedTotal} thuật ngữ mới.`, 'info');
-        } else {
-          showToast(`Hoàn tất khởi tạo trước Chương ${startIdx + 1}: ${summarizedTotal} tóm tắt mới, ${glossaryAddedTotal} thuật ngữ Glossary!`, 'success');
+        if (!task.isCancelled()) {
+          showToast(
+            `Hoàn tất Đọc tiếp từ Chương ${startIdx + 1}${summarizedTotal ? ` (tóm tắt ${summarizedTotal} chương trước)` : ''}! Đã chuyển sang trang đọc.`,
+            'success'
+          );
         }
       } catch (err) {
-        showToast(err.message || 'Lỗi khi khởi tạo ngữ cảnh giữa truyện.', 'error');
+        if (!task.isCancelled()) showToast(err.message || 'Lỗi khi chạy Đọc tiếp từ chương.', 'error');
       } finally {
-        stopBtn.classList.add('hidden');
-        setLoading(false);
+        task.finish();
       }
     }
 
@@ -5648,10 +6127,9 @@ CÁCH GHI MỖI MỤC:
       }
       const tpl = getPromptTemplate(state.promptTemplateId);
       const { systemInstruction, userContent } = buildSystemPromptGenPayload();
-      setLoading(
-        true,
-        tpl ? 'AI đang phân tích bối cảnh truyện...' : 'AI đang phân tích bối cảnh & tạo System Prompt...',
-        tpl ? `Chỉ điền Thể loại và Mô tả, giữ nguyên prompt mẫu "${tpl.name}"` : 'Tự điền Thể loại, Mô tả bối cảnh và Quy tắc dịch'
+      const promptTask = createTask(
+        tpl ? `Phân tích bối cảnh (${tpl.name})` : 'Tạo System Prompt',
+        tpl ? `Giữ nguyên prompt mẫu "${tpl.name}"` : 'Tự điền Thể loại, Mô tả & Quy tắc dịch'
       );
 
       try {
@@ -5670,7 +6148,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
 
 [LOGIC_BLOCK_1: PRONOUN_PROTOCOL]
 - Xưng hô theo quan hệ và bối cảnh từng cảnh; không tự ý leo thang mức thân thiết.`
-        }), { profile: 'prompt' });
+        }), { profile: 'prompt', signal: promptTask.signal });
 
         const hasGenre = typeof result?.genre === 'string' && result.genre.trim();
         const hasPremise = typeof result?.premise === 'string' && result.premise.trim();
@@ -5689,7 +6167,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       } catch (err) {
         showToast(err.message || 'Lỗi tạo System Prompt.', 'error');
       } finally {
-        setLoading(false);
+        promptTask.finish();
       }
     }
 
@@ -5732,7 +6210,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
               }
             ]
           };
-        });
+        }, { profile: 'quickfix' });
 
         pendingGlossaryDiffs = (result?.proposals || []).map((p, idx) => ({
           ...p,
@@ -6306,7 +6784,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           `- Viết hoa chữ cái đầu mỗi từ chính. Không thêm ngoặc, chú thích hay giải thích.\n` +
           `Chỉ trả về JSON thuần: {"title":"<tên đã dịch>"}`;
         const userContent = JSON.stringify({ original_title: orig, genre: sm.genre || undefined });
-        const res = await callLLM(systemInstruction, userContent, () => ({ title: '' }));
+        const res = await callLLM(systemInstruction, userContent, () => ({ title: '' }), { profile: 'prompt' });
         const t = String((res && typeof res === 'object' ? res.title : res) || '').trim().replace(/^["“「]+|["”」]+$/g, '').slice(0, 120);
         if (!t || CJK_TEST_RE.test(t)) {
           if (opts.manual) showToast('Model không trả về tên hợp lệ, hãy thử lại hoặc nhập tay.', 'warn');
@@ -7437,7 +7915,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
             pronouns: [
               { from: 'Shade', to: 'Bác sĩ Schneider', self: 'tôi', address: 'ngài', note: 'xã giao / tôn trọng' }
             ]
-          }));
+          }), { profile: 'pronoun' });
 
           const items = Array.isArray(result?.pronouns) ? result.pronouns : [];
           for (const pr of items) {
@@ -7750,21 +8228,47 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
     }
 
     function renderApiProfileBar() {
-      const isMain = settingsApiProfile === 'main';
-      document.querySelectorAll('.api-profile-btn').forEach(btn => {
-        const active = btn.dataset.apiProfile === settingsApiProfile;
-        btn.className = 'api-profile-btn px-1.5 py-1.5 rounded-lg text-[11px] font-semibold leading-tight transition ' +
-          (active
-            ? 'bg-indigo-600 text-white shadow'
-            : 'text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800');
-      });
-      const row = document.getElementById('apiProfileEnableRow');
-      if (row) row.classList.toggle('hidden', isMain);
-      const enabled = isMain ? true : !!(apiExtra[settingsApiProfile] && apiExtra[settingsApiProfile].enabled);
-      const chk = document.getElementById('apiProfileEnabled');
-      if (chk) chk.checked = enabled;
-      ['apiProviderSelect', 'apiModelInput', 'apiEndpointInput', 'apiKeyInput', 'apiTempInput', 'apiMaxTokensInput', 'apiEffortSelect', 'btnFetchModels']
-        .forEach(id => { const el = document.getElementById(id); if (el) el.disabled = !enabled; });
+      if (activeApiProfileIdx < 0 || activeApiProfileIdx >= apiProfiles.length) activeApiProfileIdx = 0;
+      const tabsEl = document.getElementById('apiProfileTabs');
+      const delBtn = document.getElementById('btnDeleteApiProfile');
+      const titleEl = document.getElementById('apiProfileTasksTitle');
+      const checksEl = document.getElementById('apiProfileTaskCheckboxes');
+      const curProfile = apiProfiles[activeApiProfileIdx];
+      if (!tabsEl || !curProfile) return;
+
+      tabsEl.innerHTML = apiProfiles.map((p, idx) => {
+        const active = idx === activeApiProfileIdx;
+        const tCount = Array.isArray(p.tasks) ? p.tasks.length : 0;
+        return `<button type="button" data-api-profile-idx="${idx}" class="px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition ${
+          active
+            ? 'bg-indigo-600 text-white shadow-sm'
+            : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+        }"><span>Profile ${idx + 1}</span><span class="px-1.5 py-0.2 rounded-full text-[10px] ${active ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-500 dark:text-slate-300'}">${tCount}</span></button>`;
+      }).join('');
+
+      if (delBtn) {
+        delBtn.disabled = apiProfiles.length <= 1;
+        delBtn.classList.toggle('opacity-40', apiProfiles.length <= 1);
+      }
+      if (titleEl) titleEl.textContent = `Mục áp dụng cho Profile ${activeApiProfileIdx + 1}`;
+      if (checksEl) {
+        const curTasks = new Set(Array.isArray(curProfile.tasks) ? curProfile.tasks : []);
+        checksEl.innerHTML = API_TASK_LIST.map(task => {
+          const checked = curTasks.has(task.id);
+          const ownerIdx = apiProfiles.findIndex(p => Array.isArray(p.tasks) && p.tasks.includes(task.id));
+          const ownerHint = (!checked && ownerIdx >= 0) ? ` <span class="text-[10px] text-slate-400">(#${ownerIdx + 1})</span>` : '';
+          return `
+            <label class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border text-xs cursor-pointer select-none transition ${
+              checked
+                ? 'bg-indigo-500/15 border-indigo-500/40 text-indigo-700 dark:text-indigo-300 font-semibold'
+                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:border-indigo-500/30'
+            }">
+              <input type="checkbox" data-profile-task="${task.id}" ${checked ? 'checked' : ''} class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500" />
+              <span class="truncate">${escapeHtml(task.label)}${ownerHint}</span>
+            </label>
+          `;
+        }).join('');
+      }
     }
 
     function renderSettingsTab() {
@@ -7783,7 +8287,6 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       document.getElementById('apiMaxTokensInput').value = editing.maxTokens ?? 8192;
       document.getElementById('apiEffortSelect').value = editing.effort || 'default';
       updateEffortSupportHint();
-      renderApiPresetsSelect();
       updateKeyPoolBadge();
       document.getElementById('settingBatchSize').value = state.batchSize ?? 3;
       document.getElementById('settingContextWindow').value = state.contextWindow ?? 15;
@@ -7996,25 +8499,31 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       });
 
       document.getElementById('btnTranslateAllAuto').addEventListener('click', () => runAutoTranslateAll('batch'));
-      document.getElementById('btnStopAutoTranslate').addEventListener('click', () => {
-        stopAutoTranslateFlag = true;
-        if (currentAbortController) currentAbortController.abort();
+      document.getElementById('taskManagerFab').addEventListener('click', () => {
+        const panel = document.getElementById('taskManagerPanel');
+        if (!panel) return;
+        panel.classList.toggle('hidden');
+        if (!panel.classList.contains('hidden') && typeof lucide !== 'undefined') {
+          lucide.createIcons({ root: panel });
+        }
       });
 
-      document.getElementById('btnCancelActiveTask').addEventListener('click', () => {
-        stopAutoTranslateFlag = true;
-        if (currentAbortController) {
-          currentAbortController.abort();
-        }
-        setLoading(false);
+      document.getElementById('btnCloseTaskManagerPanel').addEventListener('click', () => {
+        document.getElementById('taskManagerPanel')?.classList.add('hidden');
+      });
+
+      document.getElementById('taskManagerList').addEventListener('click', e => {
+        const btn = e.target.closest('[data-cancel-task]');
+        if (!btn) return;
+        cancelTaskById(btn.dataset.cancelTask);
       });
 
       document.getElementById('apiEffortSelect').addEventListener('change', e => {
-        if (settingsApiProfile === 'main') apiConfig.effort = e.target.value;
-        else if (apiExtra[settingsApiProfile] && apiExtra[settingsApiProfile].enabled) apiExtra[settingsApiProfile].effort = e.target.value;
-        else return;
+        const cur = getEditingCfg();
+        if (!cur) return;
+        cur.effort = e.target.value;
         saveApiConfig();
-        showToast(`Đã áp dụng Effort "${e.target.options[e.target.selectedIndex].text}" cho toàn bộ key.`, 'info');
+        showToast(`Đã áp dụng Effort "${e.target.options[e.target.selectedIndex].text}" cho Profile ${activeApiProfileIdx + 1}.`, 'info');
       });
 
       document.getElementById('btnSelectUntranslated').addEventListener('click', () => {
@@ -9002,7 +9511,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
             };
             const res = await callLLM(sysInst, JSON.stringify(payload), () => ({
               results: batch.map((j, k) => ({ id: String(k), translated: j.p.text }))
-            }));
+            }), { profile: 'quickfix' });
             for (const r of (res?.results || [])) {
               const job = batch[Number(r.id)];
               if (job && typeof r.translated === 'string' && r.translated.trim() && r.translated.trim() !== job.p.text.trim()) {
@@ -9031,7 +9540,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
               };
               const res = await callLLM(sysInst, JSON.stringify(payload), () => ({
                 results: batch.map((j, k) => ({ id: String(k), translatedTitle: j.ch.translatedTitle || '', summary: j.ch.summary || '' }))
-              }));
+              }), { profile: 'quickfix' });
               for (const r of (res?.results || [])) {
                 const job = batch[Number(r.id)];
                 if (!job) continue;
@@ -9341,20 +9850,26 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         showToast(`Đã xóa ${count} mục Glossary.`, 'info');
       });
       document.getElementById('btnClearAllGlossary').addEventListener('click', () => {
-        if (!state.glossary.length) {
-          showToast('Glossary đang trống.', 'info');
+        const totalTerms = state.glossary.length;
+        const totalPronouns = Array.isArray(state.pronounRules) ? state.pronounRules.length : 0;
+        if (!totalTerms && !totalPronouns) {
+          showToast('Glossary và Khóa xưng hô đều đang trống.', 'info');
           return;
         }
-        const total = state.glossary.length;
-        if (!confirm(`Xóa TOÀN BỘ ${total} mục Glossary của truyện hiện tại? (Không thể hoàn tác nếu chưa xuất JSON)`)) return;
+        const msg = totalPronouns > 0
+          ? `Xóa TOÀN BỘ ${totalTerms} mục Glossary và ${totalPronouns} khóa xưng hô của truyện hiện tại? (Không thể hoàn tác nếu chưa xuất JSON)`
+          : `Xóa TOÀN BỘ ${totalTerms} mục Glossary của truyện hiện tại? (Không thể hoàn tác nếu chưa xuất JSON)`;
+        if (!confirm(msg)) return;
         state.glossary = [];
+        state.pronounRules = [];
         expandedGlossaryIds.clear();
         selectedGlossaryIds.clear();
         glossarySelectMode = false;
         saveProject();
         renderGlossaryTable();
+        renderPronounRulesTable();
         renderHeaderBadges();
-        showToast(`Đã xóa toàn bộ ${total} mục Glossary.`, 'info');
+        showToast(`Đã xóa toàn bộ ${totalTerms} mục Glossary và ${totalPronouns} khóa xưng hô.`, 'info');
       });
 
       // Pronoun Locks sub-tab & events
@@ -9391,16 +9906,498 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       });
       document.getElementById('btnRunPronounScan').addEventListener('click', runManualPronounScan);
 
-      document.getElementById('btnClearAllPronouns').addEventListener('click', () => {
-        if (!state.pronounRules?.length) {
-          showToast('Danh sách khóa xưng hô đang trống.', 'info');
+      // ============================================================
+      // RAW NOVEL TERM FREQUENCY EXTRACTOR (PMI + ENTROPY + POS)
+      // ============================================================
+      const NF_TERM_HARD_DELIMS_RE = /[的了着过吗呢吧啊呀哦嗯嘛啦哇呵嘿唉噢呃喂把被将向往从对给让却就都也还很太更最已曾刚才只仅又再仍并且或但虽这那哪谁什么怎我你他她它咱您们没别在是有和与个]+/g;
+      const NF_TERM_COMMON_STOP = new Set(`
+面前 直接 目光 自己 看着 看向 起来 抬起 已经 家伙 瞬间 就是 声音 时候 身上 脸上 地上 心中 视线 看到 听到 过来 出来 刚刚 静静 好像 应该 天空 时间 空间 感觉 这样 身影 想要 微微 知道 可以 开始 露出 凝聚 不过 两个 一群 似乎 仿佛 或许 可能 必须 需要 继续 准备 决定 发现 觉得 认为 明白 理解 记得 忘记 希望 喜欢 害怕 担心 奇怪 惊讶 微笑 点头 摇头 皱眉 叹气 转身 离开 出现 消失 攻击 防御 战斗 力量 能量 速度 距离 方向 位置 问题 答案 结果 原因 理由 办法 方法 机会 选择 目标 计划 任务 消息 信息 事情 情况 地方 世界 身体 脑袋 眼睛 嘴巴 鼻子 耳朵 头发 手臂 手掌 手指 脚步 步伐 呼吸 气息 表情 神色 眼神 脸色 嘴角 眉头 笑容 笑声 话语 语气 意思 想法 念头 记忆 意识 精神 灵魂 生命 死亡 鲜血 血液 伤口 伤势 痛苦 疼痛 愤怒 恐惧 震惊 疑惑 好奇 满意 开心 高兴 兴奋 紧张 冷静 沉默 安静 喧嚣 吵闹 混乱 危险 安全 保护 守护 帮助 救命 感谢 抱歉 对不起 没关系 无所谓 没办法 不知道 不可能 没问题 当然 确实 实在 真正 完全 绝对 根本 彻底 稍微 略微 渐渐 慢慢 缓缓 轻轻 悄悄 偷偷 猛然 突然 忽然 立刻 马上 赶紧 连忙 急忙 终于 果然 竟然 居然 甚至 反而 倒是 毕竟 反正 总之 所以 因为 如果 假如 要是 虽然 但是 可是 然而 于是 接着 然后 随后 之后 以后 以前 之前 当时 此时 此刻 现在 如今 未来 过去 今天 明天 昨天 晚上 白天 清晨 深夜 夜晚 阳光 月光 星光 光芒 光线 阴影 黑暗 光明 火焰 寒冰 雷霆 狂风 暴雨 乌云 闪电 空气 气流 波动 震动 轰鸣 巨响 爆炸 冲击 破碎 崩塌 碎裂 裂痕 裂缝 缝隙 洞口 入口 出口 通道 走廊 大厅 房间 屋子 房子 建筑 墙壁 地板 天花板 窗户 门外 门内 门口 门前 门后 桌子 椅子 床铺 衣服 长袍 外套 鞋子 帽子 武器 装备 物品 东西 宝贝 宝物 财富 金币 钱财 食物 美味 味道 香味 臭味 气味 动静 脚步声 呼吸声 惨叫 哀嚎 咆哮 怒吼 嘶吼 低吼 轻笑 冷笑 嗤笑 哈哈 呵呵 嘿嘿 呜呜 嗯嗯 啊啊
+有点 不会 里面 看起来 开口 重新 默默 张开 少女 光辉 小手 肯定 纯白 注视 任何 所有 正在 传来 进入 前方 小脸 修长 点动 停下 伸出 旁边 眼眸 犹豫 身边 迈动 逐渐 金色 依然 收回 平静 熟悉 凝视 落下 展开 打开 身躯 小家伙 翠绿 赤红 漆黑 银白 蔚蓝 淡蓝 深蓝 暗红 血红 猩红 碧绿 淡绿 深绿 浅绿 苍白 雪白 洁白 煞白 乌黑 黝黑 昏暗 耀眼 璀璨 刺眼 柔和 温暖 冰冷 炽热 滚烫 炙热 寒冷 阴冷 阴森
+感受 感受到 反应 回应 回复 回答 询问 问道 说道 笑道 喊道 叫道 喝道 怒道 冷道 淡道 轻道 低道 喃喃 自语 嘀咕 嘟囔 抱怨 吐槽 解释 说明 介绍 提醒 警告 威胁 劝说 安慰 鼓励 夸奖 称赞 嘲讽 讥讽 鄙视 轻蔑 不屑 无视 忽视 注意 留意 观察 打量 扫视 环视 俯视 仰视 瞪视 盯着 望着 瞧着 瞅着 瞥了 撇嘴 瘪嘴 咧嘴 龇牙 咬牙 舔了 咽了 吞下 吐出 喷出 吹出 吸气 呼气 喘气 叹息 呻吟 咳嗽 打喷嚏 眨眼 闭眼 睁眼 眯眼 瞪眼 翻白眼 摆手 挥手 招手 拍手 握手 抓着 抓住 握住 捏住 捏紧 攥紧 抱住 搂住 扶住 推开 拉开 扯开 撕开 劈开 斩开 炸开 轰开 撞开 冲出 冲向 冲进 飞出 飞向 飞进 跃起 跳起 站起 坐下 躺下 趴下 跪下 倒下 摔倒 扑向 躲开 闪开 避开 挡住 拦住 接住 扔出 丢出 抛向 射出 射向 刺出 刺向 挥出 挥向 斩出 斩向 砸向 轰向 拍向 踩下 踏出 走出 走进 走来 走去 跑来 跑去 退后 后退 前进 靠近 接近 远离 逃跑 逃离 追赶 追击 追踪 寻找 搜寻 搜索 探索 调查 检查 查看 确认 验证 尝试 测试 实验 练习 修炼 训练 学习 掌握 学会 使用 运用 施展 释放 发动 激活 启动 开启 关闭 停止 结束 完成 成功 失败 放弃 坚持 忍耐 忍受 承受 抵抗 抵挡 反抗 反击 挣扎 摆脱 控制 掌控 操控 支配 统治 管理 安排 分配 给予 交给 递给 送给 拿出 取出 掏出 抽出 拔出 收起 放回 放入 放进 放下 拿起 举起 提起 扛起 背起 抱起 托起 捧起 捡起 拾起
+无法 无数 无奈 无论 无比 无聊 无语 无力 无声 无尽 无穷 不错 不愧 不由 不禁 不住 不停 不断 不再 不管 不论 不然 否则 不久 很快 迅速 飞快 缓慢 剧烈 猛烈 强烈 轻微 巨大 庞大 娇小 矮小 瘦小 纤细 粗壮 厚重 沉重 轻盈 锋利 坚硬 柔软 光滑 粗糙 冰凉 温热 潮湿 干燥 宽敞 狭窄 空旷 拥挤 密集 稀疏 清晰 模糊 隐约 明显 显然 简直 几乎 差不多 大概 也许 必然 必定 一定 永远 始终 一直 从来 从未 曾经 刹那 顷刻 转眼 片刻 许久 半晌 良久 最终 最后 最先 首先 其次 另外 此外 还有 而且 同时 大家 众人 旁人 别人 他人 本身 自身 彼此 互相 相互 一起 一同 一齐 独自 单独 亲自 亲眼 亲耳 亲手 亲口 故意 刻意 随意 随便 顺便 顺手 顺势 趁机 借机 主动 被动 强行 硬生生 眼睁睁
+双手 变得 升起 得到 发出 多出 扩散 亮起 覆盖 来说 变成 身形 剩下 迈步 不行 左右 仰起 迈爪 余光 沉睡 偏转 化作 不用 恢复 湛蓝 脑海 脖颈 汇聚 白皙 走到 回去 可爱 认真 血色 难道 感知 越来越 顿时 丝毫 黑色 紫色 蓝色 粉色 银色 灰色 白色 红色 绿色 黄色 橙色 青色 快速 愿意 松开 透明 扇动 消散 大门 精致 存在 环绕 伸手 唇角 锁定 相信 进食 非常 老实 接下来 晶莹 期待 缠绕 淡漠 冷漠 到底 失去 偏头 瞳孔 体内 恐怖 森林 泥土 确定 名字 同样 直立 蹲坐 打算 解决 亮晶晶 胖乎乎 金灿灿 大眼珠子 马车 花茶 小蛋糕
+上面 下面 前面 后面 左面 右面 外面 附近 周围 四周 中间 中央 中心 边缘 角落 尽头 顶部 底部 表面 内部 外部 远处 近处 高处 低处 深处 暗处 明处 空中 半空 地面 地下 脚下 头顶 身后 身前 身旁 手里 手中 掌心 怀里 怀中 嘴里 口中 眼中 眼里 眸中 眉心 额头 脸颊 脖子 喉咙 肩膀 胸口 胸膛 腹部 肚子 后背 脊背 腰间 大腿 小腿 脚踝 脚尖 尾巴 翅膀 羽毛 鳞片 爪子 牙齿 尖牙 利爪 獠牙 舌头 嘴唇 下巴 脸庞 面容 容貌 模样 样子 身材 体型 个头 身高 体重 姿势 动作 举动 行为 态度 性格 脾气 心情 情绪 状态 状况 局面 局势 场景 画面 景象 景色 风景 环境 气氛 氛围 压力 压迫 威压 气势 噪音 声响 响动 回音 余波 尘土 灰尘 烟雾 烟尘 水汽 雾气 寒气 热气 煞气 杀气 怨气 死气 生气 灵气 魔气
+主人 大人 姐姐 妹妹 哥哥 弟弟 父亲 母亲 爸爸 妈妈 爷爷 奶奶 叔叔 阿姨 老师 学生 朋友 伙伴 同伴 队友 敌人 对手 仇人 陌生人 男人 女人 男孩 女孩 少年 青年 中年 老人 老头 老太 小孩 孩子 婴儿 宝宝 混蛋 笨蛋 蠢货 傻瓜 白痴 废物 垃圾 疯子 变态 怪物 玩意
+圆滚滚 圆脑袋 竖瞳 龙首 龙爪 龙躯 龙吻 龙翼 龙尾 龙鳞 龙眼 龙瞳 翠绿竖瞳 翠绿龙首 圆滚滚龙首 蓝圆脑袋 小身影 小翅膀 小主人 抬头 低头 转头 回头 歪头 仰头 抬起手 下意识 强大 困惑 屁股 尸体 右手 左手 发力 偏动 石头 巨型 温柔 全部 多少 完美 意外 充满 仔细 至少 告诉 伸爪 实力 血肉 背影 毫不 每一 一副 一切 一般 一会儿 烤肉 本能 要做 普通 浓郁
+`.trim().split(/\s+/));
+      const NF_TERM_NUM_PREFIX = new Set('一二两三四五六七八九十百千万几半每某数第');
+      const NF_TERM_CLASSIFIERS = new Set('个道份次双群只条颗块片声眼步下番抹丝缕阵股口头位名些点种样边面刻瞬秒分天年句段章卷根把张件座棵朵滴层圈排堆团具尊对米尺丈斤岁倍副');
+      const NF_TERM_PURE_NUM_RE = /^[零一二两三四五六七八九十百千万亿]+$/;
+      const NF_TERM_LOC_SUFFIX = new Set('中上下里内外前后间旁侧');
+      const NF_TERM_GLUE_EDGES = new Set('之以所而于乃其此为与和及则便即若如虽因故岂何');
+      const NF_TERM_VERB_RIGHT = new Set('了着过地得起出来去成到住开掉完');
+      const NF_TERM_DEG_ADV_LEFT = new Set('很太更最挺蛮颇极越不没别');
+      const NF_TERM_HONORIFICS = ['大人', '姐姐', '哥哥', '妹妹', '弟弟', '小姐', '先生', '女士', '阁下', '殿下', '陛下', '前辈', '老师'];
+      const NF_TERM_TAIL_GLUE = new Set('扫走成出下上来去起到开住掉完向入进回着了中里外内前后');
+      const NF_TERM_HEAD_GLUE = new Set('小大一不没很更最越蓝红绿白黑金银紫青');
+      const NF_TERM_TRANSLIT = new Set('斯尔拉亚娅娜莉蒂菲妮卡洛克德维欧萨莎琳芙嘉玛希弗赫莫塞伦塔巴俄柏诺莱蕾柯薇艾萝西瑞阿泽廖多凯姆特顿格兰曼迪伊奥布鲁米佩索托尼凡恩昂蒙沃霍加利雅丽黛丝露琪瑶');
+
+      let termExtractSourceText = '';
+      let termExtractSourceName = '';
+      let termExtractLastResult = null;
+      let termExtractBusy = false;
+
+      function calcNeighborEntropy(mapObj) {
+        let total = 0;
+        for (const k in mapObj) total += mapObj[k];
+        if (total <= 1) return 0;
+        let ent = 0;
+        for (const k in mapObj) {
+          const p = mapObj[k] / total;
+          ent -= p * Math.log2(p);
+        }
+        return ent;
+      }
+
+      function setTermExtractProgress(pct, text) {
+        const wrap = document.getElementById('termExtractProgressWrap');
+        const bar = document.getElementById('termExtractProgressBar');
+        const txt = document.getElementById('termExtractProgressText');
+        const pEl = document.getElementById('termExtractProgressPct');
+        if (!wrap) return;
+        wrap.classList.remove('hidden');
+        if (bar) bar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+        if (txt) txt.textContent = text;
+        if (pEl) pEl.textContent = `${Math.round(pct)}%`;
+      }
+
+      async function extractNovelTermsAsync(text, opts = {}) {
+        const minFreqStrict = Math.max(1, Number(opts.minFreq ?? 20)) + 1; // strictly > minFreq
+        const strict = opts.mode !== 'broad';
+        const includeDotNames = opts.includeDotNames !== false;
+        const maxLen = 7;
+        const t0 = performance.now();
+        const yieldUI = () => new Promise(r => setTimeout(r, 0));
+
+        setTermExtractProgress(8, 'Đang tách đoạn văn bản & tên đầy đủ có dấu chấm...');
+        await yieldUI();
+
+        // 1. Dot-separated Western full names
+        const dotNames = [];
+        if (includeDotNames) {
+          const dotCounts = new Map();
+          const dotRe = /[\u4e00-\u9fff]{1,6}(?:[\.·・•][\u4e00-\u9fff]{1,6})+/g;
+          const dotTailTrim = /[向对跟和与给让被把在是的了着过说看微点摇走来去就都也还].*$/;
+          let m;
+          while ((m = dotRe.exec(text)) !== null) {
+            const segs = m[0].split(/[\.·・•]/);
+            segs[segs.length - 1] = segs[segs.length - 1].replace(dotTailTrim, '');
+            const cleanSegs = segs.filter(s => s.length > 0);
+            if (cleanSegs.length < 2 || cleanSegs.length > 5) continue;
+            if (cleanSegs.some(p => p.length > 6)) continue;
+            if (cleanSegs.filter(p => p.length === 1).length >= 3) continue;
+            if (cleanSegs[0] === cleanSegs[1]) continue;
+            const norm = cleanSegs.join('.');
+            const joined = cleanSegs.join('');
+            let tCnt = 0;
+            for (const ch of joined) if (NF_TERM_TRANSLIT.has(ch)) tCnt++;
+            if (tCnt >= 2 || norm.length >= 5) {
+              dotCounts.set(norm, (dotCounts.get(norm) || 0) + 1);
+            }
+          }
+          for (const [k, v] of dotCounts) {
+            const clean = k.replace(/\./g, '');
+            let tCnt = 0;
+            for (const ch of clean) if (NF_TERM_TRANSLIT.has(ch)) tCnt++;
+            if ((tCnt / clean.length >= 0.4) || v >= 2) {
+              dotNames.push({ term: k, count: v });
+            }
+          }
+          dotNames.sort((a, b) => b.count - a.count);
+        }
+
+        // 2. Extract raw Hanzi chunks & delimiter-split clean chunks
+        const rawChunks = text.match(/[\u4e00-\u9fff]+/g) || [];
+        const chunks = [];
+        let totalChars = 0;
+        for (let i = 0; i < rawChunks.length; i++) {
+          const parts = rawChunks[i].split(NF_TERM_HARD_DELIMS_RE);
+          for (let j = 0; j < parts.length; j++) {
+            const p = parts[j];
+            if (p.length >= 2) {
+              chunks.push(p);
+              totalChars += p.length;
+            }
+          }
+        }
+
+        setTermExtractProgress(22, `Đang đếm tần suất 1-gram & 2-gram (${chunks.length.toLocaleString()} đoạn)...`);
+        await yieldUI();
+
+        // 3. Count 1-grams and 2-grams
+        const c1 = new Map();
+        const c2 = new Map();
+        for (let i = 0; i < chunks.length; i++) {
+          const ch = chunks[i];
+          const n = ch.length;
+          for (let j = 0; j < n; j++) {
+            const a = ch[j];
+            c1.set(a, (c1.get(a) || 0) + 1);
+            if (j + 1 < n) {
+              const bg = ch.slice(j, j + 2);
+              c2.set(bg, (c2.get(bg) || 0) + 1);
+            }
+          }
+        }
+
+        const freq = [null, new Map(), new Map()];
+        for (const [k, v] of c1) if (v >= minFreqStrict) freq[1].set(k, v);
+        for (const [k, v] of c2) if (v >= minFreqStrict) freq[2].set(k, v);
+
+        // 4. Apriori extension up to maxLen
+        for (let len = 3; len <= maxLen; len++) {
+          setTermExtractProgress(25 + (len - 2) * 8, `Đang mở rộng cụm từ độ dài ${len}...`);
+          await yieldUI();
+          const prev = freq[len - 1];
+          const cur = new Map();
+          if (prev.size > 0) {
+            for (let i = 0; i < chunks.length; i++) {
+              const ch = chunks[i];
+              const n = ch.length;
+              if (n < len) continue;
+              for (let j = 0; j <= n - len; j++) {
+                const sub = ch.slice(j, j + len);
+                if (prev.has(sub.slice(0, len - 1)) && prev.has(sub.slice(1))) {
+                  cur.set(sub, (cur.get(sub) || 0) + 1);
+                }
+              }
+            }
+          }
+          const kept = new Map();
+          for (const [k, v] of cur) if (v >= minFreqStrict) kept.set(k, v);
+          freq.push(kept);
+        }
+
+        const allCands = new Map();
+        for (let len = 2; len <= maxLen; len++) {
+          for (const [k, v] of freq[len]) allCands.set(k, v);
+        }
+
+        setTermExtractProgress(68, `Đang tính Entropy biên trái/phải cho ${allCands.size.toLocaleString()} ứng viên...`);
+        await yieldUI();
+
+        // 5. Left & Right neighbor distributions
+        const leftNb = new Map();
+        const rightNb = new Map();
+        for (const w of allCands.keys()) {
+          leftNb.set(w, Object.create(null));
+          rightNb.set(w, Object.create(null));
+        }
+
+        for (let i = 0; i < rawChunks.length; i++) {
+          const ch = rawChunks[i];
+          const n = ch.length;
+          for (let j = 0; j < n - 1; j++) {
+            if (!freq[2].has(ch.slice(j, j + 2))) continue;
+            const limit = Math.min(maxLen, n - j);
+            for (let len = 2; len <= limit; len++) {
+              const w = ch.slice(j, j + len);
+              if (!allCands.has(w)) break;
+              const lc = j > 0 ? ch[j - 1] : '^';
+              const rc = j + len < n ? ch[j + len] : '$';
+              const lm = leftNb.get(w);
+              const rm = rightNb.get(w);
+              lm[lc] = (lm[lc] || 0) + 1;
+              rm[rc] = (rm[rc] || 0) + 1;
+            }
+          }
+        }
+
+        setTermExtractProgress(86, 'Đang lọc PMI, hợp nhất chuỗi con & loại bỏ từ thường...');
+        await yieldUI();
+
+        // 6. PMI & Entropy
+        const pmiMin = strict ? 4.0 : 3.2;
+        const entMin = strict ? 1.35 : 1.0;
+        const filtered = new Map();
+        for (const [w, cnt] of allCands) {
+          const k = w.length;
+          let minPmi = 999;
+          for (let sp = 1; sp < k; sp++) {
+            const a = w.slice(0, sp);
+            const b = w.slice(sp);
+            const ca = sp === 1 ? (c1.get(a) || 1) : (allCands.get(a) || 1);
+            const cb = (k - sp) === 1 ? (c1.get(b) || 1) : (allCands.get(b) || 1);
+            const pmi = Math.log2((cnt * Math.max(1, totalChars)) / (ca * cb));
+            if (pmi < minPmi) minPmi = pmi;
+          }
+          if (minPmi < pmiMin) continue;
+          const le = calcNeighborEntropy(leftNb.get(w));
+          const re = calcNeighborEntropy(rightNb.get(w));
+          if (Math.min(le, re) < entMin) continue;
+          filtered.set(w, { cnt, minPmi, le, re });
+        }
+
+        // 7. Substring subsumption
+        const rightExtSum = new Map();
+        const leftExtSum = new Map();
+        for (const [w, cnt] of allCands) {
+          if (w.length >= 3) {
+            const pre = w.slice(0, -1);
+            const suf = w.slice(1);
+            rightExtSum.set(pre, (rightExtSum.get(pre) || 0) + cnt);
+            leftExtSum.set(suf, (leftExtSum.get(suf) || 0) + cnt);
+          }
+        }
+
+        const toRemove = new Set();
+        const byLen = [...filtered.keys()].sort((a, b) => b.length - a.length);
+        for (const w of byLen) {
+          const cntW = filtered.get(w).cnt;
+          const k = w.length;
+          for (let sl = 2; sl < k; sl++) {
+            for (let i = 0; i <= k - sl; i++) {
+              const sub = w.slice(i, i + sl);
+              if (filtered.has(sub) && cntW / filtered.get(sub).cnt >= 0.60) {
+                toRemove.add(sub);
+              }
+            }
+          }
+        }
+        for (const w of toRemove) filtered.delete(w);
+
+        // 8. Linguistic, morphological & POS cleanup
+        const results = [];
+        for (const [w, info] of filtered) {
+          const { cnt, minPmi, le, re } = info;
+          if (strict && NF_TERM_COMMON_STOP.has(w)) continue;
+          if (NF_TERM_PURE_NUM_RE.test(w)) continue;
+          if (w.length === 2 && w[0] === w[1]) continue;
+          if (w.length === 2 && NF_TERM_NUM_PREFIX.has(w[0]) && (NF_TERM_CLASSIFIERS.has(w[1]) || w[0] === '第')) continue;
+          if (w[0] === '一' && w.length >= 2 && NF_TERM_CLASSIFIERS.has(w[1])) continue;
+          if (NF_TERM_GLUE_EDGES.has(w[0]) || NF_TERM_GLUE_EDGES.has(w[w.length - 1])) continue;
+          if (w.length >= 3 && NF_TERM_LOC_SUFFIX.has(w[w.length - 1]) && (filtered.has(w.slice(0, -1)) || NF_TERM_COMMON_STOP.has(w.slice(0, -1)))) continue;
+          if (w.length >= 4 && NF_TERM_HONORIFICS.some(h => w.endsWith(h) && filtered.has(w.slice(0, -h.length)))) continue;
+          if (strict && w.length >= 4) {
+            let isStopComp = false;
+            for (let sp = 2; sp < w.length - 1; sp++) {
+              if (NF_TERM_COMMON_STOP.has(w.slice(0, sp)) && NF_TERM_COMMON_STOP.has(w.slice(sp))) {
+                isStopComp = true;
+                break;
+              }
+            }
+            if (isStopComp) continue;
+          }
+          if (strict && w.length >= 3 && NF_TERM_TAIL_GLUE.has(w[w.length - 1]) && NF_TERM_COMMON_STOP.has(w.slice(0, -1))) continue;
+          if (strict && w.length >= 3 && NF_TERM_HEAD_GLUE.has(w[0]) && NF_TERM_COMMON_STOP.has(w.slice(1))) continue;
+          if ((rightExtSum.get(w) || 0) >= cnt * 0.80 && re < 3.2) continue;
+          if ((leftExtSum.get(w) || 0) >= cnt * 0.80 && le < 3.2) continue;
+
+          const rm = rightNb.get(w);
+          const lm = leftNb.get(w);
+          let rt = 0, lt = 0, vrCnt = 0, dlCnt = 0;
+          for (const c in rm) { rt += rm[c]; if (NF_TERM_VERB_RIGHT.has(c)) vrCnt += rm[c]; }
+          for (const c in lm) { lt += lm[c]; if (NF_TERM_DEG_ADV_LEFT.has(c)) dlCnt += lm[c]; }
+          const verbR = vrCnt / (rt || 1);
+          const degL = dlCnt / (lt || 1);
+          const deR = (rm['的'] || 0) / (rt || 1);
+
+          let tCnt = 0;
+          for (const ch of w) if (NF_TERM_TRANSLIT.has(ch)) tCnt++;
+          const translitRatio = tCnt / w.length;
+
+          if (strict && translitRatio < 0.6) {
+            if (verbR >= 0.14) continue;
+            if (degL >= 0.15) continue;
+            if (deR >= 0.22) continue;
+            if (re < 2.2 && le > re * 1.8) continue;
+          }
+
+          results.push({ term: w, count: cnt, pmi: +minPmi.toFixed(1), translit: translitRatio >= 0.65 });
+        }
+
+        results.sort((a, b) => b.count - a.count);
+        setTermExtractProgress(100, `Hoàn tất lọc ${results.length.toLocaleString()} thuật ngữ!`);
+        return {
+          terms: results,
+          dotNames,
+          elapsedMs: Math.round(performance.now() - t0),
+          totalChars,
+          minFreq: minFreqStrict - 1
+        };
+      }
+
+      function formatExtractedTermsText(res) {
+        if (!res) return '';
+        const fmt = document.getElementById('termExtractFormat')?.value || 'paren';
+        const includeDot = document.getElementById('chkTermExtractIncludeDotNames')?.checked !== false;
+        const fmtLine = (term, count) => {
+          if (fmt === 'tsv') return `${term}\t${count}`;
+          if (fmt === 'plain') return term;
+          return `${term} (${count})`;
+        };
+        const lines = res.terms.map(t => fmtLine(t.term, t.count));
+        if (includeDot && res.dotNames?.length) {
+          lines.push('');
+          lines.push('# === TÊN ĐẦY ĐỦ CÓ DẤU CHẤM (.) ===');
+          res.dotNames.forEach(d => lines.push(fmtLine(d.term, d.count)));
+        }
+        return lines.join('\n');
+      }
+
+      function renderTermExtractPreview() {
+        const res = termExtractLastResult;
+        const box = document.getElementById('termExtractResultBox');
+        const statsBar = document.getElementById('termExtractStatsBar');
+        const listEl = document.getElementById('termExtractPreviewList');
+        const dlBtn = document.getElementById('btnDownloadExtractedTerms');
+        const cpBtn = document.getElementById('btnCopyExtractedTerms');
+        if (!res || !box || !listEl) return;
+
+        box.classList.remove('hidden');
+        if (dlBtn) dlBtn.disabled = res.terms.length === 0 && !(res.dotNames?.length);
+        if (cpBtn) cpBtn.disabled = res.terms.length === 0 && !(res.dotNames?.length);
+
+        if (statsBar) {
+          statsBar.innerHTML = `
+            <span class="px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 font-semibold">Thuật ngữ (&gt;${res.minFreq}): ${res.terms.length.toLocaleString()}</span>
+            ${res.dotNames?.length ? `<span class="px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 font-semibold">Tên đầy đủ (.): ${res.dotNames.length}</span>` : ''}
+            <span class="px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Ký tự Hán: ${res.totalChars.toLocaleString()}</span>
+            <span class="px-2 py-0.5 rounded-full bg-slate-200/80 dark:bg-slate-800 text-slate-600 dark:text-slate-300">Thời gian: ${(res.elapsedMs / 1000).toFixed(2)}s</span>
+          `;
+        }
+
+        const q = (document.getElementById('termExtractPreviewSearch')?.value || '').trim().toLowerCase();
+        const filteredList = q
+          ? res.terms.filter(t => t.term.toLowerCase().includes(q))
+          : res.terms;
+        const slice = filteredList.slice(0, 200);
+
+        if (!slice.length) {
+          listEl.innerHTML = `<div class="p-4 text-center text-slate-400">Không tìm thấy thuật ngữ phù hợp.</div>`;
           return;
         }
-        if (!confirm(`Xóa toàn bộ ${state.pronounRules.length} cặp khóa xưng hô hiện tại?`)) return;
-        state.pronounRules = [];
-        saveProject();
-        renderPronounRulesTable();
-        showToast('Đã xóa toàn bộ khóa xưng hô.', 'info');
+
+        listEl.innerHTML = slice.map((t, idx) => `
+          <div class="px-3 py-1.5 flex items-center justify-between gap-2 hover:bg-slate-100/80 dark:hover:bg-slate-900/60">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-[10px] font-mono text-slate-400 w-7 shrink-0">#${idx + 1}</span>
+              <span class="font-mono font-medium text-slate-800 dark:text-slate-100 truncate">${escapeHtml(t.term)}</span>
+              ${t.translit ? '<span class="px-1.5 py-0.2 rounded text-[10px] bg-indigo-500/15 text-indigo-600 dark:text-indigo-300 shrink-0">Phiên âm</span>' : ''}
+            </div>
+            <span class="px-2 py-0.5 rounded-md font-mono text-[11px] font-semibold bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 shrink-0">${t.count.toLocaleString()}</span>
+          </div>
+        `).join('') + (filteredList.length > 200 ? `<div class="px-3 py-2 text-center text-[11px] text-slate-400">Đang hiển thị 200 / ${filteredList.length.toLocaleString()} thuật ngữ — nhấn "Tải file (.txt)" để lấy toàn bộ.</div>` : '');
+      }
+
+      document.getElementById('btnToggleTermExtractor').addEventListener('click', () => {
+        const panel = document.getElementById('termExtractorPanel');
+        if (!panel) return;
+        panel.classList.toggle('hidden');
+        if (!panel.classList.contains('hidden')) {
+          lucide.createIcons({ root: panel });
+        }
+      });
+
+      document.getElementById('btnCloseTermExtractor').addEventListener('click', () => {
+        document.getElementById('termExtractorPanel')?.classList.add('hidden');
+      });
+
+      document.getElementById('inputTermExtractFile').addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const label = document.getElementById('termExtractFileLabel');
+        try {
+          termExtractSourceText = await file.text();
+          termExtractSourceName = file.name.replace(/\.[^.]+$/, '');
+          const mb = (file.size / (1024 * 1024)).toFixed(2);
+          if (label) label.textContent = `${file.name} (${mb} MB)`;
+          showToast(`Đã nạp file "${file.name}" (${mb} MB). Nhấn "Bắt đầu lọc".`, 'success');
+        } catch (err) {
+          showToast(`Lỗi đọc file: ${err.message}`, 'error');
+        }
+      });
+
+      document.getElementById('btnTermExtractUseProject').addEventListener('click', () => {
+        const rawParts = (state.chapters || []).map(ch => `${ch.title || ''}\n${ch.raw || ''}`).filter(s => s.trim());
+        if (!rawParts.length) {
+          showToast('Dự án hiện chưa có chương truyện gốc nào. Hãy chọn file .txt.', 'warn');
+          return;
+        }
+        termExtractSourceText = rawParts.join('\n\n');
+        termExtractSourceName = (state.projectTitle || 'truyen_goc').trim();
+        const label = document.getElementById('termExtractFileLabel');
+        if (label) label.textContent = `Dự án hiện tại (${rawParts.length} chương gốc)`;
+        showToast(`Đã nạp ${rawParts.length} chương gốc từ dự án. Nhấn "Bắt đầu lọc".`, 'info');
+      });
+
+      document.getElementById('btnRunTermExtract').addEventListener('click', async () => {
+        if (termExtractBusy) return;
+        if (!termExtractSourceText) {
+          // Auto fallback to current project raw chapters if available
+          const rawParts = (state.chapters || []).map(ch => `${ch.title || ''}\n${ch.raw || ''}`).filter(s => s.trim());
+          if (rawParts.length) {
+            termExtractSourceText = rawParts.join('\n\n');
+            termExtractSourceName = (state.projectTitle || 'truyen_goc').trim();
+            const label = document.getElementById('termExtractFileLabel');
+            if (label) label.textContent = `Dự án hiện tại (${rawParts.length} chương gốc)`;
+          } else {
+            showToast('Hãy chọn file truyện gốc (.txt) trước khi lọc.', 'warn');
+            return;
+          }
+        }
+        termExtractBusy = true;
+        const btn = document.getElementById('btnRunTermExtract');
+        if (btn) btn.disabled = true;
+        try {
+          const minFreq = Math.max(1, parseInt(document.getElementById('termExtractMinFreq')?.value || '20', 10) || 20);
+          const mode = document.getElementById('termExtractMode')?.value || 'strict';
+          const includeDotNames = document.getElementById('chkTermExtractIncludeDotNames')?.checked !== false;
+          termExtractLastResult = await extractNovelTermsAsync(termExtractSourceText, { minFreq, mode, includeDotNames });
+          renderTermExtractPreview();
+          showToast(`Đã lọc được ${termExtractLastResult.terms.length.toLocaleString()} thuật ngữ (tần suất > ${minFreq}).`, 'success');
+        } catch (err) {
+          showToast(`Lỗi khi lọc thuật ngữ: ${err.message}`, 'error');
+        } finally {
+          termExtractBusy = false;
+          if (btn) btn.disabled = false;
+        }
+      });
+
+      document.getElementById('termExtractPreviewSearch').addEventListener('input', () => {
+        renderTermExtractPreview();
+      });
+
+      document.getElementById('btnDownloadExtractedTerms').addEventListener('click', () => {
+        if (!termExtractLastResult) return;
+        const content = formatExtractedTermsText(termExtractLastResult);
+        if (!content.trim()) {
+          showToast('Không có thuật ngữ nào để tải xuống.', 'warn');
+          return;
+        }
+        const safeBase = (termExtractSourceName || 'thuat_ngu').replace(/[^\p{L}\p{N}_\- ]+/gu, '').trim().replace(/\s+/g, '_') || 'thuat_ngu';
+        const filename = `${safeBase}_thuat_ngu_gt${termExtractLastResult.minFreq}.txt`;
+        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast(`Đã tải xuống ${filename} (${termExtractLastResult.terms.length.toLocaleString()} thuật ngữ).`, 'success');
+      });
+
+      document.getElementById('btnCopyExtractedTerms').addEventListener('click', async () => {
+        if (!termExtractLastResult) return;
+        const content = formatExtractedTermsText(termExtractLastResult);
+        if (!content.trim()) return;
+        try {
+          if (navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(content);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = content;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+          }
+          showToast(`Đã sao chép ${termExtractLastResult.terms.length.toLocaleString()} thuật ngữ vào clipboard.`, 'success');
+        } catch {
+          showToast('Không thể sao chép tự động, hãy dùng nút Tải file (.txt).', 'warn');
+        }
       });
 
       document.getElementById('btnAddPronounPair').addEventListener('click', () => {
@@ -9523,20 +10520,9 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         }
       });
 
-      // Auto-classify all existing glossary terms
+      // Auto-classify all existing glossary terms via AI + KWIC (Step 2)
       document.getElementById('btnAutoClassifyGlossary').addEventListener('click', () => {
-        let updated = 0;
-        state.glossary.forEach(g => {
-          const autoCat = normalizeGlossaryCategory('', g.source, g.target, g.note);
-          if (autoCat !== g.category) {
-            g.category = autoCat;
-            updated++;
-          }
-        });
-        saveProject();
-        renderGlossaryTable();
-        if (typeof lucide !== 'undefined') lucide.createIcons();
-        showToast(updated > 0 ? `Đã tự động phân loại lại ${updated} thuật ngữ!` : 'Toàn bộ thuật ngữ đã được phân loại chuẩn.', 'success');
+        runAutoClassifyGlossaryAI();
       });
 
       // STV Bulk Editor ($Gốc=Dịch)
@@ -9719,48 +10705,85 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           maxTokens: Number(document.getElementById('apiMaxTokensInput').value) || 8192,
           effort: document.getElementById('apiEffortSelect').value || 'default'
         };
-        const p = settingsApiProfile;
-        if (p === 'main') {
-          apiConfig = { ...fromForm, keyIndex: Number(apiConfig.keyIndex) || 0 };
-          saveApiConfig();
-          renderHeaderBadges();
-          updateKeyPoolBadge();
-          showToast(`Đã lưu cấu hình API [${API_PROFILE_LABELS.main}] (${parseApiKeys(apiConfig.apiKey).length} key)!`, 'success');
-        } else {
-          const prev = apiExtra[p];
-          if (!prev || !prev.enabled) {
-            showToast('Hãy bật "Dùng kết nối riêng cho mục này" trước khi lưu.', 'warn');
-            return;
-          }
-          apiExtra[p] = { ...fromForm, enabled: true, keyIndex: Number(prev.keyIndex) || 0 };
-          saveApiConfig();
-          updateKeyPoolBadge();
-          const nk = parseApiKeys(fromForm.apiKey).length;
-          showToast(`Đã lưu cấu hình API [${API_PROFILE_LABELS[p]}] (${nk ? nk + ' key riêng' : 'dùng chung key Dịch'})!`, 'success');
-        }
-      });
-
-      document.querySelectorAll('.api-profile-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          settingsApiProfile = btn.dataset.apiProfile;
-          renderSettingsTab();
-        });
-      });
-
-      document.getElementById('apiProfileEnabled').addEventListener('change', e => {
-        const p = settingsApiProfile;
-        if (p === 'main') { e.target.checked = true; return; }
-        if (e.target.checked) {
-          if (!apiExtra[p]) apiExtra[p] = { ...apiConfig, apiKey: '', keyIndex: 0 };
-          apiExtra[p].enabled = true;
-        } else if (apiExtra[p]) {
-          apiExtra[p].enabled = false;
-        }
+        const cur = getEditingCfg();
+        if (!cur) return;
+        Object.assign(cur, fromForm);
         saveApiConfig();
         renderSettingsTab();
-        showToast(e.target.checked
-          ? `[${API_PROFILE_LABELS[p]}] sẽ dùng kết nối riêng. Chỉnh model rồi bấm "Lưu cấu hình API".`
-          : `[${API_PROFILE_LABELS[p]}] dùng chung kết nối "Dịch".`, 'info');
+        renderHeaderBadges();
+        updateKeyPoolBadge();
+        showToast(`Đã lưu cấu hình Profile ${activeApiProfileIdx + 1} (${parseApiKeys(cur.apiKey).length} key)!`, 'success');
+      });
+
+      document.getElementById('apiProfileTabs').addEventListener('click', e => {
+        const btn = e.target.closest('[data-api-profile-idx]');
+        if (!btn) return;
+        activeApiProfileIdx = Number(btn.dataset.apiProfileIdx) || 0;
+        renderSettingsTab();
+      });
+
+      document.getElementById('btnAddApiProfile').addEventListener('click', () => {
+        const base = getEditingCfg() || DEFAULT_API_CONFIG;
+        apiProfiles.push({
+          id: apiProfiles.length + 1,
+          provider: base.provider || 'gemini',
+          model: base.model || DEFAULT_API_CONFIG.model,
+          endpoint: base.endpoint || DEFAULT_API_CONFIG.endpoint,
+          apiKey: '',
+          keyIndex: 0,
+          temperature: base.temperature ?? 0.3,
+          maxTokens: Number(base.maxTokens) || 8192,
+          effort: base.effort || 'default',
+          tasks: []
+        });
+        activeApiProfileIdx = apiProfiles.length - 1;
+        saveApiConfig();
+        renderSettingsTab();
+        showToast(`Đã tạo Profile ${apiProfiles.length}. Hãy chọn mục áp dụng và lưu cấu hình.`, 'success');
+      });
+
+      document.getElementById('btnDeleteApiProfile').addEventListener('click', () => {
+        if (apiProfiles.length <= 1) {
+          showToast('Cần giữ lại ít nhất 1 Profile API.', 'warn');
+          return;
+        }
+        const num = activeApiProfileIdx + 1;
+        if (!confirm(`Xóa Profile ${num}? Các mục đang gán cho Profile này sẽ tự chuyển về Profile 1.`)) return;
+        const removed = apiProfiles.splice(activeApiProfileIdx, 1)[0];
+        apiProfiles.forEach((p, i) => { p.id = i + 1; });
+        if (removed?.tasks?.length && apiProfiles[0]) {
+          const s = new Set(apiProfiles[0].tasks || []);
+          removed.tasks.forEach(t => s.add(t));
+          apiProfiles[0].tasks = [...s];
+        }
+        activeApiProfileIdx = Math.max(0, activeApiProfileIdx - 1);
+        saveApiConfig();
+        renderSettingsTab();
+        renderHeaderBadges();
+        showToast(`Đã xóa Profile ${num}.`, 'info');
+      });
+
+      document.getElementById('apiProfileTaskCheckboxes').addEventListener('change', e => {
+        const chk = e.target.closest('input[data-profile-task]');
+        if (!chk) return;
+        const taskId = chk.dataset.profileTask;
+        const cur = getEditingCfg();
+        if (!cur) return;
+        if (chk.checked) {
+          // Exclusive assignment: remove from any other profile
+          apiProfiles.forEach(p => {
+            if (p !== cur && Array.isArray(p.tasks)) {
+              p.tasks = p.tasks.filter(t => t !== taskId);
+            }
+          });
+          cur.tasks = Array.isArray(cur.tasks) ? cur.tasks : [];
+          if (!cur.tasks.includes(taskId)) cur.tasks.push(taskId);
+        } else {
+          cur.tasks = (cur.tasks || []).filter(t => t !== taskId);
+        }
+        saveApiConfig();
+        renderApiProfileBar();
+        renderHeaderBadges();
       });
 
       document.getElementById('btnFetchModels').addEventListener('click', fetchAvailableModels);
@@ -9790,8 +10813,9 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       document.getElementById('fetchedModelsSelect').addEventListener('change', e => {
         if (e.target.value) {
           document.getElementById('apiModelInput').value = e.target.value;
-          if (settingsApiProfile === 'main') {
-            apiConfig.model = e.target.value;
+          const cur = getEditingCfg();
+          if (cur) {
+            cur.model = e.target.value;
             saveApiConfig();
             renderHeaderBadges();
           }
@@ -9807,85 +10831,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         ta.style.webkitTextSecurity = keysMasked ? 'disc' : 'none';
       });
 
-      document.getElementById('btnSavePreset').addEventListener('click', () => {
-        const name = document.getElementById('apiPresetNameInput').value.trim();
-        if (!name) {
-          showToast('Hãy nhập tên cho Preset API.', 'warn');
-          return;
-        }
-        const presetData = {
-          id: 'preset_' + Date.now(),
-          name,
-          provider: document.getElementById('apiProviderSelect').value,
-          model: document.getElementById('apiModelInput').value.trim(),
-          endpoint: document.getElementById('apiEndpointInput').value.trim(),
-          apiKey: document.getElementById('apiKeyInput').value.trim(),
-          temperature: Number(document.getElementById('apiTempInput').value),
-          maxTokens: Number(document.getElementById('apiMaxTokensInput').value) || 8192,
-          effort: document.getElementById('apiEffortSelect').value || 'default'
-        };
-        const existingIdx = apiPresets.findIndex(pr => pr.name.toLowerCase() === name.toLowerCase());
-        if (existingIdx >= 0) {
-          presetData.id = apiPresets[existingIdx].id;
-          apiPresets[existingIdx] = presetData;
-        } else {
-          apiPresets.push(presetData);
-        }
-        saveApiPresets();
-        renderApiPresetsSelect();
-        document.getElementById('apiPresetSelect').value = presetData.id;
-        showToast(`Đã lưu Preset "${name}"!`, 'success');
-      });
 
-      function applyApiPresetById(selId) {
-        const preset = apiPresets.find(pr => pr.id === selId);
-        if (!preset) return false;
-        const presetFields = {
-          provider: preset.provider,
-          model: preset.model,
-          endpoint: preset.endpoint,
-          apiKey: preset.apiKey || '',
-          keyIndex: 0,
-          temperature: preset.temperature ?? 0.3,
-          maxTokens: preset.maxTokens ?? 8192,
-          effort: preset.effort || 'default'
-        };
-        if (settingsApiProfile === 'main') apiConfig = { ...apiConfig, ...presetFields };
-        else apiExtra[settingsApiProfile] = { ...(apiExtra[settingsApiProfile] || {}), ...presetFields, enabled: true };
-        saveApiConfig();
-        document.getElementById('apiPresetNameInput').value = preset.name;
-        renderSettingsTab();
-        renderHeaderBadges();
-        showToast(`Đã nạp Preset "${preset.name}"!`, 'success');
-        return true;
-      }
-
-      document.getElementById('apiPresetSelect').addEventListener('change', e => {
-        applyApiPresetById(e.target.value);
-      });
-
-      document.getElementById('btnLoadPreset').addEventListener('click', () => {
-        const selId = document.getElementById('apiPresetSelect').value;
-        if (!selId) {
-          showToast('Hãy chọn 1 Preset để tải.', 'warn');
-          return;
-        }
-        applyApiPresetById(selId);
-      });
-
-      document.getElementById('btnDeletePreset').addEventListener('click', () => {
-        const selId = document.getElementById('apiPresetSelect').value;
-        if (!selId) {
-          showToast('Hãy chọn 1 Preset để xóa.', 'warn');
-          return;
-        }
-        const target = apiPresets.find(pr => pr.id === selId);
-        apiPresets = apiPresets.filter(pr => pr.id !== selId);
-        saveApiPresets();
-        renderApiPresetsSelect();
-        document.getElementById('apiPresetNameInput').value = '';
-        showToast(`Đã xóa Preset "${target?.name || ''}".`, 'info');
-      });
 
       document.getElementById('btnSaveTranslationSettings').addEventListener('click', () => {
         state.batchSize = Math.max(1, Math.min(20, Number(document.getElementById('settingBatchSize').value) || 3));
@@ -9963,7 +10909,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       // Mid-story context & glossary initialization
       document.getElementById('btnOpenMidStoryPrep').addEventListener('click', openMidStoryPrepModal);
       document.getElementById('btnOpenMidStoryPrepTranslate').addEventListener('click', openMidStoryPrepModal);
-      ['midStoryStartChapterSelect', 'midStorySummaryCount', 'midStoryRunSummaries', 'midStorySkipExistingSummaries', 'midStoryRunGlossary'].forEach(id => {
+      ['midStoryStartChapterSelect', 'midStoryRunSummaries', 'midStorySkipExistingSummaries', 'midStoryRunTranslate', 'midStorySummaryCount', 'midStoryTranslateCount'].forEach(id => {
         document.getElementById(id).addEventListener('change', updateMidStoryPlanPreview);
         document.getElementById(id).addEventListener('input', updateMidStoryPlanPreview);
       });
