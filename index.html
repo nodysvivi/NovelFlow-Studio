@@ -5697,7 +5697,7 @@ CÁCH GHI MỖI MỤC:
         return `${ch.title || ''}\n${body}`;
       }).filter(s => s.trim());
       if (parts.length) return parts.join('\n\n');
-      return typeof termExtractSourceText === 'string' ? termExtractSourceText : '';
+      return typeof window.getTermExtractSourceText === 'function' ? (window.getTermExtractSourceText() || '') : '';
     }
 
     function buildKwicSnippets(rawText, term, maxSnippets = 2, radius = 38) {
@@ -5836,7 +5836,7 @@ QUY TẮC ĐẦU RA BẮT BUỘC:
 
       try {
         // Local statistical extraction (Step 0)
-        const extracted = await extractNovelTermsAsync(rawText, { minFreq, mode: 'strict', includeDotNames: true });
+        const extracted = await window.extractNovelTermsAsync(rawText, { minFreq, mode: 'strict', includeDotNames: true, onProgress: (pct, msg) => task.update(Math.round(pct * 0.25), msg) });
         if (task.isCancelled()) return;
 
         const existingSet = new Set(state.glossary.map(g => g.source.trim().toLowerCase()));
@@ -9977,8 +9977,9 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         const maxLen = 7;
         const t0 = performance.now();
         const yieldUI = () => new Promise(r => setTimeout(r, 0));
+        const reportProgress = typeof opts.onProgress === 'function' ? opts.onProgress : setTermExtractProgress;
 
-        setTermExtractProgress(8, 'Đang tách đoạn văn bản & tên đầy đủ có dấu chấm...');
+        reportProgress(8, 'Đang tách đoạn văn bản & tên đầy đủ có dấu chấm...');
         await yieldUI();
 
         // 1. Dot-separated Western full names
@@ -10030,7 +10031,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           }
         }
 
-        setTermExtractProgress(22, `Đang đếm tần suất 1-gram & 2-gram (${chunks.length.toLocaleString()} đoạn)...`);
+        reportProgress(22, `Đang đếm tần suất 1-gram & 2-gram (${chunks.length.toLocaleString()} đoạn)...`);
         await yieldUI();
 
         // 3. Count 1-grams and 2-grams
@@ -10055,7 +10056,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
 
         // 4. Apriori extension up to maxLen
         for (let len = 3; len <= maxLen; len++) {
-          setTermExtractProgress(25 + (len - 2) * 8, `Đang mở rộng cụm từ độ dài ${len}...`);
+          reportProgress(25 + (len - 2) * 8, `Đang mở rộng cụm từ độ dài ${len}...`);
           await yieldUI();
           const prev = freq[len - 1];
           const cur = new Map();
@@ -10082,7 +10083,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           for (const [k, v] of freq[len]) allCands.set(k, v);
         }
 
-        setTermExtractProgress(68, `Đang tính Entropy biên trái/phải cho ${allCands.size.toLocaleString()} ứng viên...`);
+        reportProgress(68, `Đang tính Entropy biên trái/phải cho ${allCands.size.toLocaleString()} ứng viên...`);
         await yieldUI();
 
         // 5. Left & Right neighbor distributions
@@ -10112,7 +10113,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           }
         }
 
-        setTermExtractProgress(86, 'Đang lọc PMI, hợp nhất chuỗi con & loại bỏ từ thường...');
+        reportProgress(86, 'Đang lọc PMI, hợp nhất chuỗi con & loại bỏ từ thường...');
         await yieldUI();
 
         // 6. PMI & Entropy
@@ -10216,7 +10217,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         }
 
         results.sort((a, b) => b.count - a.count);
-        setTermExtractProgress(100, `Hoàn tất lọc ${results.length.toLocaleString()} thuật ngữ!`);
+        reportProgress(100, `Hoàn tất lọc ${results.length.toLocaleString()} thuật ngữ!`);
         return {
           terms: results,
           dotNames,
@@ -10225,6 +10226,8 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           minFreq: minFreqStrict - 1
         };
       }
+      window.extractNovelTermsAsync = extractNovelTermsAsync;
+      window.getTermExtractSourceText = () => termExtractSourceText;
 
       function formatExtractedTermsText(res) {
         if (!res) return '';
@@ -10318,28 +10321,30 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       });
 
       document.getElementById('btnTermExtractUseProject').addEventListener('click', () => {
-        const rawParts = (state.chapters || []).map(ch => `${ch.title || ''}\n${ch.raw || ''}`).filter(s => s.trim());
-        if (!rawParts.length) {
+        const rawText = getProjectRawNovelText();
+        const chCount = (state.chapters || []).length;
+        if (!rawText || !rawText.trim()) {
           showToast('Dự án hiện chưa có chương truyện gốc nào. Hãy chọn file .txt.', 'warn');
           return;
         }
-        termExtractSourceText = rawParts.join('\n\n');
+        termExtractSourceText = rawText;
         termExtractSourceName = (state.projectTitle || 'truyen_goc').trim();
         const label = document.getElementById('termExtractFileLabel');
-        if (label) label.textContent = `Dự án hiện tại (${rawParts.length} chương gốc)`;
-        showToast(`Đã nạp ${rawParts.length} chương gốc từ dự án. Nhấn "Bắt đầu lọc".`, 'info');
+        const mb = (new Blob([rawText]).size / (1024 * 1024)).toFixed(2);
+        if (label) label.textContent = `Dự án hiện tại (${chCount} chương · ${mb} MB)`;
+        showToast(`Đã nạp ${chCount} chương gốc (${mb} MB) từ dự án. Nhấn "Bắt đầu lọc".`, 'info');
       });
 
       document.getElementById('btnRunTermExtract').addEventListener('click', async () => {
         if (termExtractBusy) return;
         if (!termExtractSourceText) {
           // Auto fallback to current project raw chapters if available
-          const rawParts = (state.chapters || []).map(ch => `${ch.title || ''}\n${ch.raw || ''}`).filter(s => s.trim());
-          if (rawParts.length) {
-            termExtractSourceText = rawParts.join('\n\n');
+          const rawText = getProjectRawNovelText();
+          if (rawText && rawText.trim()) {
+            termExtractSourceText = rawText;
             termExtractSourceName = (state.projectTitle || 'truyen_goc').trim();
             const label = document.getElementById('termExtractFileLabel');
-            if (label) label.textContent = `Dự án hiện tại (${rawParts.length} chương gốc)`;
+            if (label) label.textContent = `Dự án hiện tại (${(state.chapters || []).length} chương gốc)`;
           } else {
             showToast('Hãy chọn file truyện gốc (.txt) trước khi lọc.', 'warn');
             return;
@@ -10374,17 +10379,13 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           showToast('Không có thuật ngữ nào để tải xuống.', 'warn');
           return;
         }
-        const safeBase = (termExtractSourceName || 'thuat_ngu').replace(/[^\p{L}\p{N}_\- ]+/gu, '').trim().replace(/\s+/g, '_') || 'thuat_ngu';
-        const filename = `${safeBase}_thuat_ngu_gt${termExtractLastResult.minFreq}.txt`;
-        const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        const includeDot = document.getElementById('chkTermExtractIncludeDotNames')?.checked !== false;
+        const totalTerms = (termExtractLastResult.terms?.length || 0) + (includeDot ? (termExtractLastResult.dotNames?.length || 0) : 0);
+        const tag = `Thuật ngữ (${totalTerms}t, >${termExtractLastResult.minFreq}) - ${dateStampCompact()}`;
+        const fallbackBase = sanitizeFileName(termExtractSourceName);
+        const fallbackName = fallbackBase ? `${fallbackBase} - ${tag}.txt` : `NovelFlow - ${tag}.txt`;
+        const filename = storyFileName('txt', fallbackName, tag);
+        downloadFile(filename, content, 'text/plain;charset=utf-8');
         showToast(`Đã tải xuống ${filename} (${termExtractLastResult.terms.length.toLocaleString()} thuật ngữ).`, 'success');
       });
 
