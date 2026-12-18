@@ -185,6 +185,12 @@
           <i data-lucide="download" class="w-3.5 h-3.5"></i>
           <span class="hidden sm:inline">Xuất</span>
         </button>
+        <button id="btnOpenSessionLog" type="button" class="relative px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center gap-1 transition" title="Nhật ký hoạt động chi tiết của phiên (tự reset khi reload hoặc đổi dự án)">
+          <i data-lucide="scroll-text" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Log</span>
+          <span id="sessionLogBadge" class="px-1 py-0.2 rounded-full text-[10px] font-mono bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">0</span>
+          <span id="sessionLogErrDot" class="hidden absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-900"></span>
+        </button>
         <button id="btnToggleTheme" class="p-2 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-600 dark:text-slate-300" title="Đổi giao diện Sáng/Tối">
           <i data-lucide="sun" class="w-4 h-4 hidden dark:block"></i>
           <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
@@ -562,7 +568,11 @@
             </label>
             <label class="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none">
               <input id="chkAiGlossaryAutoClassify" type="checkbox" checked class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500" />
-              <span>Tự động chạy Bước 2 (Phân loại &amp; ghi chú AI)</span>
+              <span>Tự động chạy Bước 2 (Phân loại &amp; giới tính AI)</span>
+            </label>
+            <label class="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none" title="Mặc định tắt để giữ cột Chú thích sạch và giảm token đầu ra ở Bước 2">
+              <input id="chkAiGlossaryAutoNote" type="checkbox" class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500" />
+              <span>Tự điền Chú thích AI (tùy chọn)</span>
             </label>
           </div>
         </div>
@@ -1867,6 +1877,41 @@
   </button>
 
   <!-- Floating Toasts (Bottom-Right) -->
+  <!-- Modal Nhật ký hoạt động phiên làm việc (Session Log) -->
+  <div id="modalSessionLog" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-4xl max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <h3 class="font-bold text-sm sm:text-base flex items-center gap-2">
+            <i data-lucide="scroll-text" class="w-4 h-4 text-indigo-500 shrink-0"></i>
+            <span class="truncate">Nhật ký hoạt động phiên (Session Log)</span>
+          </h3>
+          <p id="sessionLogMeta" class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">Ghi lại mọi sự kiện từ khi mở web đến khi reload hoặc đổi dự án.</p>
+        </div>
+        <button id="btnCloseSessionLog" type="button" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div class="px-4 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/40 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <div id="sessionLogFilterBar" class="flex flex-wrap items-center gap-1">
+          <button type="button" data-log-filter="ALL" class="log-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600 text-white">Tất cả</button>
+          <button type="button" data-log-filter="ERROR" class="log-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-rose-600 dark:text-rose-400">Lỗi</button>
+          <button type="button" data-log-filter="WARN" class="log-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-amber-600 dark:text-amber-400">Cảnh báo</button>
+          <button type="button" data-log-filter="API" class="log-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-cyan-600 dark:text-cyan-400">API</button>
+          <button type="button" data-log-filter="GLOSSARY" class="log-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-purple-600 dark:text-purple-400">Glossary</button>
+          <button type="button" data-log-filter="TRANSLATE" class="log-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-medium bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-emerald-600 dark:text-emerald-400">Dịch</button>
+        </div>
+        <div class="flex items-center gap-1.5 flex-1 sm:flex-initial justify-end">
+          <input id="sessionLogSearch" type="text" placeholder="Lọc nhanh từ khóa..." class="w-36 sm:w-48 px-2.5 py-1 rounded-lg text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          <button id="btnCopySessionLog" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-indigo-600 hover:bg-indigo-500 text-white shrink-0">Sao chép</button>
+          <button id="btnDownloadSessionLog" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 shrink-0">Tải .log</button>
+          <button id="btnClearSessionLog" type="button" class="px-2 py-1 rounded-lg text-[11px] font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 shrink-0">Xóa</button>
+        </div>
+      </div>
+      <div id="sessionLogList" class="flex-1 overflow-y-auto p-3 space-y-1.5 font-mono text-[11px] bg-slate-950 text-slate-200"></div>
+    </div>
+  </div>
+
   <div class="fixed bottom-4 left-16 right-4 sm:left-auto sm:right-4 sm:w-96 z-50 pointer-events-none flex flex-col gap-2" style="bottom: calc(1rem + env(safe-area-inset-bottom, 0px));">
     <div id="toastContainer" class="space-y-2 w-full"></div>
   </div>
@@ -2338,6 +2383,17 @@ CÁCH GHI MỖI MỤC:
     const GLOSSARY_RULES_SHORT = `Chỉ đề xuất suggested_new_terms cho: tên riêng (nhân vật kể cả tên Tây phiên Latin, địa danh, tổ chức/thế lực, thần linh, chủng tộc/sinh vật có tên); cấp bậc/hệ thống sức mạnh; kỹ năng/phép thuật/nghi thức/công pháp; vật phẩm/pháp bảo có tên; thuật ngữ do tác giả tự đặt; và từ thường nhưng mang nghĩa riêng cố định trong thế giới truyện. KHÔNG đề xuất: từ vựng thông thường dùng đúng nghĩa thường ngày, quan hệ họ hàng/xưng hô/chức danh phổ thông, thành ngữ, câu hoàn chỉnh, cụm mô tả dùng một lần, mục đã có trong glossary. source = nguyên văn gốc ngắn gọn; target theo quy ước của System Prompt và LUÔN viết hoa chữ cái đầu cho tên riêng/địa danh/tổ chức/tiền tố (VD: Núi ..., Tiểu ..., Nhà thờ ..., Thành phố ..., Quận ..., Ngõ ...); category thuộc 8 loại đã nêu; note tối đa 15 từ, khách quan.`;
 
     // Loại bỏ mục rõ ràng không phải thuật ngữ (câu, cụm quá dài) trước khi đưa vào Glossary
+    // Chặn cụm đo lường/số lượng thuần túy (VD: 十多米, 数百米, 几十个, 十几天, 上百人...)
+    const NF_MEASURE_QUANTITY_RE = /^(?:[一二两三四五六七八九十百千万亿几数半上近约超]+(?:多|余|来|几)?(?:米|厘米|毫米|公里|千米|尺|丈|寸|里|步|斤|两|公斤|吨|克|秒|分|分钟|小时|时辰|天|日|周|月|年|岁|个|名|位|人|头|只|条|颗|枚|块|张|根|片|层|次|倍|成|万|千|百)|(?:多|余|数|几|上|近|约|超)[十百千万亿]+(?:米|尺|丈|里|步|天|年|月|个|人|头|只|条|颗|枚|块|次))$/;
+
+    // Chặn danh xưng phổ thông đứng một mình & danh từ/động từ đời thường dễ lọt vào Glossary
+    const NF_GENERIC_HONORIFIC_JUNK = new Set(`
+大人 主人 女士 先生 小姐 大小姐 少爷 老爷 夫人 阁下 陛下 殿下 国王 女王 王子 公主
+队长 首领 女仆 管家 侍女 贵族 平民 人类 学院 图书馆 沙漏 怀表 坐标 欲望 贪婪 仪式
+传送 天赋 增幅 加持 堕落 毁灭 命运 载体 锚定 冠冕 佣兵 矿脉 大水球 小黑猫 恶魔尸体
+铁罐头 搓澡工 族群 异族 赐福 狼吻 刀足 巨牛 巨蛇 巨鹰 角马
+`.trim().split(/\s+/));
+
     function isAcceptableGlossaryTerm(source, target) {
       const s = String(source || '').trim();
       const t = String(target || '').trim();
@@ -2345,6 +2401,7 @@ CÁCH GHI MỖI MỤC:
       if (s.length > 40 || t.length > 120) return false;
       if (/[\r\n]/.test(s)) return false;
       if (/[，。！？；：、…]/.test(s)) return false; // có dấu câu = là câu/cụm mô tả, không phải thuật ngữ
+      if (NF_MEASURE_QUANTITY_RE.test(s)) return false; // cụm đo lường/số lượng (十多米, 数百米...)
       return true;
     }
 
@@ -3376,6 +3433,7 @@ CÁCH GHI MỖI MỤC:
       const rSel = document.getElementById('readerChapterSelect');
       if (rSel) rSel.dataset.sig = '';
       syncTranslatePageToChapter(state.activeChapterId);
+      if (typeof resetSessionLog === 'function') resetSessionLog('Đổi / Khởi tạo dự án');
     }
 
     async function switchActiveProject(targetPid) {
@@ -3941,7 +3999,182 @@ CÁCH GHI MỖI MỤC:
       return res;
     }
 
+    // =========================================================================
+    // SESSION LOG ENGINE (Ghi chi tiết từ lúc mở web đến khi reload/đổi dự án)
+    // =========================================================================
+    const _nfSessionLogs = [];
+    let _nfSessionLogStartAt = Date.now();
+    let _nfSessionLogFilter = 'ALL';
+    let _nfSessionLogErrCount = 0;
+    const NF_SESSION_LOG_MAX = 2500;
+
+    function _nfMaskSecrets(val) {
+      if (val == null) return val;
+      if (typeof val === 'string') {
+        return val
+          .replace(/(AIza[0-9A-Za-z\-_]{10,})/g, 'AIza***MASKED***')
+          .replace(/(sk-[0-9A-Za-z\-_]{10,})/g, 'sk-***MASKED***')
+          .replace(/(key=)[^&\s]+/gi, '$1***MASKED***');
+      }
+      if (typeof val === 'object') {
+        try {
+          const s = JSON.stringify(val);
+          return JSON.parse(_nfMaskSecrets(s));
+        } catch (e) {
+          return String(val);
+        }
+      }
+      return val;
+    }
+
+    function _nfFmtTime(ts) {
+      const d = new Date(ts);
+      const pad = (n, w = 2) => String(n).padStart(w, '0');
+      return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)}`;
+    }
+
+    function nfLog(level = 'info', category = 'SYSTEM', message = '', detail = null) {
+      const now = Date.now();
+      const lvl = String(level || 'info').toLowerCase();
+      const cat = String(category || 'SYSTEM').toUpperCase();
+      const entry = {
+        seq: _nfSessionLogs.length + 1,
+        ts: now,
+        timeStr: _nfFmtTime(now),
+        elapsedMs: now - _nfSessionLogStartAt,
+        level: lvl,
+        category: cat,
+        message: _nfMaskSecrets(String(message || '')),
+        detail: detail != null ? _nfMaskSecrets(detail) : null
+      };
+      _nfSessionLogs.push(entry);
+      if (_nfSessionLogs.length > NF_SESSION_LOG_MAX) {
+        _nfSessionLogs.splice(0, _nfSessionLogs.length - NF_SESSION_LOG_MAX);
+      }
+      if (lvl === 'error') _nfSessionLogErrCount++;
+      updateSessionLogBadge();
+      const modal = document.getElementById('modalSessionLog');
+      if (modal && !modal.classList.contains('hidden')) {
+        renderSessionLogModal();
+      }
+      return entry;
+    }
+
+    function resetSessionLog(reason = 'Đổi dự án') {
+      _nfSessionLogs.length = 0;
+      _nfSessionLogStartAt = Date.now();
+      _nfSessionLogErrCount = 0;
+      const title = (typeof state !== 'undefined' && state?.storyMeta?.title) ? state.storyMeta.title : '(Chưa đặt tên)';
+      nfLog('info', 'PROJECT', `Bắt đầu phiên log mới (${reason}) — Dự án: "${title}"`, {
+        projectId: typeof _activeProjectId !== 'undefined' ? _activeProjectId : 'default',
+        chapters: typeof state !== 'undefined' && Array.isArray(state?.chapters) ? state.chapters.length : 0,
+        glossary: typeof state !== 'undefined' && Array.isArray(state?.glossary) ? state.glossary.length : 0
+      });
+    }
+
+    function updateSessionLogBadge() {
+      const badge = document.getElementById('sessionLogBadge');
+      const dot = document.getElementById('sessionLogErrDot');
+      if (badge) badge.textContent = String(_nfSessionLogs.length);
+      if (dot) dot.classList.toggle('hidden', _nfSessionLogErrCount === 0);
+    }
+
+    function formatSessionLogAsText() {
+      const title = (typeof state !== 'undefined' && state?.storyMeta?.title) ? state.storyMeta.title : 'NovelFlow';
+      const header = [
+        `=== NovelFlow Studio Session Log ===`,
+        `Dự án: ${title} (${typeof _activeProjectId !== 'undefined' ? _activeProjectId : 'default'})`,
+        `Bắt đầu phiên: ${new Date(_nfSessionLogStartAt).toLocaleString('vi-VN')}`,
+        `Xuất lúc: ${new Date().toLocaleString('vi-VN')}`,
+        `Tổng số dòng: ${_nfSessionLogs.length} (Lỗi: ${_nfSessionLogErrCount})`,
+        `Màn hình: ${typeof window !== 'undefined' ? `${window.innerWidth}x${window.innerHeight}` : 'N/A'}`,
+        `====================================`,
+        ''
+      ].join('\n');
+      const body = _nfSessionLogs.map(e => {
+        const det = e.detail != null ? `\n    DETAIL: ${typeof e.detail === 'string' ? e.detail : JSON.stringify(e.detail)}` : '';
+        return `[${e.timeStr}] [+${(e.elapsedMs / 1000).toFixed(2)}s] [${e.level.toUpperCase()}] [${e.category}] ${e.message}${det}`;
+      }).join('\n');
+      return header + body + '\n';
+    }
+
+    function renderSessionLogModal() {
+      const listEl = document.getElementById('sessionLogList');
+      const metaEl = document.getElementById('sessionLogMeta');
+      if (!listEl) return;
+      const q = (document.getElementById('sessionLogSearch')?.value || '').trim().toLowerCase();
+      const title = (typeof state !== 'undefined' && state?.storyMeta?.title) ? state.storyMeta.title : '(Chưa có dự án)';
+      if (metaEl) {
+        metaEl.textContent = `Dự án: ${title} · Bắt đầu: ${_nfFmtTime(_nfSessionLogStartAt)} · ${_nfSessionLogs.length} sự kiện · ${_nfSessionLogErrCount} lỗi`;
+      }
+      const filtered = _nfSessionLogs.filter(e => {
+        if (_nfSessionLogFilter === 'ERROR' && e.level !== 'error') return false;
+        if (_nfSessionLogFilter === 'WARN' && e.level !== 'warn') return false;
+        if (_nfSessionLogFilter === 'API' && e.category !== 'API') return false;
+        if (_nfSessionLogFilter === 'GLOSSARY' && e.category !== 'GLOSSARY') return false;
+        if (_nfSessionLogFilter === 'TRANSLATE' && e.category !== 'TRANSLATE') return false;
+        if (q) {
+          const hay = `${e.category} ${e.level} ${e.message} ${e.detail ? JSON.stringify(e.detail) : ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="p-6 text-center text-slate-500">Không có dòng log nào khớp bộ lọc hiện tại.</div>`;
+        return;
+      }
+      const lvlBadge = {
+        error: 'bg-rose-500/20 text-rose-300 border-rose-500/40',
+        warn: 'bg-amber-500/20 text-amber-300 border-amber-500/40',
+        success: 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40',
+        api: 'bg-cyan-500/20 text-cyan-300 border-cyan-500/40',
+        info: 'bg-slate-700/60 text-slate-300 border-slate-600/50'
+      };
+      listEl.innerHTML = filtered.slice().reverse().map(e => {
+        const cls = lvlBadge[e.level] || lvlBadge.info;
+        const detHtml = e.detail != null
+          ? `<details class="mt-1"><summary class="cursor-pointer text-[10px] text-indigo-400 hover:underline select-none">Xem chi tiết dữ liệu</summary><pre class="mt-1 p-2 rounded bg-slate-900/90 text-[10px] text-slate-300 overflow-x-auto whitespace-pre-wrap break-all">${escapeHtml(typeof e.detail === 'string' ? e.detail : JSON.stringify(e.detail, null, 2))}</pre></details>`
+          : '';
+        return `
+          <div class="px-2.5 py-1.5 rounded-lg bg-slate-900/70 border border-slate-800/80">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="text-slate-500">${e.timeStr}</span>
+              <span class="px-1.5 py-0.2 rounded border text-[9px] font-bold uppercase ${cls}">${escapeHtml(e.level)}</span>
+              <span class="px-1.5 py-0.2 rounded bg-indigo-500/15 text-indigo-300 text-[9px] font-semibold">${escapeHtml(e.category)}</span>
+              <span class="text-slate-100 break-words flex-1 min-w-[160px]">${escapeHtml(e.message)}</span>
+            </div>
+            ${detHtml}
+          </div>`;
+      }).join('');
+    }
+
+    function openSessionLogModal() {
+      openModal('modalSessionLog');
+      renderSessionLogModal();
+      if (typeof lucide !== 'undefined') lucide.createIcons();
+    }
+
+    window.nfLog = nfLog;
+    window.getSessionLogs = () => _nfSessionLogs.slice();
+    window.resetSessionLog = resetSessionLog;
+
+    // Ghi nhận mọi lỗi chưa bắt được từ trình duyệt
+    if (typeof window !== 'undefined') {
+      window.addEventListener('error', (ev) => {
+        nfLog('error', 'ERROR', `Uncaught Error: ${ev.message || 'Unknown'}`, {
+          file: ev.filename,
+          line: ev.lineno,
+          col: ev.colno
+        });
+      });
+      window.addEventListener('unhandledrejection', (ev) => {
+        const r = ev.reason;
+        nfLog('error', 'ERROR', `Unhandled Promise Rejection: ${r?.message || String(r || 'Unknown')}`);
+      });
+    }
+
     function showToast(message, type = 'info') {
+      nfLog(type === 'error' ? 'error' : (type === 'warn' ? 'warn' : (type === 'success' ? 'success' : 'info')), 'TOAST', message);
       const container = document.getElementById('toastContainer');
       const colors = {
         info: 'bg-slate-900 dark:bg-slate-800 text-white border-slate-700',
@@ -5706,15 +5939,36 @@ CÁCH GHI MỖI MỤC:
                 if (origOnStream) origOnStream(fullText, thinkingLen);
               };
             }
+            const reqStartAt = Date.now();
+            const sysLen = String(systemInstruction || '').length;
+            const usrLen = typeof userContent === 'string' ? userContent.length : JSON.stringify(userContent || '').length;
+            nfLog('api', 'API', `Gọi LLM [${profile}] · model=${cfg.model || 'default'} · Key #${currentIdx + 1}/${keys.length}`, {
+              provider: cfg.provider,
+              model: cfg.model,
+              stream: Boolean(reqOpts.stream),
+              rawText: Boolean(reqOpts.rawText),
+              sysChars: sysLen,
+              userChars: usrLen
+            });
             const result = await sendSingleLLMRequest(currentKey, systemInstruction, userContent, signal, reqOpts);
+            const durMs = Date.now() - reqStartAt;
+            const outLen = typeof result === 'string' ? result.length : JSON.stringify(result || '').length;
+            nfLog('success', 'API', `LLM [${profile}] thành công sau ${(durMs / 1000).toFixed(2)}s (Key #${currentIdx + 1}, đầu ra ${outLen.toLocaleString()} ký tự)`);
             setProfileKeyIndex(profile, cfg, (currentIdx + 1) % keys.length);
             updateKeyPoolBadge();
             return result;
           } catch (err) {
             if (err.name === 'AbortError' || signal.aborted) {
+              nfLog('warn', 'API', `Đã hủy yêu cầu LLM [${profile}] (Key #${currentIdx + 1})`);
               throw new Error('Đã hủy tác vụ theo yêu cầu.');
             }
             lastError = err;
+            nfLog('error', 'API', `Key #${currentIdx + 1}/${keys.length} lỗi [${profile}]: ${err.message || String(err)}`, {
+              provider: cfg.provider,
+              model: cfg.model,
+              attempt: attempt + 1,
+              totalKeys: keys.length
+            });
             if (attempt + 1 < keys.length) {
               const nextIdx = (currentIdx + 1) % keys.length;
               showToast(`Key #${currentIdx + 1} lỗi (${err.message.slice(0, 50)}), tự đổi sang Key #${nextIdx + 1}...`, 'warn');
@@ -8485,8 +8739,8 @@ CÁCH GHI MỖI MỤC:
           continue;
         }
 
-        // 4. Stopwords & custom blocklist
-        if (isCommonStop) { droppedByCode++; continue; }
+        // 4. Stopwords, custom blocklist, measurement phrases & standalone generic honorifics
+        if (isCommonStop || NF_MEASURE_QUANTITY_RE.test(w) || NF_GENERIC_HONORIFIC_JUNK.has(w)) { droppedByCode++; continue; }
 
         // 5. Pure color words & descriptive ABB words
         if (NF_COLOR_SINGLE_JUNK.has(w)) { droppedByCode++; continue; }
@@ -8601,34 +8855,49 @@ CÁCH GHI MỖI MỤC:
       const ownTask = parentTask ? null : createTask('AI Tự phân loại Glossary', `Chuẩn bị ngữ cảnh cho ${targetItems.length} thuật ngữ...`);
       const taskRef = parentTask || ownTask;
 
+      const autoNote = Boolean(getAiGlossarySettings().autoNote);
       const classifyBatchSize = 300;
       const itemBatches = [];
       for (let i = 0; i < targetItems.length; i += classifyBatchSize) {
         itemBatches.push(targetItems.slice(i, i + classifyBatchSize));
       }
-
       let updated = 0;
       let removedJunk = 0;
-      const sysInst = `Bạn là chuyên gia phân loại và ghi chú thuật ngữ tiểu thuyết.
-Nhiệm vụ: Đọc danh sách thuật ngữ (dạng "Từ gốc=Bản dịch || ngữ cảnh xuất hiện") và phân loại CHÍNH XÁC, THỐNG NHẤT từng mục vào ĐÚNG 1 trong 8 nhóm sau, đồng thời viết ghi chú ngắn (≤ 12 từ):
-- Nhân vật: tên riêng cá nhân, biệt danh/biệt hiệu của 1 nhân vật cụ thể, thần linh/boss có tên riêng. KHÔNG xếp cụm miêu tả hình thể (VD: 赤红巨兽, 翠绿巨兽) vào Nhân vật.
+      nfLog('info', 'GLOSSARY', `Bắt đầu Bước 2 phân loại ${targetItems.length} thuật ngữ (${itemBatches.length} lô, tự điền chú thích: ${autoNote ? 'BẬT' : 'TẮT'})`);
+      const sysInst = autoNote
+        ? `Bạn là chuyên gia phân loại thuật ngữ tiểu thuyết.
+Nhiệm vụ: Đọc danh sách thuật ngữ (dạng "Từ gốc=Bản dịch || ngữ cảnh xuất hiện") và phân loại CHÍNH XÁC, THỐNG NHẤT từng mục vào ĐÚNG 1 trong 8 nhóm sau, kèm giới tính (chỉ cho Nhân vật) và ghi chú ngắn (≤ 10 từ):
+- Nhân vật: tên riêng cá nhân, biệt danh/biệt hiệu của 1 nhân vật cụ thể, thần linh/boss có tên riêng.
 - Địa danh: nơi chốn, thành phố, vương quốc, vị diện, rừng, núi, thung lũng, pháo đài, học viện cụ thể.
-- Sinh vật: chủng tộc, loài, ma thú, ma vật, ác ma, rồng, hình thái chủng loại sinh vật (VD: 莫尔非斯, 地狱犬, 炎魔, 沉沦魔, 湛蓝龙, 飞龙, 深渊魔龙, 精灵, 人类, 魅魔, 巨兽).
-- Thế lực: CHỈ tổ chức, giáo hội, quân đoàn, thương hội, công hội, tông môn, bang phái, gia tộc có tổ chức (VD: 圣光教会, 恶魔军团, 玛门商会, 赫卡一族). KHÔNG xếp loài sinh vật hay chức nghiệp cá nhân vào Thế lực.
-- Cảnh giới: cấp bậc tu luyện, giai vị, tầng cấp, chức nghiệp chiến đấu (VD: 骑士, 圣骑士, 魔法师, 牧师, 炼金师, 九环, 位阶) và giai đoạn trưởng thành của rồng (VD: 雏龙, 幼龙, 青年龙, 成年龙, 古龙).
+- Sinh vật: chủng tộc, loài, ma thú, ma vật, ác ma, rồng, hình thái chủng loại sinh vật.
+- Thế lực: CHỈ tổ chức, giáo hội, quân đoàn, thương hội, công hội, tông môn, bang phái, gia tộc có tổ chức.
+- Cảnh giới: cấp bậc tu luyện, giai vị, tầng cấp, chức nghiệp chiến đấu và giai đoạn trưởng thành của rồng.
 - Kỹ năng: phép thuật, chiêu thức, công pháp, ma pháp trận, kết giới, kỹ thuật thi pháp/luyện kim.
-- Xưng hô: danh xưng, tước vị, chức vụ hành chính/xã hội, cách gọi thân mật/xưng hô (VD: 学院长, 导师, 殿下, 主君, 主人, 大人, 小家伙, 雏兽, 小龙崽, 小龙崽子).
-- Thuật ngữ: vật phẩm, vũ khí, pháp bảo, khoáng sản, dược tề, nguyên liệu, khái niệm thế giới quan, quy tắc, hiện tượng đặc thù.
+- Xưng hô: danh xưng/cách gọi ĐẶC THÙ của thế giới truyện (KHÔNG giữ kính ngữ/chức vụ phổ thông đứng một mình như 大人, 主人, 大小姐, 国王, 队长 -> xuất LOẠI).
+- Thuật ngữ: vật phẩm, vũ khí, pháp bảo, khoáng sản, dược tề, nguyên liệu, khái niệm thế giới quan.
 
 QUY TẮC BẮT BUỘC:
 1. Các thuật ngữ cùng họ chức nghiệp PHẢI nằm CÙNG 1 phân loại (mọi "...骑士" đều vào Cảnh giới).
-2. Cụm miêu tả hình thể (VD: 赤红巨兽, 纯白巨兽) KHÔNG phải Nhân vật -> xếp vào "Sinh vật" hoặc xuất "Từ gốc|LOẠI|" để bỏ nếu chỉ là cụm miêu tả thuần túy.
-3. Cột ghi chú (≤ 12 từ, tiếng Việt ngắn gọn khách quan):
-   - Với Nhân vật: ghi giới tính + quan hệ/vai trò chính (VD: "nữ, hồng long, đồng bạn của Chaos").
-   - Với Sinh vật: ghi loại/đặc điểm chính (VD: "ác ma hệ lửa", "loài rồng màu lam").
-   - Với các nhóm khác: ghi mô tả vai trò/nghĩa ngắn gọn (có thể để trống nếu hiển nhiên).
+2. Cụm đo lường (十多米...), cụm miêu tả hình thể thuần túy, hoặc từ/xưng hô đời thường (大人, 主人, 沙漏, 怀表...) -> xuất "Từ gốc|LOẠI|".
+3. KHÔNG dùng JSON, KHÔNG markdown, KHÔNG giải thích, KHÔNG đánh số thứ tự.
+4. Mỗi dòng đúng 1 mục theo định dạng: Từ gốc|Nhóm|Ghi chú (với Nhân vật ghi bắt đầu bằng "nam, ..." hoặc "nữ, ..." nếu rõ).`
+        : `Bạn là chuyên gia phân loại thuật ngữ tiểu thuyết.
+Nhiệm vụ: Đọc danh sách thuật ngữ (dạng "Từ gốc=Bản dịch || ngữ cảnh xuất hiện") và phân loại CHÍNH XÁC, THỐNG NHẤT từng mục vào ĐÚNG 1 trong 8 nhóm sau (KHÔNG viết chú thích):
+- Nhân vật: tên riêng cá nhân, biệt danh/biệt hiệu của 1 nhân vật cụ thể, thần linh/boss có tên riêng.
+- Địa danh: nơi chốn, thành phố, vương quốc, vị diện, rừng, núi, thung lũng, pháo đài, học viện cụ thể.
+- Sinh vật: chủng tộc, loài, ma thú, ma vật, ác ma, rồng, hình thái chủng loại sinh vật.
+- Thế lực: CHỈ tổ chức, giáo hội, quân đoàn, thương hội, công hội, tông môn, bang phái, gia tộc có tổ chức.
+- Cảnh giới: cấp bậc tu luyện, giai vị, tầng cấp, chức nghiệp chiến đấu và giai đoạn trưởng thành của rồng.
+- Kỹ năng: phép thuật, chiêu thức, công pháp, ma pháp trận, kết giới, kỹ thuật thi pháp/luyện kim.
+- Xưng hô: danh xưng/cách gọi ĐẶC THÙ của thế giới truyện (KHÔNG giữ kính ngữ/chức vụ phổ thông đứng một mình như 大人, 主人, 大小姐, 国王, 队长 -> xuất LOẠI).
+- Thuật ngữ: vật phẩm, vũ khí, pháp bảo, khoáng sản, dược tề, nguyên liệu, khái niệm thế giới quan.
+
+QUY TẮC BẮT BUỘC:
+1. Các thuật ngữ cùng họ chức nghiệp PHẢI nằm CÙNG 1 phân loại (mọi "...骑士" đều vào Cảnh giới).
+2. Cụm đo lường (十多米...), cụm miêu tả hình thể thuần túy, hoặc từ/xưng hô đời thường (大人, 主人, 沙漏, 怀表...) -> xuất "Từ gốc|LOẠI|".
+3. Cột thứ 3 CHỈ ghi giới tính ("nam" hoặc "nữ") nếu là Nhân vật và xác định được; các trường hợp khác ĐỂ TRỐNG. TUYỆT ĐỐI KHÔNG viết mô tả/chú thích dài.
 4. KHÔNG dùng JSON, KHÔNG markdown, KHÔNG giải thích, KHÔNG đánh số thứ tự.
-5. Mỗi dòng đúng 1 mục theo định dạng: Từ gốc|Nhóm|Ghi chú`;
+5. Mỗi dòng đúng 1 mục theo định dạng: Từ gốc|Nhóm|Giới tính`;
 
       try {
         for (let i = 0; i < itemBatches.length; i++) {
@@ -8652,55 +8921,92 @@ QUY TẮC BẮT BUỘC:
             110000
           );
 
+          const mapBySrc = new Map(state.glossary.map(g => [g.source.trim().toLowerCase(), g]));
+          const toDeleteSources = new Set();
+          const seenBatchKeys = new Set();
+
+          const applyClassifyOutput = (rawTextOut) => {
+            const lines = String(rawTextOut || '').split(/\r?\n/);
+            let matchedInCall = 0;
+            for (const line of lines) {
+              const clean = line.trim().replace(/^[-*•\d\.\)\s]+/, '').trim();
+              if (!clean || !clean.includes('|')) continue;
+              const parts = clean.split('|');
+              const src = (parts[0] || '').trim();
+              const catRaw = (parts[1] || '').trim();
+              const noteRaw = parts.slice(2).join(' | ').trim();
+              if (!src || !catRaw) continue;
+              const srcKey = src.toLowerCase();
+              const item = mapBySrc.get(srcKey);
+              if (!item) continue;
+              seenBatchKeys.add(srcKey);
+              matchedInCall++;
+
+              if (/^(?:loại|drop|bỏ|remove|delete)$/i.test(catRaw)) {
+                if (targetSources && targetSources.has(item.source.trim())) {
+                  toDeleteSources.add(srcKey);
+                }
+                continue;
+              }
+
+              const normCat = normalizeGlossaryCategory(catRaw, item.source, item.target, noteRaw || item.note);
+              let changed = false;
+              if (normCat && normCat !== item.category) {
+                item.category = normCat;
+                changed = true;
+              }
+              if (autoNote && noteRaw && !/^(-|none|n\/a|không có|trống)$/i.test(noteRaw)) {
+                const words = noteRaw.split(/\s+/);
+                const trimmedNote = words.length > 14 ? words.slice(0, 14).join(' ') : noteRaw;
+                if (trimmedNote !== item.note) {
+                  item.note = trimmedNote;
+                  changed = true;
+                }
+              }
+              if (item.category === 'Nhân vật') {
+                const inferredGender = normalizeGlossaryGender(noteRaw, autoNote ? (noteRaw || item.note) : item.note, 'Nhân vật');
+                if (inferredGender && item.gender !== inferredGender) {
+                  item.gender = inferredGender;
+                  changed = true;
+                }
+              }
+              if (changed) updated++;
+            }
+            return matchedInCall;
+          };
+
           const rawOut = await callLLM(sysInst, batchLines.join('\n'), () => '', {
             profile: 'glossary',
             rawText: true,
             signal: taskRef.signal
           });
-          const lines = String(rawOut || '').split(/\r?\n/);
-          const mapBySrc = new Map(state.glossary.map(g => [g.source.trim().toLowerCase(), g]));
-          const toDeleteSources = new Set();
+          const matchedFirst = applyClassifyOutput(rawOut);
 
-          for (const line of lines) {
-            const clean = line.trim().replace(/^[-*•\d\.\)\s]+/, '').trim();
-            if (!clean || !clean.includes('|')) continue;
-            const parts = clean.split('|');
-            const src = (parts[0] || '').trim();
-            const catRaw = (parts[1] || '').trim();
-            const noteRaw = parts.slice(2).join(' | ').trim();
-            if (!src || !catRaw) continue;
-            const item = mapBySrc.get(src.toLowerCase());
-            if (!item) continue;
-
-            if (/^(?:loại|drop|bỏ|remove|delete)$/i.test(catRaw)) {
-              if (targetSources && targetSources.has(item.source.trim())) {
-                toDeleteSources.add(item.source.trim().toLowerCase());
-              }
-              continue;
-            }
-
-            const normCat = normalizeGlossaryCategory(catRaw, item.source, item.target, noteRaw || item.note);
-            let changed = false;
-            if (normCat && normCat !== item.category) {
-              item.category = normCat;
-              changed = true;
-            }
-            if (noteRaw && !/^(-|none|n\/a|không có|trống)$/i.test(noteRaw)) {
-              const words = noteRaw.split(/\s+/);
-              const trimmedNote = words.length > 14 ? words.slice(0, 14).join(' ') : noteRaw;
-              if (trimmedNote !== item.note) {
-                item.note = trimmedNote;
-                changed = true;
-              }
-            }
-            if (item.category === 'Nhân vật') {
-              const inferredGender = normalizeGlossaryGender('', noteRaw || item.note, 'Nhân vật');
-              if (inferredGender && item.gender !== inferredGender) {
-                item.gender = inferredGender;
-                changed = true;
-              }
-            }
-            if (changed) updated++;
+          // Tự động phân loại bù nếu AI bị cắt cụt stream / bỏ sót mục trong lô
+          const missingItems = batchItems.filter(g => !seenBatchKeys.has(g.source.trim().toLowerCase()));
+          if (missingItems.length > 0 && !taskRef.isCancelled()) {
+            nfLog('warn', 'GLOSSARY', `Bước 2 lô ${i + 1}/${itemBatches.length}: AI trả ${matchedFirst}/${batchItems.length} mục, thiếu ${missingItems.length} mục — đang tự động gọi bù`);
+            const retryKwic = missingItems.map(g => {
+              const src = g.source.trim();
+              const cnt = (termFreqMap && termFreqMap.get(src.toLowerCase())) || (rawText ? countTermOccurrences(rawText, src) : 0);
+              return { term: src, target: g.target.trim(), count: cnt };
+            });
+            const retryLines = buildSafeKwicBatchLines(
+              retryKwic,
+              rawText,
+              (it, kwic) => (kwic ? `${it.term}=${it.target} || ${kwic}` : `${it.term}=${it.target}`),
+              90000
+            );
+            const retryOut = await callLLM(sysInst, retryLines.join('\n'), () => '', {
+              profile: 'glossary',
+              rawText: true,
+              signal: taskRef.signal
+            });
+            const matchedRetry = applyClassifyOutput(retryOut);
+            const stillMissing = batchItems.filter(g => !seenBatchKeys.has(g.source.trim().toLowerCase())).length;
+            nfLog(stillMissing > 0 ? 'warn' : 'success', 'GLOSSARY', `Bước 2 gọi bù lô ${i + 1}: khớp thêm ${matchedRetry}/${missingItems.length} mục (còn sót: ${stillMissing})`);
+          } else {
+            nfLog('info', 'GLOSSARY', `Bước 2 lô ${i + 1}/${itemBatches.length}: đã phân loại đủ ${matchedFirst}/${batchItems.length} mục`);
           }
 
           if (toDeleteSources.size > 0) {
@@ -8714,7 +9020,7 @@ QUY TẮC BẮT BUỘC:
         }
         if (!parentTask) {
           const rmMsg = removedJunk > 0 ? `, loại ${removedJunk} cụm miêu tả rác` : '';
-          showToast(updated > 0 ? `AI đã phân loại & ghi chú ${updated} thuật ngữ${rmMsg}!` : `Toàn bộ thuật ngữ đã được phân loại chuẩn${rmMsg}.`, 'success');
+          showToast(updated > 0 ? `AI đã phân loại ${updated} thuật ngữ${rmMsg}!` : `Toàn bộ thuật ngữ đã được phân loại chuẩn${rmMsg}.`, 'success');
         }
         return updated;
       } catch (err) {
@@ -8734,6 +9040,7 @@ QUY TẮC BẮT BUỘC:
       const batchEl = document.getElementById('aiGlossaryBatchSize');
       const dotEl = document.getElementById('chkAiGlossaryIncludeDotNames');
       const clsEl = document.getElementById('chkAiGlossaryAutoClassify');
+      const noteEl = document.getElementById('chkAiGlossaryAutoNote');
       const prioEl = document.getElementById('aiGlossaryPriorityKeep');
       const stopEl = document.getElementById('aiGlossaryCustomStop');
 
@@ -8753,6 +9060,7 @@ QUY TẮC BẮT BUỘC:
         batchSize: Number.isFinite(rawBatch) && rawBatch >= 0 ? rawBatch : 500,
         includeDotNames: dotEl ? dotEl.checked : (saved.includeDotNames !== false),
         autoClassify: clsEl ? clsEl.checked : (saved.autoClassify !== false),
+        autoNote: noteEl ? noteEl.checked : Boolean(saved.autoNote),
         priorityKeepText: prioEl ? prioEl.value : (typeof saved.priorityKeepText === 'string' ? saved.priorityKeepText : DEFAULT_AI_GLOSSARY_PRIORITY_KEEP),
         customStopText: stopEl ? stopEl.value : (typeof saved.customStopText === 'string' ? saved.customStopText : DEFAULT_AI_GLOSSARY_CUSTOM_STOP)
       };
@@ -8764,6 +9072,7 @@ QUY TẮC BẮT BUỘC:
       const batchEl = document.getElementById('aiGlossaryBatchSize');
       const dotEl = document.getElementById('chkAiGlossaryIncludeDotNames');
       const clsEl = document.getElementById('chkAiGlossaryAutoClassify');
+      const noteEl = document.getElementById('chkAiGlossaryAutoNote');
       const prioEl = document.getElementById('aiGlossaryPriorityKeep');
       const stopEl = document.getElementById('aiGlossaryCustomStop');
       if (minFreqEl && saved.minFreq) minFreqEl.value = saved.minFreq;
@@ -8780,6 +9089,7 @@ QUY TẮC BẮT BUỘC:
       }
       if (dotEl && typeof saved.includeDotNames === 'boolean') dotEl.checked = saved.includeDotNames;
       if (clsEl && typeof saved.autoClassify === 'boolean') clsEl.checked = saved.autoClassify;
+      if (noteEl && typeof saved.autoNote === 'boolean') noteEl.checked = saved.autoNote;
       if (prioEl && typeof saved.priorityKeepText === 'string') prioEl.value = saved.priorityKeepText;
       if (stopEl && typeof saved.customStopText === 'string') stopEl.value = saved.customStopText;
     }
@@ -8897,6 +9207,9 @@ QUY TẮC BẮT BUỘC:
         });
 
         const afterCodeFilterCount = candidates.length + pendingDotNames.length;
+        nfLog('info', 'GLOSSARY', `Quét AI Bước 0/0.5: trích xuất ${step0Count} ứng viên → lọc rác code bỏ ${codeFiltered.droppedByCode} → còn ${candidates.length} từ + ${pendingDotNames.length} tên có dấu chấm`, {
+          minFreq, mode, batchSize: cfg.batchSize, autoClassify, autoNote: Boolean(cfg.autoNote)
+        });
         if (!afterCodeFilterCount) {
           showToast(`Không tìm thấy thuật ngữ mới nào (Bước 0: ${step0Count} ứng viên, đã lọc hoặc đã có trong Glossary).`, 'info');
           return;
@@ -8938,18 +9251,23 @@ NHIỆM VỤ: Duyệt TỪNG DÒNG trong danh sách ứng viên (dạng "ID|Từ
 
 QUY TẮC LỌC & BẢO TOÀN:
 1. Các dòng có thẻ [BẮT BUỘC GIỮ] là tên phiên âm hoặc từ cốt lõi -> BẮT BUỘC xuất "ID|K|Bản dịch", CẤM xuất "ID|D".
-2. Chỉ xuất "ID|D" cho từ đời thường phổ thông (động từ, tính từ, trạng từ, đồ vật sinh hoạt thường, mảnh câu miêu tả) không cần nhất quán khi dịch.
-3. PHẢI giữ đầy đủ mọi tên nhân vật, biệt danh, địa danh, loài/sinh vật, thế lực, cảnh giới/chức nghiệp, kỹ năng, xưng hô đặc thù, vật phẩm/thuật ngữ thế giới quan.
+2. BẮT BUỘC xuất "ID|D" (LOẠI BỎ) cho:
+   - Cụm đo lường, số lượng, khoảng cách, thời gian (VD: 十多米, 数百米, 几十个, 十几天...).
+   - Kính ngữ, đại từ, chức vụ/nghề nghiệp phổ thông đứng một mình (VD: 大人, 主人, 女士, 大小姐, 国王, 队长, 首领, 女仆, 贵族, 佣兵, 人类, 学院, 图书馆).
+   - Đồ vật/danh từ/động từ đời thường hoặc cụm ghép mô tả tầm thường (VD: 沙漏, 怀表, 坐标, 欲望, 贪婪, 仪式, 传送, 天赋, 增幅, 加持, 毁灭, 命运, 载体, 锚定, 大水球, 小黑猫, 恶魔尸体).
+3. PHẢI giữ đầy đủ mọi tên nhân vật, biệt danh đặc trưng, địa danh, loài/sinh vật đặc thù, thế lực/tổ chức, cảnh giới/chức nghiệp phép thuật, kỹ năng/ma pháp, vật phẩm/thuật ngữ thế giới quan.
 4. TUYỆT ĐỐI KHÔNG tự bịa thêm từ gốc tiếng Trung không có trong danh sách ID đã gửi.
 
-QUY TẮC DỊCH THUẬT NGỮ BẮT BUỘC:
+QUY TẮC DỊCH THUẬT NGỮ BẮT BUỘC (ƯU TIÊN HÁN-VIỆT CHUẨN THỂ LOẠI):
 1. TUYỆT ĐỐI KHÔNG để sót bất kỳ chữ Hán / CJK nào trong bản dịch.
-2. KHÔNG dịch suy diễn, thêm bớt màu sắc/tính từ không có trong từ gốc (VD: 绿雏龙 chỉ dịch "Lục Sồ Long" hoặc "Ấu Long Xanh", KHÔNG tự thêm "Hắc xích...").
-3. Thống nhất phong cách theo thể loại truyện:
-   - Tây Huyễn / Dị Giới phương Tây / Light Novel / Sci-fi: tên người phương Tây phiên âm Latin tự nhiên (không nửa Hán-Việt nửa Latin, không Hán-Việt sượng); biệt danh hài hước dịch mượt tiếng Việt (VD: 白胖胖=Béo Trắng, 黑煤球=Cục Than Đen); thuật ngữ/loài/kỹ năng dùng Hán-Việt chuẩn hoặc thuần Việt nhất quán.
-   - Tiên Hiệp / Cổ Đại / Đô Thị Trung Quốc: thống nhất Hán-Việt cho toàn bộ tên riêng.
-4. Nhất quán tuyệt đối với bảng "THUẬT NGỮ ĐÃ CHỐT" từ các lô trước và phân biệt rõ các từ gốc khác nhau (không gộp bừa 2 tên khác nhau thành cùng 1 bản dịch nếu bản gốc khác âm/nghĩa).
-5. KHÔNG dùng JSON, KHÔNG markdown, KHÔNG lời mở đầu/kết thúc, KHÔNG giải thích.`;
+2. KHÔNG dịch suy diễn, thêm bớt màu sắc/tính từ không có trong từ gốc (VD: 绿雏龙 -> "Lục Sồ Long").
+3. ƯU TIÊN HÁN-VIỆT CHUẨN VĂN PHONG TRUYỆN MẠNG cho kỹ năng, ma pháp, chủng tộc, ma thú, chức nghiệp, cảnh giới, danh hiệu, vật phẩm và cụm danh từ ghép — TRÁNH DỊCH QUÁ THUẦN VIỆT THÔ KỆCH:
+   - ĐÚNG: 时间长河=Thời Gian Trường Hà, 地狱犬=Địa Ngục Khuyển, 独角狼=Độc Giác Lang, 角马=Giác Mã, 恶魔狼=Ác Ma Lang, 炼金师=Luyện Kim Sư, 召唤师=Triệu Hoán Sư, 施法环=Thi Pháp Hoàn, 空间裂隙=Không Gian Liệt Khích, 毁灭龙息=Hủy Diệt Long Tức, 恶魔之心=Ác Ma Chi Tâm, 魔力之手=Ma Lực Chi Thủ, 冰墙=Băng Tường, 矮人=Ải Nhân.
+   - TRÁNH: "Dòng sông thời gian", "Chó săn địa ngục", "Sói một sừng", "Ngựa sừng", "Thợ luyện kim", "Pháp sư triệu hồi", "Hơi thở Rồng Hủy diệt", "Trái tim ác ma", "Bàn tay Ma lực", "Tường Băng".
+4. Tiền tố thân mật 小/老/大 đi với tên riêng giữ trật tự Hán-Việt đứng trước: 小莱拉=Tiểu Laila, 小蕾芙=Tiểu Reph, 小芙音=Tiểu Fuyin, 老皮特=Lão Pete (KHÔNG dịch ngược kiểu "Laila nhỏ", "Reph nhỏ").
+5. Tên riêng phương Tây (Tây Huyễn / Dị Giới / Light Novel / Sci-fi) phiên âm Latin chuẩn tự nhiên (VD: 卡俄斯=Chaos, 阿加莎=Agatha, 斯卡蒂=Skadi, 桃乐丝=Dorothy); Tiên Hiệp / Cổ Đại / Đô Thị Trung Quốc giữ Hán-Việt chuẩn.
+6. Nhất quán tuyệt đối với bảng "THUẬT NGỮ ĐÃ CHỐT" từ các lô trước và phân biệt rõ các từ gốc khác nhau.
+7. KHÔNG dùng JSON, KHÔNG markdown, KHÔNG lời mở đầu/kết thúc, KHÔNG giải thích.`;
 
         const addedSources = new Set();
         const termFreqMap = new Map();
@@ -11470,24 +11788,35 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
 
         return `
           <div data-g-card="${g.id}" class="bg-white dark:bg-slate-900 border ${isSelected ? 'border-rose-500/60 bg-rose-500/[0.03]' : ((hasConflict || hasCollision) ? 'border-amber-500/50' : (isExpanded ? 'border-indigo-500/40' : 'border-slate-200 dark:border-slate-800'))} rounded-xl overflow-hidden">
-            <div class="px-3 py-2 flex flex-wrap sm:flex-nowrap items-center gap-2">
-              ${glossarySelectMode ? `<input type="checkbox" data-g-select="${g.id}" ${isSelected ? 'checked' : ''} class="rounded border-slate-400 text-rose-600 focus:ring-rose-500 shrink-0" />` : ''}
-              <input data-g-id="${g.id}" data-g-field="source" type="text" value="${escapeHtml(g.source)}" placeholder="Từ gốc" class="w-28 sm:w-36 shrink-0 bg-transparent border border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-indigo-500 focus:bg-slate-50 dark:focus:bg-slate-950 rounded-lg px-2 py-1 text-xs sm:text-sm font-mono font-medium focus:outline-none" />
-              ${aliasBadge}
-              <span class="text-slate-400 text-xs shrink-0">=</span>
-              <input data-g-id="${g.id}" data-g-field="target" type="text" value="${escapeHtml(g.target)}" placeholder="Bản dịch chuẩn..." class="flex-1 min-w-[110px] bg-slate-50/70 dark:bg-slate-950/60 border border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-indigo-500 rounded-lg px-2.5 py-1 text-xs sm:text-sm font-semibold text-indigo-600 dark:text-indigo-400 focus:outline-none" />
-              ${genderBadge}
-              ${statBadge}
-              ${hasConflict ? `<span data-g-conflict="1" title="${escapeHtml(conflictMsg)}" class="shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40 flex items-center gap-1 cursor-help"><svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span class="hidden lg:inline max-w-[140px] truncate">${escapeHtml(conflictMsg)}</span></span>` : ''}
-              ${hasCollision ? `<button type="button" data-g-merge-target="${escapeHtml(String(g.target || '').trim().toLowerCase())}" title="${escapeHtml(collisionMsg)} — Bấm để gộp thành alias" class="shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30 hover:bg-indigo-500/25 transition">Gộp thành alias</button>` : ''}
-              <button data-g-toggle="${g.id}" type="button" class="shrink-0 px-2 py-1 rounded-lg text-[10px] sm:text-[11px] font-medium flex items-center gap-1 ${badgeCls} hover:opacity-85 transition" title="Mở rộng ghi chú ngữ cảnh, alias, giới tính & phân loại">
-                <span data-g-cat-label>${escapeHtml(g.category || 'Thuật ngữ')}</span>
-                ${hasNote ? '<span class="w-1.5 h-1.5 rounded-full bg-current opacity-70"></span>' : ''}
-                <svg data-g-chevron class="w-3 h-3 transition-transform duration-150 ${isExpanded ? 'rotate-180' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
-              </button>
-              <button data-g-delete="${g.id}" type="button" class="shrink-0 p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition" title="Xóa thuật ngữ">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
-              </button>
+            <div class="px-2.5 sm:px-3 py-2 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2">
+              <!-- Dòng 1 (mobile) / Phần trái (desktop): Chọn + Từ gốc = Bản dịch + Xóa (mobile) -->
+              <div class="flex items-center gap-1.5 sm:gap-2 flex-1 min-w-0">
+                ${glossarySelectMode ? `<input type="checkbox" data-g-select="${g.id}" ${isSelected ? 'checked' : ''} class="rounded border-slate-400 text-rose-600 focus:ring-rose-500 shrink-0" />` : ''}
+                <input data-g-id="${g.id}" data-g-field="source" type="text" value="${escapeHtml(g.source)}" placeholder="Từ gốc" class="w-[38%] sm:w-36 min-w-0 shrink-0 bg-transparent border border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-indigo-500 focus:bg-slate-50 dark:focus:bg-slate-950 rounded-lg px-1.5 sm:px-2 py-1 text-xs sm:text-sm font-mono font-medium focus:outline-none truncate" />
+                <span class="text-slate-400 text-xs shrink-0">=</span>
+                <input data-g-id="${g.id}" data-g-field="target" type="text" value="${escapeHtml(g.target)}" placeholder="Bản dịch chuẩn..." class="flex-1 min-w-0 bg-slate-50/70 dark:bg-slate-950/60 border border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-indigo-500 rounded-lg px-2 py-1 text-xs sm:text-sm font-semibold text-indigo-600 dark:text-indigo-400 focus:outline-none" />
+                <button data-g-delete="${g.id}" type="button" class="sm:hidden shrink-0 p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition" title="Xóa thuật ngữ">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                </button>
+              </div>
+              <!-- Dòng 2 (mobile) / Phần phải (desktop): Phân loại, giới tính, tần suất, cảnh báo, alias & Xóa (desktop) -->
+              <div class="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-end gap-1.5 pt-1.5 sm:pt-0 border-t sm:border-t-0 border-slate-100 dark:border-slate-800/70 shrink-0">
+                <div class="flex flex-wrap sm:flex-nowrap items-center gap-1.5 min-w-0">
+                  <button data-g-toggle="${g.id}" type="button" class="shrink-0 px-2 py-0.5 sm:py-1 rounded-lg text-[10px] sm:text-[11px] font-medium flex items-center gap-1 ${badgeCls} hover:opacity-85 transition" title="Mở rộng ghi chú ngữ cảnh, alias, giới tính & phân loại">
+                    <span data-g-cat-label>${escapeHtml(g.category || 'Thuật ngữ')}</span>
+                    ${hasNote ? '<span class="w-1.5 h-1.5 rounded-full bg-current opacity-70"></span>' : ''}
+                    <svg data-g-chevron class="w-3 h-3 transition-transform duration-150 ${isExpanded ? 'rotate-180' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+                  </button>
+                  ${genderBadge}
+                  ${aliasBadge}
+                  ${statBadge}
+                  ${hasConflict ? `<span data-g-conflict="1" title="${escapeHtml(conflictMsg)}" class="shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40 flex items-center gap-1 cursor-help"><svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span class="hidden lg:inline max-w-[140px] truncate">${escapeHtml(conflictMsg)}</span></span>` : ''}
+                  ${hasCollision ? `<button type="button" data-g-merge-target="${escapeHtml(String(g.target || '').trim().toLowerCase())}" title="${escapeHtml(collisionMsg)} — Bấm để gộp thành alias" class="shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30 hover:bg-indigo-500/25 transition">Gộp alias</button>` : ''}
+                </div>
+                <button data-g-delete="${g.id}" type="button" class="hidden sm:inline-flex shrink-0 p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition" title="Xóa thuật ngữ">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                </button>
+              </div>
             </div>
             ${isExpanded ? buildGlossaryDetailPanelHtml(g, collisionMsg, conflictMsg) : ''}
           </div>`;
@@ -14026,7 +14355,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       document.getElementById('btnCloseAiGlossarySettings')?.addEventListener('click', () => {
         document.getElementById('aiGlossarySettingsPanel')?.classList.add('hidden');
       });
-      ['aiGlossaryMinFreq', 'aiGlossaryMode', 'aiGlossaryBatchSize', 'chkAiGlossaryIncludeDotNames', 'chkAiGlossaryAutoClassify', 'aiGlossaryPriorityKeep', 'aiGlossaryCustomStop'].forEach(id => {
+      ['aiGlossaryMinFreq', 'aiGlossaryMode', 'aiGlossaryBatchSize', 'chkAiGlossaryIncludeDotNames', 'chkAiGlossaryAutoClassify', 'chkAiGlossaryAutoNote', 'aiGlossaryPriorityKeep', 'aiGlossaryCustomStop'].forEach(id => {
         document.getElementById(id)?.addEventListener('change', saveAiGlossarySettings);
       });
 
@@ -15376,7 +15705,63 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
     // 10. INIT
     // =========================================================================
     document.addEventListener('DOMContentLoaded', async () => {
+      nfLog('info', 'SYSTEM', 'Khởi động NovelFlow Studio', {
+        viewport: `${window.innerWidth}x${window.innerHeight}`,
+        userAgent: navigator.userAgent.slice(0, 120)
+      });
       bindEvents();
+      // Bind Session Log modal controls
+      document.getElementById('btnOpenSessionLog')?.addEventListener('click', openSessionLogModal);
+      document.getElementById('btnCloseSessionLog')?.addEventListener('click', () => closeModal('modalSessionLog'));
+      document.getElementById('modalSessionLog')?.addEventListener('click', (e) => {
+        if (e.target.id === 'modalSessionLog') closeModal('modalSessionLog');
+      });
+      document.getElementById('sessionLogFilterBar')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-log-filter]');
+        if (!btn) return;
+        _nfSessionLogFilter = btn.dataset.logFilter || 'ALL';
+        document.querySelectorAll('#sessionLogFilterBar .log-filter-btn').forEach(b => {
+          const active = b.dataset.logFilter === _nfSessionLogFilter;
+          b.classList.toggle('bg-indigo-600', active);
+          b.classList.toggle('text-white', active);
+          b.classList.toggle('font-semibold', active);
+        });
+        renderSessionLogModal();
+      });
+      document.getElementById('sessionLogSearch')?.addEventListener('input', renderSessionLogModal);
+      document.getElementById('btnCopySessionLog')?.addEventListener('click', async () => {
+        const txt = formatSessionLogAsText();
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(txt);
+          } else {
+            const ta = document.createElement('textarea');
+            ta.value = txt;
+            document.body.appendChild(ta);
+            ta.select();
+            document.execCommand('copy');
+            ta.remove();
+          }
+          showToast(`Đã sao chép ${_nfSessionLogs.length} dòng log!`, 'success');
+        } catch (err) {
+          showToast('Không thể sao chép log tự động.', 'error');
+        }
+      });
+      document.getElementById('btnDownloadSessionLog')?.addEventListener('click', () => {
+        const txt = formatSessionLogAsText();
+        const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const safeName = (state.storyMeta?.title || 'novelflow').replace(/[^a-zA-Z0-9À-ɏḀ-ỿ_-]+/g, '_').slice(0, 40);
+        a.href = url;
+        a.download = `${safeName}_session_${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.log`;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      });
+      document.getElementById('btnClearSessionLog')?.addEventListener('click', () => {
+        resetSessionLog('Người dùng xóa thủ công');
+        renderSessionLogModal();
+      });
       renderAll();
       const catalog = await loadProjectCatalogFromIDB();
       if (catalog && Array.isArray(catalog.projects)) {
@@ -15392,6 +15777,13 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         // Dữ liệu cũ (1 record khổng lồ) -> tự chuyển sang định dạng theo từng chương
         if (_legacyRecordInIDB) saveProject();
         else if (!catalog) flushMetaOnlyToIDB();
+        nfLog('success', 'PROJECT', `Đã nạp dự án từ IndexedDB: "${state.storyMeta?.title || '(Chưa đặt tên)'}"`, {
+          projectId: _activeProjectId,
+          chapters: state.chapters.length,
+          translated: state.chapters.filter(c => c.status === 'translated').length,
+          glossary: state.glossary.length,
+          pronounRules: state.pronounRules.length
+        });
         renderAll();
         scheduleAiTextMigrationBackground(_activeProjectId);
       } else {
