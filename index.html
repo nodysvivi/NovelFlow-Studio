@@ -3561,12 +3561,17 @@ CÁCH GHI MỖI MỤC:
       list.innerHTML = [...activeTasks.values()].map(t => {
         const hasPct = typeof t.pct === 'number' && !Number.isNaN(t.pct);
         const pctVal = hasPct ? Math.max(0, Math.min(100, Math.round(t.pct))) : null;
+        const charLen = (t.streamText || '').length;
+        const streamHint = charLen > 0
+          ? `${t.expanded ? 'Ẩn' : 'Xem'} output (${charLen.toLocaleString()} ký tự)`
+          : `${t.expanded ? 'Ẩn' : 'Xem'} output trực tiếp`;
         return `
-          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 space-y-1.5">
+          <div data-toggle-task-stream="${escapeHtml(t.id)}" class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/80 border ${t.expanded ? 'border-indigo-500/50' : 'border-slate-200 dark:border-slate-800'} hover:border-indigo-400/60 cursor-pointer space-y-1.5 transition">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0 flex-1">
                 <p class="text-xs font-semibold text-slate-800 dark:text-slate-100 truncate">${escapeHtml(t.title || 'Đang xử lý...')}</p>
                 ${t.subtitle ? `<p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5">${escapeHtml(t.subtitle)}</p>` : ''}
+                <p data-task-stream-len="${escapeHtml(t.id)}" class="text-[10px] font-medium text-indigo-600 dark:text-indigo-400 mt-0.5">${streamHint} ${t.expanded ? '▴' : '▾'}</p>
               </div>
               <button type="button" data-cancel-task="${escapeHtml(t.id)}" class="shrink-0 px-2 py-1 rounded-lg text-[10px] font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 hover:bg-rose-500/25 transition">Hủy</button>
             </div>
@@ -3579,9 +3584,41 @@ CÁCH GHI MỖI MỤC:
                 <div class="h-full w-1/3 bg-indigo-500/80 rounded-full animate-pulse"></div>
               </div>
             `}
+            ${t.expanded ? `
+              <div data-task-stream-box="1" class="mt-1.5 rounded-lg bg-slate-900 text-slate-100 border border-slate-700/80 p-2 max-h-48 overflow-y-auto cursor-text">
+                <pre data-task-stream-pre="${escapeHtml(t.id)}" class="text-[10px] leading-relaxed font-mono whitespace-pre-wrap break-words m-0">${t.streamText ? escapeHtml(t.streamText) : '<span class="text-slate-400 italic">Đang chờ AI trả dữ liệu stream...</span>'}</pre>
+              </div>
+            ` : ''}
           </div>
         `;
       }).join('');
+    }
+
+    function updateTaskStreamText(taskId, fullText) {
+      const task = activeTasks.get(taskId);
+      if (!task) return;
+      task.streamText = String(fullText || '');
+      const now = performance.now();
+      if (now - (task._lastStreamPaint || 0) < 100) return;
+      task._lastStreamPaint = now;
+
+      const lenEl = document.querySelector(`[data-task-stream-len="${taskId}"]`);
+      if (lenEl) {
+        const charLen = task.streamText.length;
+        const hint = charLen > 0
+          ? `${task.expanded ? 'Ẩn' : 'Xem'} output (${charLen.toLocaleString()} ký tự)`
+          : `${task.expanded ? 'Ẩn' : 'Xem'} output trực tiếp`;
+        lenEl.textContent = `${hint} ${task.expanded ? '▴' : '▾'}`;
+      }
+      if (task.expanded) {
+        const pre = document.querySelector(`[data-task-stream-pre="${taskId}"]`);
+        if (pre) {
+          const box = pre.parentElement;
+          const nearBottom = !box || (box.scrollHeight - box.scrollTop - box.clientHeight < 40);
+          pre.textContent = task.streamText || 'Đang chờ AI trả dữ liệu stream...';
+          if (box && nearBottom) box.scrollTop = box.scrollHeight;
+        }
+      }
     }
 
     function createTask(title, subtitle = '', onCancel = null, customId = null) {
@@ -3594,7 +3631,10 @@ CÁCH GHI MỖI MỤC:
         pct: null,
         controller,
         cancelled: false,
-        onCancel
+        onCancel,
+        streamText: '',
+        expanded: false,
+        _lastStreamPaint: 0
       };
       activeTasks.set(id, task);
       renderTaskManager();
@@ -4388,9 +4428,11 @@ CÁCH GHI MỖI MỤC:
 
         const generationConfig = {
           temperature: Number(cfg.temperature),
-          maxOutputTokens: Number(cfg.maxTokens),
-          responseMimeType: 'application/json'
+          maxOutputTokens: Number(cfg.maxTokens)
         };
+        if (!options.rawText) {
+          generationConfig.responseMimeType = 'application/json';
+        }
         const thinkingCfg = buildGeminiThinkingConfig(cleanModel, effort);
         if (thinkingCfg) generationConfig.thinkingConfig = thinkingCfg;
 
@@ -4443,7 +4485,7 @@ CÁCH GHI MỖI MỤC:
             }
           }
           if (!fullText.trim()) throw new Error('Gemini stream trả về rỗng.');
-          return extractJsonFromText(fullText);
+          return options.rawText ? fullText : extractJsonFromText(fullText);
         }
 
         const data = await res.json();
@@ -4529,7 +4571,7 @@ CÁCH GHI MỖI MỤC:
             }
           }
           if (!fullText.trim()) throw new Error('Stream API trả về rỗng.');
-          return extractJsonFromText(fullText);
+          return options.rawText ? fullText : extractJsonFromText(fullText);
         }
 
         const data = await res.json();
@@ -4560,7 +4602,32 @@ CÁCH GHI MỖI MỤC:
           const currentIdx = (startIdx + attempt) % keys.length;
           const currentKey = keys[currentIdx];
           try {
-            const result = await sendSingleLLMRequest(currentKey, systemInstruction, userContent, signal, { ...options, profile });
+            let matchedTask = null;
+            if (options.taskId && activeTasks.has(options.taskId)) {
+              matchedTask = activeTasks.get(options.taskId);
+            } else if (options.signal) {
+              for (const t of activeTasks.values()) {
+                if (t.controller && t.controller.signal === options.signal) {
+                  matchedTask = t;
+                  break;
+                }
+              }
+            } else if (activeTasks.has('legacy_default_task')) {
+              matchedTask = activeTasks.get('legacy_default_task');
+            }
+            const reqOpts = { ...options, profile };
+            if (matchedTask && options.stream !== false) {
+              matchedTask.streamText = '';
+              matchedTask._lastStreamPaint = 0;
+              updateTaskStreamText(matchedTask.id, '');
+              const origOnStream = typeof options.onStreamText === 'function' ? options.onStreamText : null;
+              reqOpts.stream = true;
+              reqOpts.onStreamText = (fullText) => {
+                updateTaskStreamText(matchedTask.id, fullText);
+                if (origOnStream) origOnStream(fullText);
+              };
+            }
+            const result = await sendSingleLLMRequest(currentKey, systemInstruction, userContent, signal, reqOpts);
             setProfileKeyIndex(profile, cfg, (currentIdx + 1) % keys.length);
             updateKeyPoolBadge();
             return result;
@@ -5739,24 +5806,12 @@ CÁCH GHI MỖI MỤC:
       const ownTask = parentTask ? null : createTask('AI Tự phân loại Glossary', `Chuẩn bị ngữ cảnh cho ${targetItems.length} thuật ngữ...`);
       const taskRef = parentTask || ownTask;
 
-      const MAX_PER_CALL = 2000;
-      const MAX_CHARS_PER_CALL = 320000;
-      const batches = [];
-      let curBatch = [];
-      let curChars = 0;
-
-      for (const g of targetItems) {
+      // Send all items in 1 call without artificial input cap
+      const allClassifyLines = targetItems.map(g => {
         const kwic = rawText ? buildKwicSnippets(rawText, g.source.trim(), 2, 34) : '';
-        const line = kwic ? `${g.source.trim()}=${g.target.trim()} || ${kwic}` : `${g.source.trim()}=${g.target.trim()}`;
-        if (curBatch.length && (curBatch.length >= MAX_PER_CALL || curChars + line.length > MAX_CHARS_PER_CALL)) {
-          batches.push(curBatch);
-          curBatch = [];
-          curChars = 0;
-        }
-        curBatch.push(line);
-        curChars += line.length + 1;
-      }
-      if (curBatch.length) batches.push(curBatch);
+        return kwic ? `${g.source.trim()}=${g.target.trim()} || ${kwic}` : `${g.source.trim()}=${g.target.trim()}`;
+      });
+      const batches = allClassifyLines.length ? [allClassifyLines] : [];
 
       let updated = 0;
       const sysInst = `Bạn là chuyên gia phân loại thuật ngữ tiểu thuyết.
@@ -5836,16 +5891,22 @@ QUY TẮC ĐẦU RA BẮT BUỘC:
 
       try {
         // Local statistical extraction (Step 0)
-        const extracted = await window.extractNovelTermsAsync(rawText, { minFreq, mode: 'strict', includeDotNames: true, onProgress: (pct, msg) => task.update(Math.round(pct * 0.25), msg) });
+        const extracted = await window.extractNovelTermsAsync(rawText, {
+          minFreq,
+          mode: 'strict',
+          includeDotNames: true,
+          onProgress: (pct, msg) => task.update(undefined, msg, Math.round(pct * 0.15))
+        });
         if (task.isCancelled()) return;
 
         const existingSet = new Set(state.glossary.map(g => g.source.trim().toLowerCase()));
         const candidates = [];
-        for (const t of (extracted.terms || [])) {
-          if (!existingSet.has(t.term.toLowerCase())) candidates.push({ term: t.term, count: t.count });
-        }
+        // Put full dot-separated names first so AI anchors full names before short names
         for (const d of (extracted.dotNames || [])) {
           if (!existingSet.has(d.term.toLowerCase())) candidates.push({ term: d.term, count: d.count });
+        }
+        for (const t of (extracted.terms || [])) {
+          if (!existingSet.has(t.term.toLowerCase())) candidates.push({ term: t.term, count: t.count });
         }
 
         if (!candidates.length) {
@@ -5853,48 +5914,61 @@ QUY TẮC ĐẦU RA BẮT BUỘC:
           return;
         }
 
-        // STEP 1 (Call 1): AI filters noise & translates to plain text "Gốc=Dịch"
-        const MAX_PER_CALL = 2200;
-        const MAX_CHARS_PER_CALL = 320000;
-        const batches = [];
-        let cur = [];
-        let curChars = 0;
-        for (const c of candidates) {
+        // STEP 1: Send full candidate list in 1 call without artificial input cap
+        const allCandidateLines = candidates.map(c => {
           const kwic = buildKwicSnippets(rawText, c.term, 1, 28);
-          const line = kwic ? `${c.term} (${c.count}) || ${kwic}` : `${c.term} (${c.count})`;
-          if (cur.length && (cur.length >= MAX_PER_CALL || curChars + line.length > MAX_CHARS_PER_CALL)) {
-            batches.push(cur);
-            cur = [];
-            curChars = 0;
-          }
-          cur.push(line);
-          curChars += line.length + 1;
-        }
-        if (cur.length) batches.push(cur);
+          return kwic ? `${c.term} (${c.count}) || ${kwic}` : `${c.term} (${c.count})`;
+        });
+        const batches = allCandidateLines.length ? [allCandidateLines] : [];
 
-        const sysInstStep1 = `Bạn là biên dịch viên tiểu thuyết chuyên nghiệp sang ${state.storyMeta.targetLang || 'Tiếng Việt'}.
-Nhiệm vụ: Từ danh sách ứng viên lọc thống kê (dạng "Từ gốc (tần suất) || ngữ cảnh"), hãy:
-1. TỰ LỌC BỎ các từ thông thường, động từ/tính từ thường, từ nối, từ rác không phải thuật ngữ Glossary.
-2. GIỮ LẠI và DỊCH CHUẨN mọi tên riêng (nhân vật, biệt danh, tên Tây có dấu chấm), địa danh, thế lực, chủng tộc, cảnh giới, kỹ năng, phép thuật, vật phẩm, thuật ngữ thế giới quan.
-3. Thống nhất cách dịch nhất quán giữa tên đầy đủ và tên rút gọn.
+        const targetLang = state.storyMeta.targetLang || 'Tiếng Việt';
+        const storyContextLines = [
+          state.storyMeta.title ? `- Tên truyện: ${state.storyMeta.title}` : '',
+          state.storyMeta.genre ? `- Thể loại: ${state.storyMeta.genre}` : '',
+          state.storyPrompt ? `- Hướng dẫn phong cách/dịch thuật của truyện:
+${String(state.storyPrompt).trim().slice(0, 1400)}` : ''
+        ].filter(Boolean).join('\n');
 
-QUY TẮC ĐẦU RA BẮT BUỘC:
-- KHÔNG dùng JSON, KHÔNG markdown, KHÔNG lời mở đầu/kết thúc, KHÔNG đánh số thứ tự.
-- Mỗi dòng đúng 1 thuật ngữ theo định dạng: Từ gốc=Bản dịch
-- Ví dụ:
-卡俄斯=Kaos
-卡俄斯.福柏托耳.阿莫罗斯=Kaos Phobetor Amoros
-不落要塞=Pháo Đài Bất Lạc`;
+        const sysInstStep1 = `Bạn là biên dịch viên tiểu thuyết chuyên nghiệp sang ${targetLang}.
+${storyContextLines ? `NGỮ CẢNH TRUYỆN:\n${storyContextLines}\n` : ''}
+NHIỆM VỤ: Duyệt TỪNG DÒNG TỪ ĐẦU ĐẾN CUỐI danh sách ứng viên (dạng "Từ gốc (tần suất) || ngữ cảnh") và xuất ra bộ Glossary ĐẦY ĐỦ cho toàn bộ truyện.
+
+QUY TẮC LỌC (KHÔNG ĐƯỢC LƯỜI / KHÔNG ĐƯỢC CẮT XÉN QUÁ MỨC):
+1. CHỈ LOẠI BỎ từ vựng đời thường phổ thông (động từ, tính từ, trạng từ, từ nối, đồ vật thông thường như 赶忙, 一枚, 关系, 等待, 颜色, 茶杯, 床上) và cụm câu dở dang/lỗi cắt từ (như 目光扫视一圈, 化作一道, 肯定会, 左右两边).
+2. PHẢI GIỮ LẠI ĐẦY ĐỦ tất cả các mục sau (tuyệt đối không bỏ sót hay chỉ chọn vài chục từ tiêu biểu):
+   - Mọi tên nhân vật (tên đầy đủ có dấu chấm, tên ngắn, họ), biệt danh/biệt hiệu lặp lại (VD: 白胖胖, 黑煤球, 大萝莉, 菜精灵, 屑龙, 绿呆呆, 臭小鬼, 老女人...).
+   - Mọi địa danh, vị diện, thành phố, vương quốc, pháo đài, khu vực đặc thù.
+   - Mọi thế lực, tổ chức, giáo hội, quân đoàn, chủng tộc, phân loại sinh vật/ma vật/rồng/ác ma (VD: 深渊魔龙, 五色龙, 沉沦魔, 下位恶魔, 元素妖精, 恶魔军团...).
+   - Mọi hệ thống sức mạnh, cảnh giới, giai cấp, chức danh, kỹ năng, phép thuật, ma pháp trận, vật phẩm/khoáng sản/dược tề/khí cụ đặc thù của thế giới truyện (VD: 施法环, 魔晶矿, 魔纹, 位面, 空间裂隙, 血脉, 权柄, 界锚, 晶焰, 试作魔炮, 位面意志...).
+
+QUY TẮC DỊCH THUẬT NGỮ BẮT BUỘC:
+1. TUYỆT ĐỐI KHÔNG ĐỂ SÓT BẤT KỲ CHỮ HÁN / CJK NÀO trong bản dịch (CẤM kiểu "A奇 Acardo Villia" -> phải dịch trọn vẹn thành "Aki Acardo Villia" hoặc "Archie Acardo Villia").
+2. THỐNG NHẤT 100% PHONG CÁCH ĐẶT TÊN THEO BỐI CẢNH TRUYỆN:
+   - Nếu là truyện Tây Huyễn / Dị Giới phương Tây / Light Novel / Sci-fi (có tên phiên âm phương Tây hoặc tên có dấu chấm A.B.C): TOÀN BỘ tên người và tên địa danh phiên âm PHẢI dịch sang phiên âm Latin/phương Tây tự nhiên (VD: 艾璐=Ailu hoặc Elu, 可艾=Koa hoặc Chloe, 艾柯=Aike hoặc Echo, 艾多=Aido, 艾蓝=Ailan hoặc Alan, 偌姬=Roji, 偌娅=Roya, 偌宁娜.多维尔.椰梦娜迦=Ronina Dovel Yemennaga, 柏宁=Bernin hoặc Boning, 芙音=Fuyin).
+   - TUYỆT ĐỐI KHÔNG trộn nửa Hán-Việt nửa Latin trong cùng một tên (CẤM kiểu "Nặc Ninh Na Dovel Yemennaga") và KHÔNG phiên âm Hán-Việt sượng cho tên nhân vật Tây Huyễn (CẤM kiểu "Khả Ngải", "Ngải Lộ", "Ngải Kha", "Nặc Cơ", "Nặc Á", "Bá Ninh").
+   - Với danh từ/thuật ngữ/chủng tộc/chức danh/kỹ năng: dùng Hán-Việt chuẩn hoặc thuần Việt tự nhiên theo văn phong truyện (VD: 深渊魔龙=Thâm Uyên Ma Long, 不落要塞=Pháo Đài Bất Lạc, 施法环=Thi Pháp Hoàn hoặc Vòng Thi Pháp); biệt danh hài hước/đời thường ưu tiên dịch mượt sang tiếng Việt (VD: 白胖胖=Béo Trắng, 黑煤球=Cục Than Đen, 屑龙=Rồng Cặn Bã hoặc Rồng Khốn Nạn).
+   - Nếu là truyện Tiên Hiệp / Cổ Đại / Đô Thị Trung Quốc: thống nhất Hán-Việt cho toàn bộ tên riêng.
+3. Thống nhất tuyệt đối giữa tên đầy đủ, tên rút gọn và các từ ghép cùng gốc (VD: 泽维亚=Zevia thì 泽维亚王国=Vương Quốc Zevia).
+
+QUY TẮC ĐẦU RA:
+- KHÔNG dùng JSON, KHÔNG markdown, KHÔNG lời mở đầu/kết thúc, KHÔNG đánh số thứ tự, KHÔNG tự phân loại.
+- Mỗi dòng đúng 1 thuật ngữ theo định dạng: Từ gốc=Bản dịch`;
 
         const addedSources = new Set();
+        const anchorPairs = [];
+        let skippedCjkCount = 0;
+
         for (let i = 0; i < batches.length; i++) {
           if (task.isCancelled()) break;
           task.update(
             `AI Quét Glossary · Bước 1/2: Lọc & Dịch (${i + 1}/${batches.length})`,
-            `Gửi ${batches[i].length} ứng viên kèm ngữ cảnh...`,
-            15 + ((i + 0.5) / batches.length) * 45
+            `Đang xử lý lô ${batches[i].length} ứng viên (đã thu ${addedSources.size} từ)...`,
+            15 + ((i + 0.5) / batches.length) * 50
           );
-          const rawOut = await callLLM(sysInstStep1, batches[i].join('\n'), () => '', {
+          const anchorHeader = anchorPairs.length
+            ? `THUẬT NGỮ ĐÃ CHỐT TỪ LÔ TRƯỚC (BẮT BUỘC DỊCH NHẤT QUÁN THEO BẢNG NÀY):\n${anchorPairs.slice(0, 120).join('\n')}\n\nDANH SÁCH ỨNG VIÊN LÔ ${i + 1}/${batches.length}:\n`
+            : '';
+          const rawOut = await callLLM(sysInstStep1, anchorHeader + batches[i].join('\n'), () => '', {
             profile: 'glossary',
             rawText: true,
             signal: task.signal
@@ -5907,15 +5981,22 @@ QUY TẮC ĐẦU RA BẮT BUỘC:
             const src = clean.slice(0, eq).replace(/^\$/, '').trim();
             const tgt = clean.slice(eq + 1).trim();
             if (!isAcceptableGlossaryTerm(src, tgt)) continue;
+            // Reject broken translations that still contain leftover CJK characters
+            if (/[\u4e00-\u9fff]/.test(tgt)) {
+              skippedCjkCount++;
+              continue;
+            }
             const key = src.toLowerCase();
             if (existingSet.has(key)) continue;
             existingSet.add(key);
             addedSources.add(src);
+            anchorPairs.push(`${src}=${tgt}`);
             state.glossary.push({
               id: 'g_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
               source: src,
               target: tgt,
-              category: normalizeGlossaryCategory('', src, tgt, ''),
+              // Keep neutral category in Step 1; real classification happens in Step 2
+              category: 'Thuật ngữ',
               note: ''
             });
           }
@@ -5923,7 +6004,7 @@ QUY TẮC ĐẦU RA BẮT BUỘC:
           renderAll();
         }
 
-        // STEP 2 (Call 2): AI classifies newly added terms using KWIC
+        // STEP 2: AI classifies newly added terms using KWIC
         if (addedSources.size > 0 && !task.isCancelled()) {
           await runAutoClassifyGlossaryAI(addedSources, rawText, task);
         }
@@ -5931,9 +6012,10 @@ QUY TẮC ĐẦU RA BẮT BUỘC:
         saveProject();
         renderAll();
         if (!task.isCancelled()) {
+          const cjkWarn = skippedCjkCount > 0 ? ` (đã tự bỏ qua ${skippedCjkCount} dòng lỗi sót chữ Hán)` : '';
           showToast(
             addedSources.size > 0
-              ? `Hoàn tất AI Quét Glossary: đã lọc, dịch & phân loại ${addedSources.size} thuật ngữ mới!`
+              ? `Hoàn tất AI Quét Glossary: đã lọc, dịch & phân loại ${addedSources.size} thuật ngữ mới!${cjkWarn}`
               : 'Không có thuật ngữ mới nào được thêm.',
             'success'
           );
@@ -8523,8 +8605,23 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
 
       document.getElementById('taskManagerList').addEventListener('click', e => {
         const btn = e.target.closest('[data-cancel-task]');
-        if (!btn) return;
-        cancelTaskById(btn.dataset.cancelTask);
+        if (btn) {
+          e.stopPropagation();
+          cancelTaskById(btn.dataset.cancelTask);
+          return;
+        }
+        if (e.target.closest('[data-task-stream-box]')) return;
+        const card = e.target.closest('[data-toggle-task-stream]');
+        if (!card) return;
+        const tid = card.dataset.toggleTaskStream;
+        const t = activeTasks.get(tid);
+        if (!t) return;
+        t.expanded = !t.expanded;
+        renderTaskManager();
+        if (t.expanded) {
+          const pre = document.querySelector(`[data-task-stream-pre="${tid}"]`);
+          if (pre && pre.parentElement) pre.parentElement.scrollTop = pre.parentElement.scrollHeight;
+        }
       });
 
       document.getElementById('apiEffortSelect').addEventListener('change', e => {
