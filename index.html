@@ -1331,7 +1331,7 @@
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Biểu thức Regex</label>
-          <input id="splitRegexInput" type="text" value="^[^\S\r\n]*(?:第[^\S\r\n]*[0-9０-９零一二三四五六七八九十百千万两〇壹贰叁肆伍陆柒捌玖拾佰仟萬]+[^\S\r\n]*(?:[章卷节话篇]|回(?!合))|(?:序章|序幕|楔子|引子|前言|番外|外传|尾声|终章|后记|感言)(?=$|[\s:：\-—·、。，【\[（(])).*$" class="w-full text-xs font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-2" />
+          <input id="splitRegexInput" type="text" value="^[^\S\r\n]*(?:(?:【[^】\r\n]{1,20}】|\[[^\]\r\n]{1,20}\]|(?:正文卷?|VIP卷|免费卷|公众卷|作品相关|外传|番外|前传|后传)|第[0-9０-９零一二三四五六七八九十百千万两〇]+[卷部篇辑](?:[^\S\r\n]+\S{1,20})?)[^\S\r\n]+)?(?:第[^\S\r\n]*[0-9０-９零一二三四五六七八九十百千万两〇壹贰叁肆伍陆柒捌玖拾佰仟萬]+[^\S\r\n]*(?:[章卷节话篇]|回(?!合))|(?:序章|序幕|楔子|引子|前言|番外|外传|尾声|终章|后记|感言)(?=$|[\s:：\-—·、。，【\[（(])).*$" class="w-full text-xs font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-2" />
         </div>
       </div>
 
@@ -11207,7 +11207,14 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           const line = (m[0] || '').trim();
           if (!line) return false;
           // Tránh nhận nhầm câu văn dài trong thân bài (vd: đoạn thoại/tự sự kết thúc bằng dấu chấm)
-          if (line.length > 80 && /[。！？…”』]$/.test(line)) return false;
+          if (line.length > 80 && /[。！？…”』][)）\s()]*$/.test(line)) return false;
+          // Tránh nhận nhầm lời tác giả / câu tự sự bắt đầu bằng "第X章" dính liền thân câu không có khoảng trắng/dấu ngăn (vd: "第四章还是会上传的晚一点...。()", "第一百章了，...")
+          const noSepMatch = line.match(/^第[^\S\r\n]*[0-9０-９零一二三四五六七八九十百千万两〇壹贰叁肆伍陆柒捌玖拾佰仟萬]+[^\S\r\n]*[章卷节话篇回]([^\s:：\-—·、，。！？【\[（(\r\n].*)$/);
+          if (noSepMatch) {
+            const tail = noSepMatch[1];
+            if (/。[”’』」)）\s()]*$/.test(tail)) return false;
+            if (/^(?:了[，。！？]|还是|已经|马上|可能|应该|大概|估计|暂时|本来|其实)/.test(tail)) return false;
+          }
           return true;
         });
       }
@@ -17344,7 +17351,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
 
       // Import file handling
       const presetRegexes = {
-        zh: '^[^\\S\\r\\n]*(?:第[^\\S\\r\\n]*[0-9０-９零一二三四五六七八九十百千万两〇壹贰叁肆伍陆柒捌玖拾佰仟萬]+[^\\S\\r\\n]*(?:[章卷节话篇]|回(?!合))|(?:序章|序幕|楔子|引子|前言|番外|外传|尾声|终章|后记|感言)(?=$|[\\s:：\\-—·、。，【\\[（(])).*$',
+        zh: '^[^\\S\\r\\n]*(?:(?:【[^】\\r\\n]{1,20}】|\\[[^\\]\\r\\n]{1,20}\\]|(?:正文卷?|VIP卷|免费卷|公众卷|作品相关|外传|番外|前传|后传)|第[0-9０-９零一二三四五六七八九十百千万两〇]+[卷部篇辑](?:[^\\S\\r\\n]+\\S{1,20})?)[^\\S\\r\\n]+)?(?:第[^\\S\\r\\n]*[0-9０-９零一二三四五六七八九十百千万两〇壹贰叁肆伍陆柒捌玖拾佰仟萬]+[^\\S\\r\\n]*(?:[章卷节话篇]|回(?!合))|(?:序章|序幕|楔子|引子|前言|番外|外传|尾声|终章|后记|感言)(?=$|[\\s:：\\-—·、。，【\\[（(])).*$',
         vi: '^[^\\S\\r\\n]*(?:(?:Chương|Hồi|Phần|Tiết)[^\\S\\r\\n]+[0-9IVXLCDM]+|(?:Lời mở đầu|Mở đầu|Văn án|Tựa|Ngoại truyện|Phiên ngoại|Vĩ thanh|Lời kết|Hậu ký)\\b).*$',
         en: '^[^\\S\\r\\n]*(?:(?:Chapter|Part|Episode|Act)[^\\S\\r\\n]+[0-9IVXLCDM]+|(?:Prologue|Epilogue|Interlude|Prelude|Afterword|Extra|Side Story)\\b).*$',
         unnumbered: '^[^\\S\\r\\n]*(?:#{1,3}[^\\S\\r\\n]+\\S.*|(?:={3,}|-{3,}|\\*{3,})[^\\S\\r\\n]*)$',
