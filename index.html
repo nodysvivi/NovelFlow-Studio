@@ -503,6 +503,9 @@
             <button id="btnNormalizeChapterChars" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-500/30 hover:bg-violet-500/25 flex items-center gap-1.5 transition" title="Chuẩn hoá trường Nhân vật xuất hiện cho các chương mà không gọi AI">
               <i data-lucide="users" class="w-3.5 h-3.5"></i> Chuẩn hoá nhân vật
             </button>
+            <button id="btnRunCharNotePass" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-teal-500/15 text-teal-700 dark:text-teal-300 border border-teal-500/30 hover:bg-teal-500/25 flex items-center gap-1.5 transition" title="Tự động tạo ghi chú ngắn cho các nhân vật chính/quan trọng đang trống note">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Tạo ghi chú nhân vật
+            </button>
             <button id="btnAddGlossaryRow" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1.5 transition">
               <i data-lucide="plus" class="w-3.5 h-3.5"></i> Thêm từ
             </button>
@@ -747,6 +750,9 @@
 
         <!-- ĐỢT 3: Rejected Suggestions Panel (collapsible) -->
         <div id="glossaryRejectedPanel" class="hidden rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 space-y-2 text-xs"></div>
+
+        <!-- Nhật ký cập nhật ghi chú Glossary (collapsible) -->
+        <div id="glossaryNoteLogPanel" class="hidden rounded-xl border border-teal-500/30 bg-teal-500/5 p-3 space-y-2 text-xs"></div>
 
         <!-- Multi-select Delete Bar (only visible when Xóa nhiều is active) -->
         <div id="glossaryBulkDeleteBar" class="hidden px-3 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 flex flex-wrap items-center justify-between gap-2">
@@ -1195,6 +1201,22 @@
                 <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/70 dark:border-slate-800">
                   <label for="settingMinCharacterMentions" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Số lần nhắc tối thiểu để tự nhận diện nhân vật trong chương:</label>
                   <input id="settingMinCharacterMentions" type="number" min="1" max="50" value="1" class="w-24 text-xs font-mono text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1" />
+                </div>
+              </div>
+
+              <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-2">
+                <label class="flex items-center justify-between gap-3 cursor-pointer">
+                  <div>
+                    <p class="text-xs font-semibold">Tự động tạo ghi chú nhân vật sau mỗi lô dịch</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Gọi pass gọn (dùng cấu hình Tự sửa nếu có) để bổ sung ghi chú cho nhân vật chính đang trống note; không ghi đè note cũ.</p>
+                  </div>
+                  <input id="settingAutoCharacterNotePass" type="checkbox" class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500 w-4 h-4 shrink-0" />
+                </label>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-200/70 dark:border-slate-800">
+                  <label for="settingNoteMinChapters" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Tối thiểu số chương xuất hiện:</label>
+                  <input id="settingNoteMinChapters" type="number" min="1" max="50" value="3" class="w-20 text-xs font-mono text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1" />
+                  <label for="settingNoteMaxPerRun" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Tối đa mỗi lượt:</label>
+                  <input id="settingNoteMaxPerRun" type="number" min="1" max="30" value="12" class="w-20 text-xs font-mono text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1" />
                 </div>
               </div>
             </div>
@@ -1765,6 +1787,22 @@
       </div>
       <div id="normalizeCharsModalBody" class="p-4 space-y-3 text-xs max-h-[70vh] overflow-y-auto"></div>
       <div id="normalizeCharsModalFooter" class="px-4 py-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <div id="modalCharNotePass" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+        <h3 class="text-sm font-bold flex items-center gap-2">
+          <i data-lucide="sparkles" class="w-4 h-4 text-teal-500"></i>
+          Tạo ghi chú nhân vật (Glossary)
+        </h3>
+        <button id="btnCloseCharNotePassModal" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="charNotePassModalBody" class="p-4 space-y-3 text-xs max-h-[70vh] overflow-y-auto"></div>
+      <div id="charNotePassModalFooter" class="px-4 py-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2"></div>
     </div>
   </div>
 
@@ -2484,6 +2522,10 @@ CÁCH GHI MỖI MỤC:
         autoBackupCounter: 0,
         characterDisplayMode: 'full',
         minCharacterMentions: 1,
+        autoCharacterNotePass: true,
+        noteMinChapters: 3,
+        noteMaxPerRun: 12,
+        glossaryNoteLogs: [],
         viewMode: 'side',
         readerPrefs: {
           fontSize: 18,
@@ -3405,6 +3447,9 @@ CÁCH GHI MỖI MỤC:
           autoBackupCounter: state.autoBackupCounter || 0,
           characterDisplayMode: state.characterDisplayMode || 'full',
           minCharacterMentions: Math.max(1, Number(state.minCharacterMentions) || 1),
+          autoCharacterNotePass: state.autoCharacterNotePass !== false,
+          noteMinChapters: Math.max(1, Number(state.noteMinChapters) || 3),
+          noteMaxPerRun: Math.max(1, Number(state.noteMaxPerRun) || 12),
           readerPrefs: state.readerPrefs,
           qaSettings: state.qaSettings,
           activeChapterId: state.activeChapterId
@@ -5306,18 +5351,57 @@ CÁCH GHI MỖI MỤC:
         story_genre: state.storyMeta.genre || undefined,
         story_premise: state.storyMeta.premise || undefined,
         suggested_new_terms_rules: GLOSSARY_RULES_SHORT,
-        glossary: glossaryForPayload.map(g => {
-          const aliases = getGlossaryAliases(g);
-          const gender = g.category === 'Nhân vật' ? normalizeGlossaryGender(g.gender, '', 'Nhân vật') : '';
-          return {
-            source: g.source,
-            ...(aliases.length ? { aliases } : {}),
-            target: g.target,
-            category: g.category,
-            ...(gender ? { gender } : {}),
-            note: g.note
-          };
-        }),
+        glossary: (() => {
+          const charIdx = buildCanonicalCharacterIndex(state.glossary);
+          let emptyCharCount = 0;
+          const mapped = glossaryForPayload.map(g => {
+            const aliases = getGlossaryAliases(g);
+            const gender = g.category === 'Nhân vật' ? normalizeGlossaryGender(g.gender, '', 'Nhân vật') : '';
+            const inh = g.category === 'Nhân vật' ? getInheritedGlossaryNoteInfo(g, state.glossary, charIdx) : { inheritedNote: '' };
+            const effectiveNote = String(g.note || '').trim() || inh.inheritedNote || '';
+            if (g.category === 'Nhân vật' && !effectiveNote) emptyCharCount++;
+            return {
+              source: g.source,
+              ...(aliases.length ? { aliases } : {}),
+              target: g.target,
+              category: g.category,
+              ...(gender ? { gender } : {}),
+              note: effectiveNote
+            };
+          });
+          _lastBatchEmptyCharNotesCount = emptyCharCount;
+          return mapped;
+        })(),
+        ...(() => {
+          const charIdx = buildCanonicalCharacterIndex(state.glossary);
+          const mentionsByCanon = new Map();
+          for (const ch of targetChapters) {
+            for (const d of detectKnownCharactersInChapter(ch, { index: charIdx })) {
+              const k = d.canonical.toLowerCase();
+              const prev = mentionsByCanon.get(k);
+              if (prev) prev.mentions += d.mentions;
+              else mentionsByCanon.set(k, { canonical: d.canonical, mentions: d.mentions });
+            }
+          }
+          const reqs = [];
+          const seenReq = new Set();
+          for (const g of glossaryForPayload) {
+            if (!g || g.category !== 'Nhân vật' || !g.target) continue;
+            if (g.id && charIdx.ambiguousById && charIdx.ambiguousById.has(g.id)) continue;
+            const inh = getInheritedGlossaryNoteInfo(g, state.glossary, charIdx);
+            const effectiveNote = String(g.note || '').trim() || inh.inheritedNote || '';
+            if (effectiveNote) continue;
+            const canonical = charIdx.resolve(g.target);
+            const cKey = canonical.toLowerCase();
+            if (seenReq.has(cKey)) continue;
+            seenReq.add(cKey);
+            const mInfo = mentionsByCanon.get(cKey);
+            reqs.push({ name: canonical, mentions: mInfo ? mInfo.mentions : 0 });
+          }
+          reqs.sort((a, b) => b.mentions - a.mentions);
+          const topReqs = reqs.slice(0, 8).map(r => r.name);
+          return topReqs.length ? { glossary_note_requests: topReqs } : {};
+        })(),
         ...(pronounLocksForPayload.length ? {
           pronoun_locks: pronounLocksForPayload.map(r => ({
             speaker: r.from,
@@ -5348,7 +5432,7 @@ CÁCH GHI MỖI MỤC:
               extra_characters: [`string (${CHARACTER_LIST_RULE})`],
               summary: 'string (2-4 concise sentences in target language for dynamic context)',
               suggested_new_terms: [{ source: 'string', target: 'string', category: 'string', gender: 'string (tùy chọn: nam/nữ nếu là Nhân vật và rõ giới tính)', note: 'string' }],
-              glossary_updates: [{ source: 'string (khớp chính xác source đã có trong glossary đầu vào)', category: 'string (chỉ điền nếu phân loại cũ sai hoặc đang là Thuật ngữ chung)', note: 'string (1-2 câu ngắn gọn; CHỈ trả về mục này khi mục đó chưa có ghi chú mà chương này giải thích, HOẶC có biến cố mới làm ghi chú cũ lỗi thời — KHÔNG viết lại ghi chú đang đúng, KHÔNG đổi target)' }],
+              glossary_updates: [{ source: 'string (khớp source trong glossary đầu vào)', category: 'string (chỉ điền nếu phân loại cũ sai hoặc đang là Thuật ngữ chung)', note: 'string (Nếu mục này — nhất là Nhân vật và các tên trong glossary_note_requests — chưa có ghi chú và chương này cho đủ thông tin, điền 1 câu ngắn ≤ 15 từ: vai trò/quan hệ/loài/hình thái. Chỉ ghi lại mục đã có ghi chú khi có biến cố làm ghi chú cũ sai. KHÔNG đổi target.)' }],
               ...(state.autoAddPronouns ? {
                 suggested_new_pronouns: [{ from: 'string (TÊN ĐẦY ĐỦ chuẩn theo Glossary của speaker)', to: 'string (TÊN ĐẦY ĐỦ chuẩn theo Glossary của listener)', self: 'string (tự xưng, VD: tôi, ta)', address: 'string (BẮT BUỘC có đại từ chung; nếu có danh xưng ghi dạng "đại từ chung / danh xưng", VD: "cô / tiểu thư Louisa", "ngài / Giáo sĩ Augus", "huynh / Lâm sư huynh", "ngài / Lão tổ")', note: 'string (chức danh/biệt danh nhận diện, VD: "Lão giáo sĩ / Giáo sĩ", "Chưởng môn / Sư tôn")' }]
               } : {})
@@ -5695,6 +5779,324 @@ CÁCH GHI MỖI MỤC:
         }
       }
       return null;
+    }
+
+    // BƯỚC 1: Nhật ký chẩn đoán cập nhật ghi chú Glossary (tối đa 200 bản ghi)
+    let _lastBatchEmptyCharNotesCount = 0;
+    const MAX_GLOSSARY_NOTE_LOGS = 200;
+
+    function appendGlossaryNoteLog(entry) {
+      if (!state) return;
+      if (!Array.isArray(state.glossaryNoteLogs)) state.glossaryNoteLogs = [];
+      state.glossaryNoteLogs.unshift({
+        ts: Date.now(),
+        ...entry
+      });
+      if (state.glossaryNoteLogs.length > MAX_GLOSSARY_NOTE_LOGS) {
+        state.glossaryNoteLogs.length = MAX_GLOSSARY_NOTE_LOGS;
+      }
+    }
+
+    // BƯỚC 2: Chuẩn hoá và nới khớp source CHỈ cho đường áp dụng glossary_updates
+    function normalizeGlossaryMatchKey(raw) {
+      let s = String(raw || '').normalize('NFKC').trim();
+      s = s.replace(/^['"「『《【(\[]+|['"」』》】)\]]+$/g, '').trim();
+      s = s.replace(/\s+/g, ' ');
+      s = s.replace(/\s*[.·•・．]+\s*/g, '.');
+      return s.toLowerCase();
+    }
+
+    function findGlossaryForUpdate(glossaryList, rawSource) {
+      const list = Array.isArray(glossaryList) ? glossaryList : [];
+      const raw = String(rawSource || '').trim();
+      if (!raw) return { item: null, matchType: 'none', ambiguous: [] };
+
+      // 1. Khớp chính xác như cũ (source + alias)
+      const exact = findGlossaryByAnySource(list, raw);
+      if (exact) return { item: exact, matchType: 'exact', ambiguous: [] };
+
+      // 2. Chuẩn hoá NFKC, bỏ ngoặc, quy dấu chấm . / · / ・ / • / ． về cùng ký tự
+      const normKey = normalizeGlossaryMatchKey(raw);
+      if (normKey) {
+        const normMatches = [];
+        for (const g of list) {
+          const srcs = getGlossarySources(g);
+          if (srcs.some(s => normalizeGlossaryMatchKey(s) === normKey)) {
+            normMatches.push(g);
+          }
+        }
+        if (normMatches.length === 1) {
+          return { item: normMatches[0], matchType: 'normalized', ambiguous: [] };
+        }
+        if (normMatches.length > 1) {
+          return { item: null, matchType: 'ambiguous', ambiguous: normMatches.map(g => g.source) };
+        }
+      }
+
+      // 3. Khớp theo target (không phân biệt hoa thường) nếu duy nhất 1 mục
+      const targetLow = raw.replace(/\s+/g, ' ').toLowerCase();
+      const targetMatches = list.filter(g => {
+        const t = String(g?.target || '').replace(/\s+/g, ' ').trim().toLowerCase();
+        return t && (t === targetLow || normalizeGlossaryMatchKey(t) === normKey);
+      });
+      if (targetMatches.length === 1) {
+        return { item: targetMatches[0], matchType: 'target', ambiguous: [] };
+      }
+      if (targetMatches.length > 1) {
+        return { item: null, matchType: 'ambiguous', ambiguous: targetMatches.map(g => g.source) };
+      }
+
+      return { item: null, matchType: 'none', ambiguous: [] };
+    }
+
+    // BƯỚC 4: Dùng chung ghi chú giữa mục tên ngắn và mục tên đầy đủ (không ghi đè, không kế thừa khi mơ hồ)
+    function resolveCanonicalGlossaryFullEntry(g, glossaryList = state.glossary, charIndex = null) {
+      if (!g || g.category !== 'Nhân vật') return null;
+      const idx = charIndex || buildCanonicalCharacterIndex(glossaryList);
+      if (g.id && idx.ambiguousById && idx.ambiguousById.has(g.id)) return null;
+      const target = String(g.target || '').replace(/\s+/g, ' ').trim();
+      if (!target) return null;
+      const canonical = idx.resolve(target);
+      if (!canonical || canonical.toLowerCase() === target.toLowerCase()) return null;
+      const cLow = canonical.toLowerCase();
+      return (glossaryList || []).find(item =>
+        item && item !== g && item.category === 'Nhân vật' &&
+        String(item.target || '').replace(/\s+/g, ' ').trim().toLowerCase() === cLow
+      ) || null;
+    }
+
+    function getInheritedGlossaryNoteInfo(g, glossaryList = state.glossary, charIndex = null) {
+      if (!g || g.category !== 'Nhân vật') return { inheritedNote: '', fromTarget: '', fullEntry: null };
+      const ownNote = String(g.note || '').trim();
+      const fullEntry = resolveCanonicalGlossaryFullEntry(g, glossaryList, charIndex);
+      if (ownNote || !fullEntry) return { inheritedNote: '', fromTarget: '', fullEntry };
+      const fullNote = String(fullEntry.note || '').trim();
+      if (!fullNote) return { inheritedNote: '', fromTarget: '', fullEntry };
+      return { inheritedNote: fullNote, fromTarget: fullEntry.target, fullEntry };
+    }
+
+    // BƯỚC 3: Thu thập ứng viên và chạy pass tạo ghi chú nhân vật do code kích hoạt
+    function collectCharacterNoteCandidates(opts = {}) {
+      const glossaryList = opts.glossary || state.glossary || [];
+      const chapters = opts.chapters || state.chapters || [];
+      const minChapters = Math.max(1, Number(opts.minChapters ?? state.noteMinChapters) || 3);
+      const maxPerRun = Math.max(1, Number(opts.maxPerRun ?? state.noteMaxPerRun) || 12);
+      const charIndex = buildCanonicalCharacterIndex(glossaryList);
+
+      const translatedChapters = chapters.filter(ch =>
+        ch && (ch.status === 'translated' || (Array.isArray(ch.paragraphs) && ch.paragraphs.some(p => p && p.text && p.text.trim())))
+      );
+      if (!translatedChapters.length) return [];
+
+      // Map canonicalLower -> { fullEntry, anyEntry, short, gender, chapters: [] }
+      const entryByCanon = new Map();
+      for (const g of glossaryList) {
+        if (!g || g.category !== 'Nhân vật' || !g.target) continue;
+        const target = String(g.target).replace(/\s+/g, ' ').trim();
+        if (!target) continue;
+        // Bỏ qua mục mơ hồ thật
+        if (g.id && charIndex.ambiguousById && charIndex.ambiguousById.has(g.id)) continue;
+        const canonical = charIndex.resolve(target);
+        const cLow = canonical.toLowerCase();
+        const isExactCanonical = target.toLowerCase() === cLow;
+        let rec = entryByCanon.get(cLow);
+        if (!rec) {
+          rec = {
+            canonical,
+            short: charIndex.getShortName(canonical) || canonical,
+            gender: charIndex.getGender(canonical) || '',
+            targetEntry: g,
+            isExactCanonical,
+            chapters: []
+          };
+          entryByCanon.set(cLow, rec);
+        } else if (isExactCanonical && !rec.isExactCanonical) {
+          rec.targetEntry = g;
+          rec.isExactCanonical = true;
+        }
+      }
+
+      // Đếm số chương đã dịch có nhân vật (dùng detectKnownCharactersInChapter đã cache)
+      for (let i = 0; i < translatedChapters.length; i++) {
+        const ch = translatedChapters[i];
+        const detected = detectKnownCharactersInChapter(ch, { index: charIndex, glossary: opts.glossary });
+        const seenInCh = new Set();
+        for (const d of detected) {
+          const cLow = d.canonical.toLowerCase();
+          if (seenInCh.has(cLow)) continue;
+          seenInCh.add(cLow);
+          const rec = entryByCanon.get(cLow);
+          if (rec) rec.chapters.push(ch);
+        }
+        // Cũng kiểm tra ch.characters phòng trường hợp tên xuất hiện trong bản dịch
+        if (Array.isArray(ch.characters)) {
+          for (const nm of ch.characters) {
+            const cLow = charIndex.resolve(nm).toLowerCase();
+            if (seenInCh.has(cLow)) continue;
+            seenInCh.add(cLow);
+            const rec = entryByCanon.get(cLow);
+            if (rec) rec.chapters.push(ch);
+          }
+        }
+      }
+
+      const candidates = [];
+      for (const rec of entryByCanon.values()) {
+        if (rec.chapters.length < minChapters) continue;
+        // Chỉ chọn mục có note rỗng (không ghi đè note người dùng đã có)
+        if (String(rec.targetEntry?.note || '').trim()) continue;
+        candidates.push(rec);
+      }
+
+      candidates.sort((a, b) => b.chapters.length - a.chapters.length || a.canonical.localeCompare(b.canonical, 'vi'));
+      const top = candidates.slice(0, maxPerRun);
+
+      // Rút trích tối đa 6 chương gần nhất (title + summary) và tối đa 4 câu bản dịch chứa tên (≤ 160 ký tự/câu)
+      return top.map(rec => {
+        const recentChs = rec.chapters.slice(-6).map(ch => ({
+          title: ch.translatedTitle || ch.title || '',
+          summary: String(ch.summary || '').trim().slice(0, 260)
+        }));
+        const sentences = [];
+        const needles = [rec.canonical, rec.short].filter(Boolean).map(s => s.toLowerCase());
+        for (let ci = rec.chapters.length - 1; ci >= 0 && sentences.length < 4; ci--) {
+          const ch = rec.chapters[ci];
+          for (const p of (ch.paragraphs || [])) {
+            if (sentences.length >= 4) break;
+            const txt = String(p?.text || '').trim();
+            if (!txt) continue;
+            const low = txt.toLowerCase();
+            if (needles.some(n => low.includes(n))) {
+              const clipped = txt.length > 160 ? txt.slice(0, 157).trim() + '...' : txt;
+              if (!sentences.includes(clipped)) sentences.push(clipped);
+            }
+          }
+        }
+        return {
+          name: rec.canonical,
+          short_form: rec.short,
+          ...(rec.gender ? { gender: rec.gender } : {}),
+          chapterCount: rec.chapters.length,
+          targetEntry: rec.targetEntry,
+          recent_chapters: recentChs,
+          sample_sentences: sentences
+        };
+      });
+    }
+
+    async function runCharacterNotePass(opts = {}) {
+      const candidates = opts.candidates || collectCharacterNoteCandidates(opts);
+      if (!candidates.length) {
+        if (opts.manual) showToast('Không có nhân vật nào đủ điều kiện (note trống & đạt ngưỡng chương) để tạo ghi chú.', 'info');
+        return { updated: [], skipped: [], aborted: false, error: null };
+      }
+
+      const signal = opts.signal || null;
+      if (signal && signal.aborted) {
+        return { updated: [], skipped: [], aborted: true, error: null };
+      }
+
+      if (opts.manual) {
+        try {
+          if (typeof createProjectSnapshotInIDB === 'function') {
+            await createProjectSnapshotInIDB(`Trước khi tạo ghi chú nhân vật (${candidates.length} nhân vật)`);
+          }
+        } catch (snapErr) {
+          console.warn('Snapshot before char note pass failed:', snapErr);
+        }
+      }
+
+      const targetLang = state.storyMeta?.targetLang || 'Tiếng Việt';
+      const systemInstruction = `Bạn là biên tập viên thuật ngữ tiểu thuyết sang ${targetLang}.
+NHIỆM VỤ: Tạo ghi chú cực ngắn (TỐI ĐA 15 TỪ ${targetLang}/mục) cho từng nhân vật trong danh sách dựa DUY NHẤT trên dữ kiện đã cung cấp (tiêu đề, tóm tắt chương và câu mẫu).
+QUY TẮC BẮT BUỘC:
+1. Khách quan, nêu rõ vai trò / quan hệ / loài / hình thái (VD: "Nhân vật chính, lục sồ long trọng sinh, tính cách lươn lẹo.").
+2. CẤM tiết lộ diễn biến chưa xảy ra, CẤM suy đoán ngoài dữ kiện đã gửi.
+3. Nếu dữ kiện chưa đủ, bỏ qua nhân vật đó.
+4. Chỉ trả về JSON thuần theo schema: {"notes":[{"name":"Tên chuẩn khớp input","note":"Ghi chú ≤ 15 từ"}]}.`;
+
+      const userPayload = {
+        task: 'CHARACTER_NOTE_PASS',
+        target_language: targetLang,
+        characters: candidates.map(c => ({
+          name: c.name,
+          short_form: c.short_form,
+          ...(c.gender ? { gender: c.gender } : {}),
+          recent_chapters: c.recent_chapters,
+          sample_sentences: c.sample_sentences
+        })),
+        required_output_json_schema: {
+          notes: [{ name: 'string (khớp chính xác name trong input)', note: 'string (≤ 15 từ, khách quan)' }]
+        }
+      };
+
+      try {
+        const result = await callLLM(
+          systemInstruction,
+          JSON.stringify(userPayload, null, 2),
+          () => ({ notes: candidates.map(c => ({ name: c.name, note: `Nhân vật xuất hiện trong ${c.chapterCount} chương.` })) }),
+          { profile: opts.profile || 'autofix', signal }
+        );
+        if (signal && signal.aborted) {
+          return { updated: [], skipped: [], aborted: true, error: null };
+        }
+
+        const charIndex = buildCanonicalCharacterIndex(state.glossary);
+        const notesList = Array.isArray(result?.notes) ? result.notes : [];
+        const updated = [];
+        const skipped = [];
+
+        for (const item of notesList) {
+          const rawName = String(item?.name || '').trim();
+          const rawNote = String(item?.note || '').replace(/\s+/g, ' ').trim();
+          if (!rawName || !rawNote) continue;
+          const canonical = charIndex.resolve(rawName);
+          const match = findGlossaryForUpdate(state.glossary, canonical);
+          let targetG = match.item;
+          if (targetG) {
+            const fullEntry = resolveCanonicalGlossaryFullEntry(targetG, state.glossary, charIndex);
+            if (fullEntry) targetG = fullEntry;
+          }
+          if (!targetG) {
+            skipped.push({ name: rawName, reason: 'Không tìm thấy mục Glossary' });
+            continue;
+          }
+          // Không ghi đè note đã có (bảo vệ note người dùng sửa tay)
+          if (String(targetG.note || '').trim()) {
+            skipped.push({ name: targetG.target, reason: 'Đã có ghi chú' });
+            continue;
+          }
+          const words = rawNote.split(/\s+/);
+          targetG.note = words.length > 22 ? words.slice(0, 22).join(' ') : rawNote;
+          updated.push({ name: targetG.target, source: targetG.source, note: targetG.note });
+        }
+
+        if (updated.length > 0) {
+          saveProject();
+          if (activeTabName === 'glossary') renderGlossaryTable();
+        }
+        appendGlossaryNoteLog({
+          chapterId: 'note_pass',
+          chapterTitle: opts.manual ? 'Pass ghi chú thủ công' : 'Pass ghi chú tự động sau lô',
+          received: notesList.length,
+          applied: updated.length,
+          skippedUnmatched: skipped.filter(s => s.reason.includes('Không tìm thấy')).length,
+          unmatchedSources: [],
+          skippedAmbiguous: 0,
+          ambiguousSources: [],
+          skippedSame: skipped.filter(s => s.reason.includes('Đã có')).length,
+          activeEmptyCharNotes: candidates.length,
+          status: updated.length > 0 ? 'ok' : 'none'
+        });
+
+        return { updated, skipped, aborted: false, error: null };
+      } catch (err) {
+        const aborted = Boolean((signal && signal.aborted) || (typeof isTranslateAbortError === 'function' && isTranslateAbortError(err, signal)));
+        if (!aborted) {
+          showToast(`Pass tạo ghi chú nhân vật gặp lỗi (bản dịch vẫn an toàn): ${err?.message || 'Lỗi AI'}`, 'warn');
+        }
+        return { updated: [], skipped: [], aborted, error: err };
+      }
     }
 
     function mergeGlossaryDuplicateTarget(targetLowerKey, glossaryList = null) {
@@ -6729,28 +7131,74 @@ CÁCH GHI MỖI MỤC:
           newTerms++;
         }
       }
-      if (Array.isArray(resCh.glossary_updates)) {
-        for (const upd of resCh.glossary_updates) {
+      {
+        const updatesArr = Array.isArray(resCh.glossary_updates) ? resCh.glossary_updates : [];
+        const charIdxUpd = buildCanonicalCharacterIndex(state.glossary);
+        let updApplied = 0;
+        let updSkippedSame = 0;
+        const unmatchedSources = [];
+        const ambiguousSources = [];
+
+        for (const upd of updatesArr) {
           const src = String(upd?.source || '').trim();
           if (!src) continue;
-          const existing = findGlossaryByAnySource(state.glossary, src);
-          if (!existing) continue;
+          const found = findGlossaryForUpdate(state.glossary, src);
+          if (found.matchType === 'ambiguous') {
+            ambiguousSources.push(src);
+            continue;
+          }
+          if (!found.item) {
+            unmatchedSources.push(src);
+            continue;
+          }
+          const existing = found.item;
+          let itemChanged = false;
           const newNote = String(upd.note || '').trim();
-          if (newNote && newNote !== existing.note) {
-            existing.note = newNote;
+          if (newNote) {
+            // BƯỚC 4: Nếu khớp mục tên ngắn của nhân vật có mục đầy đủ chuẩn, ghi vào mục đầy đủ
+            const fullTarget = resolveCanonicalGlossaryFullEntry(existing, state.glossary, charIdxUpd);
+            const noteDest = fullTarget || existing;
+            if (newNote !== String(noteDest.note || '').trim()) {
+              noteDest.note = newNote;
+              itemChanged = true;
+            } else {
+              updSkippedSame++;
+            }
           }
           const newCatRaw = String(upd.category || '').trim();
           if (newCatRaw) {
             const normCat = normalizeGlossaryCategory(newCatRaw, existing.source, existing.target, existing.note);
             if (normCat && normCat !== existing.category) {
               existing.category = normCat;
+              itemChanged = true;
             }
           }
           if (existing.category === 'Nhân vật') {
             const infG = normalizeGlossaryGender(upd.gender, newNote || existing.note, 'Nhân vật');
-            if (infG && !existing.gender) existing.gender = infG;
+            if (infG && !existing.gender) {
+              existing.gender = infG;
+              itemChanged = true;
+            }
           }
+          if (itemChanged) updApplied++;
         }
+
+        const activeEmptyCharNotes = typeof opts.activeEmptyCharNotes === 'number'
+          ? opts.activeEmptyCharNotes
+          : _lastBatchEmptyCharNotesCount;
+        appendGlossaryNoteLog({
+          chapterId: ch.id,
+          chapterTitle: ch.translatedTitle || ch.title || ch.id,
+          received: updatesArr.length,
+          applied: updApplied,
+          skippedUnmatched: unmatchedSources.length,
+          unmatchedSources: unmatchedSources.slice(0, 10),
+          skippedAmbiguous: ambiguousSources.length,
+          ambiguousSources: ambiguousSources.slice(0, 10),
+          skippedSame: updSkippedSame,
+          activeEmptyCharNotes,
+          status: updatesArr.length === 0 ? 'none' : (updApplied > 0 ? 'ok' : 'unmatched')
+        });
       }
       if (state.autoAddPronouns && Array.isArray(resCh.suggested_new_pronouns)) {
         state.pronounRules = Array.isArray(state.pronounRules) ? state.pronounRules : [];
@@ -8326,6 +8774,23 @@ CÁCH GHI MỖI MỤC:
             }
           } catch (fxErr) {
             fixMsg = '';
+          }
+        }
+
+        // BƯỚC 3: Pass tự động tạo ghi chú cho nhân vật chính đạt ngưỡng (không làm hỏng luồng dịch nếu lỗi)
+        if (state.autoCharacterNotePass !== false && completedIds.length > 0 && !isTranslateAbortError(null, taskRef.signal)) {
+          try {
+            const noteCands = collectCharacterNoteCandidates();
+            if (noteCands.length > 0) {
+              await runCharacterNotePass({
+                candidates: noteCands,
+                profile: 'autofix',
+                signal: taskRef.signal,
+                manual: false
+              });
+            }
+          } catch (notePassErr) {
+            console.warn('Auto character note pass error:', notePassErr);
           }
         }
 
@@ -12131,9 +12596,11 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         if (collisionMap.has(g.id)) dupTargetGroups.add(String(g.target || '').trim().toLowerCase());
       }
       const rejectedList = Array.isArray(state.rejectedGlossarySuggestions) ? state.rejectedGlossarySuggestions : [];
+      const noteLogList = Array.isArray(state.glossaryNoteLogs) ? state.glossaryNoteLogs : [];
+      const noteLogEl = document.getElementById('glossaryNoteLogPanel');
 
       if (insightsEl) {
-        if (!state.glossary.length && !rejectedList.length) {
+        if (!state.glossary.length && !rejectedList.length && !noteLogList.length) {
           insightsEl.classList.add('hidden');
         } else {
           insightsEl.classList.remove('hidden');
@@ -12155,11 +12622,44 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           if (rejectedList.length > 0) {
             statusParts.push(`<button type="button" id="btnToggleRejectedGlossary" class="px-2 py-1 rounded-lg font-medium border border-amber-500/30 bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 transition">Đề xuất bị loại: <strong class="font-mono">${rejectedList.length}</strong></button>`);
           }
+          if (noteLogList.length > 0) {
+            statusParts.push(`<button type="button" id="btnToggleGlossaryNoteLog" class="px-2 py-1 rounded-lg font-medium border border-teal-500/30 bg-teal-500/10 text-teal-700 dark:text-teal-300 hover:bg-teal-500/20 transition">Nhật ký ghi chú: <strong class="font-mono">${noteLogList.length}</strong></button>`);
+          }
           const rightActions = [];
           if (statsReady && zeroCount > 0) {
             rightActions.push(`<button type="button" id="btnOpenDeleteZeroGlossary" class="px-2.5 py-1 rounded-lg font-semibold bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/30 hover:bg-rose-500/25 transition">Xóa hàng loạt mục 0 lần (${zeroCount})</button>`);
           }
           insightsEl.innerHTML = `<div class="flex flex-wrap items-center gap-1.5">${statusParts.join('')}</div><div class="flex flex-wrap items-center gap-1.5">${rightActions.join('')}</div>`;
+        }
+      }
+
+      if (noteLogEl) {
+        if (!noteLogList.length || !window._glossaryNoteLogOpen) {
+          noteLogEl.classList.add('hidden');
+        } else {
+          noteLogEl.classList.remove('hidden');
+          noteLogEl.innerHTML = `
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-semibold text-teal-700 dark:text-teal-300">Nhật ký cập nhật ghi chú (${noteLogList.length} bản ghi gần nhất)</span>
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="btnClearGlossaryNoteLogs" class="px-2 py-0.5 rounded-lg text-[11px] text-rose-600 dark:text-rose-400 hover:bg-rose-500/10">Xoá log</button>
+                <button type="button" id="btnCloseGlossaryNoteLog" class="px-2 py-0.5 rounded-lg text-[11px] border border-slate-300 dark:border-slate-700">Ẩn</button>
+              </div>
+            </div>
+            <div class="space-y-1.5 max-h-56 overflow-y-auto">
+              ${noteLogList.slice(0, 40).map(lg => `
+                <div class="px-2.5 py-1.5 rounded-lg bg-white dark:bg-slate-900 border border-teal-500/20 text-[11px] space-y-0.5">
+                  <div class="flex flex-wrap items-center justify-between gap-1">
+                    <span class="font-semibold text-slate-700 dark:text-slate-200">${escapeHtml(lg.chapterTitle || lg.chapterId)}</span>
+                    <span class="font-mono text-[10px] text-slate-400">NV trống note: ${lg.activeEmptyCharNotes ?? 0}</span>
+                  </div>
+                  ${lg.received === 0
+                    ? `<p class="text-slate-500">Không có cập nhật (AI trả 0 glossary_updates).</p>`
+                    : `<p class="text-slate-600 dark:text-slate-300">Nhận: <strong>${lg.received}</strong> · Áp dụng: <strong class="text-emerald-600 dark:text-emerald-400">${lg.applied}</strong> · Trùng cũ: ${lg.skippedSame || 0} · Không khớp: <strong class="${(lg.skippedUnmatched || 0) > 0 ? 'text-rose-500' : ''}">${lg.skippedUnmatched || 0}</strong>${(lg.skippedAmbiguous || 0) > 0 ? ` · Mơ hồ: <strong class="text-amber-600">${lg.skippedAmbiguous}</strong>` : ''}</p>`}
+                  ${Array.isArray(lg.unmatchedSources) && lg.unmatchedSources.length ? `<p class="text-rose-600 dark:text-rose-400 font-mono">Không khớp: ${escapeHtml(lg.unmatchedSources.join(', '))}</p>` : ''}
+                  ${Array.isArray(lg.ambiguousSources) && lg.ambiguousSources.length ? `<p class="text-amber-600 dark:text-amber-400 font-mono">Mơ hồ: ${escapeHtml(lg.ambiguousSources.join(', '))}</p>` : ''}
+                </div>`).join('')}
+            </div>`;
         }
       }
 
@@ -12280,6 +12780,11 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         const ambInfo = ambiguousCharMap.get(g.id) || null;
         const hasAmbiguous = Boolean(ambInfo);
         const ambiguousMsg = ambInfo ? ambInfo.message : '';
+        const inhInfo = g.category === 'Nhân vật' ? getInheritedGlossaryNoteInfo(g, state.glossary, canonicalCharIndex) : { inheritedNote: '', fromTarget: '' };
+        const hasInheritedNote = Boolean(inhInfo.inheritedNote);
+        const inheritedBadge = hasInheritedNote
+          ? `<span data-g-inherited="1" title="Kế thừa từ ${escapeHtml(inhInfo.fromTarget)}: ${escapeHtml(inhInfo.inheritedNote)}" class="shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-teal-500/15 text-teal-700 dark:text-teal-300 border border-teal-500/30 cursor-help">kế thừa</span>`
+          : '';
         const aliases = getGlossaryAliases(g);
         const stat = occTotals.get(g.id);
         const occCount = stat ? stat.count : 0;
@@ -12303,6 +12808,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
               <span class="text-slate-400 text-[11px] sm:text-xs shrink-0">=</span>
               <input data-g-id="${g.id}" data-g-field="target" type="text" value="${escapeHtml(g.target)}" placeholder="Bản dịch chuẩn..." class="flex-1 min-w-[64px] bg-slate-50/70 dark:bg-slate-950/60 border border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-indigo-500 rounded-lg px-2 py-1 text-xs sm:text-sm font-semibold text-indigo-600 dark:text-indigo-400 focus:outline-none" />
               ${genderBadge}
+              ${inheritedBadge}
               ${statBadge}
               ${hasConflict ? `<span data-g-conflict="1" title="${escapeHtml(conflictMsg)}" class="shrink-0 p-1 sm:px-1.5 sm:py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40 flex items-center gap-1 cursor-help"><svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span class="hidden lg:inline max-w-[140px] truncate">${escapeHtml(conflictMsg)}</span></span>` : ''}
               ${hasAmbiguous ? `<span data-g-ambiguous="1" title="${escapeHtml(ambiguousMsg)}" class="shrink-0 p-1 sm:px-1.5 sm:py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40 flex items-center gap-1 cursor-help"><svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span class="hidden lg:inline max-w-[160px] truncate">${escapeHtml(ambiguousMsg)}</span></span>` : ''}
@@ -12316,12 +12822,12 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
               </button>
             </div>
-            ${isExpanded ? buildGlossaryDetailPanelHtml(g, collisionMsg, conflictMsg, ambiguousMsg) : ''}
+            ${isExpanded ? buildGlossaryDetailPanelHtml(g, collisionMsg, conflictMsg, ambiguousMsg, inhInfo) : ''}
           </div>`;
       }).join('');
     }
 
-    function buildGlossaryDetailPanelHtml(g, collisionMsg = '', conflictMsg = '', ambiguousMsg = '') {
+    function buildGlossaryDetailPanelHtml(g, collisionMsg = '', conflictMsg = '', ambiguousMsg = '', inhInfo = null) {
       const colBanner = collisionMsg
         ? `<div class="px-2.5 py-1.5 rounded-lg text-[11px] bg-indigo-500/10 border border-indigo-500/30 text-indigo-700 dark:text-indigo-300 font-medium flex items-center justify-between gap-2"><span>⚠ ${escapeHtml(collisionMsg)}</span><button type="button" data-g-merge-target="${escapeHtml(String(g.target || '').trim().toLowerCase())}" class="px-2 py-0.5 rounded bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold">Gộp thành alias</button></div>`
         : '';
@@ -12331,6 +12837,9 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       const ambBanner = ambiguousMsg
         ? `<div class="px-2.5 py-1.5 rounded-lg text-[11px] bg-amber-500/15 border border-amber-500/40 text-amber-700 dark:text-amber-300 font-medium">⚠ ${escapeHtml(ambiguousMsg)}</div>`
         : '';
+      const inhBanner = (inhInfo && inhInfo.inheritedNote)
+        ? `<div class="px-2.5 py-1.5 rounded-lg text-[11px] bg-teal-500/10 border border-teal-500/30 text-teal-700 dark:text-teal-300 font-medium">Kế thừa từ <strong>${escapeHtml(inhInfo.fromTarget)}</strong>: ${escapeHtml(inhInfo.inheritedNote)} <span class="opacity-70">(nhập ghi chú riêng bên dưới nếu muốn ghi đè)</span></div>`
+        : '';
       const aliasesStr = getGlossaryAliases(g).join(', ');
       const showGender = g.category === 'Nhân vật';
       const curGender = g.gender || '';
@@ -12338,6 +12847,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         <div data-g-detail="1" class="px-3 pb-3 pt-2 border-t border-slate-200/70 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 space-y-2">
           ${confBanner}
           ${ambBanner}
+          ${inhBanner}
           ${colBanner}
           <div class="flex flex-wrap items-center gap-3">
             <div class="flex items-center gap-2">
@@ -12567,6 +13077,12 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       if (charDispEl) charDispEl.value = state.characterDisplayMode === 'short' ? 'short' : 'full';
       const minMentionsEl = document.getElementById('settingMinCharacterMentions');
       if (minMentionsEl) minMentionsEl.value = Math.max(1, Number(state.minCharacterMentions) || 1);
+      const autoNoteEl = document.getElementById('settingAutoCharacterNotePass');
+      if (autoNoteEl) autoNoteEl.checked = state.autoCharacterNotePass !== false;
+      const noteMinChEl = document.getElementById('settingNoteMinChapters');
+      if (noteMinChEl) noteMinChEl.value = Math.max(1, Number(state.noteMinChapters) || 3);
+      const noteMaxRunEl = document.getElementById('settingNoteMaxPerRun');
+      if (noteMaxRunEl) noteMaxRunEl.value = Math.max(1, Number(state.noteMaxPerRun) || 12);
     }
 
     function renderGlossaryDiffModal() {
@@ -14205,6 +14721,11 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           renderGlossaryTable();
           return;
         }
+        if (e.target.closest('#btnToggleGlossaryNoteLog')) {
+          window._glossaryNoteLogOpen = !window._glossaryNoteLogOpen;
+          renderGlossaryTable();
+          return;
+        }
         if (e.target.closest('#btnOpenDeleteZeroGlossary')) {
           const zeroItems = state.glossary.filter(g => ((_glossaryOccCache.totals.get(g.id)?.count) || 0) === 0);
           if (!zeroItems.length) {
@@ -15245,6 +15766,94 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         document.getElementById('modalNormalizeChars')?.classList.add('hidden');
       });
 
+      document.getElementById('glossaryNoteLogPanel')?.addEventListener('click', (e) => {
+        if (e.target.closest('#btnClearGlossaryNoteLogs')) {
+          state.glossaryNoteLogs = [];
+          window._glossaryNoteLogOpen = false;
+          saveProject();
+          renderGlossaryTable();
+          showToast('Đã xóa nhật ký cập nhật ghi chú.', 'info');
+        } else if (e.target.closest('#btnCloseGlossaryNoteLog')) {
+          window._glossaryNoteLogOpen = false;
+          renderGlossaryTable();
+        }
+      });
+
+      let _manualCharNoteAbort = null;
+      function openCharNotePassModal() {
+        const candidates = collectCharacterNoteCandidates();
+        const modal = document.getElementById('modalCharNotePass');
+        const body = document.getElementById('charNotePassModalBody');
+        const footer = document.getElementById('charNotePassModalFooter');
+        if (!modal || !body || !footer) return;
+        if (!candidates.length) {
+          body.innerHTML = `<p class="text-slate-600 dark:text-slate-300">Không tìm thấy nhân vật nào đang trống ghi chú và xuất hiện từ <strong>${state.noteMinChapters || 3} chương đã dịch</strong> trở lên.</p>`;
+          footer.innerHTML = `<button type="button" id="btnCancelCharNoteModal" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Đóng</button>`;
+          modal.classList.remove('hidden');
+          document.getElementById('btnCancelCharNoteModal')?.addEventListener('click', () => modal.classList.add('hidden'));
+          return;
+        }
+        body.innerHTML = `
+          <p class="text-slate-600 dark:text-slate-300">Tìm thấy <strong>${candidates.length}</strong> nhân vật đang trống ghi chú (sẽ tự tạo snapshot IndexedDB trước khi ghi, không ghi đè note cũ):</p>
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            ${candidates.map(c => `<span class="px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-700 dark:text-teal-300 font-medium">${escapeHtml(c.name)} (${c.chapterCount} ch)</span>`).join('')}
+          </div>`;
+        footer.innerHTML = `
+          <button type="button" id="btnCancelCharNoteModal" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800">Huỷ</button>
+          <button type="button" id="btnStartCharNotePass" class="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-xs font-semibold">Tạo ghi chú (${candidates.length})</button>`;
+        modal.classList.remove('hidden');
+        document.getElementById('btnCancelCharNoteModal')?.addEventListener('click', () => modal.classList.add('hidden'));
+        document.getElementById('btnStartCharNotePass')?.addEventListener('click', async () => {
+          _manualCharNoteAbort = new AbortController();
+          body.innerHTML = `<p class="text-slate-600 dark:text-slate-300">Đang gọi AI tạo ghi chú cho <strong>${candidates.length}</strong> nhân vật...</p>`;
+          footer.innerHTML = `<button type="button" id="btnAbortCharNotePass" class="px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold">Huỷ giữa chừng</button>`;
+          document.getElementById('btnAbortCharNotePass')?.addEventListener('click', () => {
+            if (_manualCharNoteAbort) _manualCharNoteAbort.abort();
+          });
+          const res = await runCharacterNotePass({
+            candidates,
+            profile: 'autofix',
+            signal: _manualCharNoteAbort.signal,
+            manual: true
+          });
+          _manualCharNoteAbort = null;
+          if (res.aborted) {
+            body.innerHTML = `<p class="text-amber-600 dark:text-amber-400 font-medium">Đã huỷ tạo ghi chú nhân vật theo yêu cầu.</p>`;
+          } else {
+            body.innerHTML = `
+              <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-medium">
+                Đã cập nhật ghi chú cho <strong>${res.updated.length}</strong> nhân vật · Bỏ qua: <strong>${res.skipped.length}</strong>.
+              </div>
+              ${res.updated.length ? `<div class="space-y-1.5 pt-1">${res.updated.map(u => `<div class="p-2 rounded-lg bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800"><strong>${escapeHtml(u.name)}</strong>: ${escapeHtml(u.note)}</div>`).join('')}</div>` : ''}
+              ${res.skipped.length ? `<div class="text-[11px] text-slate-500 pt-1">Bỏ qua: ${res.skipped.map(s => `${escapeHtml(s.name)} (${escapeHtml(s.reason)})`).join(', ')}</div>` : ''}`;
+          }
+          footer.innerHTML = `<button type="button" id="btnDoneCharNotePass" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Đóng</button>`;
+          document.getElementById('btnDoneCharNotePass')?.addEventListener('click', () => modal.classList.add('hidden'));
+          renderGlossaryTable();
+        });
+      }
+
+      document.getElementById('btnRunCharNotePass')?.addEventListener('click', openCharNotePassModal);
+      document.getElementById('btnCloseCharNotePassModal')?.addEventListener('click', () => {
+        if (_manualCharNoteAbort) _manualCharNoteAbort.abort();
+        document.getElementById('modalCharNotePass')?.classList.add('hidden');
+      });
+      document.getElementById('settingAutoCharacterNotePass')?.addEventListener('change', e => {
+        state.autoCharacterNotePass = e.target.checked;
+        saveProject();
+        showToast(state.autoCharacterNotePass ? 'Đã bật tự động tạo ghi chú nhân vật sau mỗi lô dịch.' : 'Đã tắt tự động tạo ghi chú nhân vật.', 'info');
+      });
+      document.getElementById('settingNoteMinChapters')?.addEventListener('change', e => {
+        state.noteMinChapters = Math.max(1, Math.min(50, Number(e.target.value) || 3));
+        e.target.value = state.noteMinChapters;
+        saveProject();
+      });
+      document.getElementById('settingNoteMaxPerRun')?.addEventListener('change', e => {
+        state.noteMaxPerRun = Math.max(1, Math.min(30, Number(e.target.value) || 12));
+        e.target.value = state.noteMaxPerRun;
+        saveProject();
+      });
+
       // STV Bulk Editor ($Gốc=Dịch)
       document.getElementById('btnToggleStvBulk').addEventListener('click', () => {
         const panel = document.getElementById('stvBulkEditorPanel');
@@ -15577,6 +16186,12 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         if (charDispEl) state.characterDisplayMode = charDispEl.value === 'short' ? 'short' : 'full';
         const minMentionsEl = document.getElementById('settingMinCharacterMentions');
         if (minMentionsEl) state.minCharacterMentions = Math.max(1, Math.min(50, Number(minMentionsEl.value) || 1));
+        const autoNoteEl = document.getElementById('settingAutoCharacterNotePass');
+        if (autoNoteEl) state.autoCharacterNotePass = autoNoteEl.checked;
+        const noteMinChEl = document.getElementById('settingNoteMinChapters');
+        if (noteMinChEl) state.noteMinChapters = Math.max(1, Math.min(50, Number(noteMinChEl.value) || 3));
+        const noteMaxRunEl = document.getElementById('settingNoteMaxPerRun');
+        if (noteMaxRunEl) state.noteMaxPerRun = Math.max(1, Math.min(30, Number(noteMaxRunEl.value) || 12));
         _readerLastBodySig = '';
         saveProject();
         renderAll();
