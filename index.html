@@ -1999,13 +1999,13 @@ ABSOLUTE PROHIBITIONS:
 2. NEVER wrap output in conversational prose (e.g. "Here is the translation", "Dưới đây là bản dịch").
 3. Output ONLY a single valid JSON object matching the exact requested schema.
 4. Preserve the exact paragraph count and order for every chapter_id in the batch.
-5. Strictly enforce all Glossary terms and maintain continuity with the Dynamic Chapter Summaries.
+5. Strictly enforce all Glossary term translations and maintain continuity with the Dynamic Chapter Summaries. For non-proper-noun Glossary entries (common creatures, species, ranks, items, materials, generic concepts), adjust capitalization naturally per Vietnamese grammar (lowercase mid-sentence, capitalize at sentence start), reserving Title Case ONLY for true proper nouns (characters, proper places, organizations, official titles/named skills).
 6. For each translated chapter, generate a concise, factual rolling summary (2-4 sentences) capturing plot progression, new characters, locations, items, and unresolved hooks for the next batch.`;
 
     const DEFAULT_STORY_SYSTEM_PROMPT = `Vai trò: Dịch giả tiểu thuyết văn học chuyên nghiệp sang Tiếng Việt.
 Phong cách: Văn phong mượt mà, giàu hình ảnh, tiết tấu gọn gàng, tuyệt đối không dịch word-by-word kiểu convert (không để sót "đích", "liễu", "tại... trung").
 Quy tắc thuật ngữ & xưng hô:
-- Tuân thủ 100% bảng Glossary đính kèm.
+- Tuân thủ nhất quán từ ngữ trong bảng Glossary đính kèm; với các mục KHÔNG phải tên riêng (chủng loài, sinh vật, cấp bậc, vật phẩm, khái niệm chung), linh hoạt viết thường giữa câu và chỉ viết hoa đầu câu theo chính tả Tiếng Việt — chỉ giữ viết hoa cho danh từ riêng (Nhân vật, Địa danh riêng, Thế lực/Tổ chức, danh hiệu/chiêu thức đặc hữu).
 - Giữ Hán Việt chọn lọc cho tên riêng, chiêu thức, cảnh giới, pháp bảo; thuần Việt cho lời dẫn và đối thoại tự nhiên.
 - Đồng nhất đại từ xưng hô theo quan hệ nhân vật và bối cảnh từng chương.`;
 
@@ -2413,11 +2413,11 @@ KHÔNG THÊM:
 
 CÁCH GHI MỖI MỤC:
 - source: đúng nguyên văn trong bản gốc, ngắn gọn nhất có thể mà vẫn đủ nghĩa.
-- target: theo quy ước của System Prompt đang áp dụng. BẮT BUỘC viết hoa chữ cái đầu cho mọi mục danh từ riêng/địa danh/tổ chức/xưng gọi (VD: Núi Karas, Tiểu Mia, Nhà thờ Lê Minh, Thành phố Artek, Quận Carlton, Ngõ Hoa Diên Vĩ Tím, Giáo đường..., Thị trấn...). Mặc định: tên Tây phương/phiên âm rõ -> khôi phục Latin (丽娜 -> Lina, 亨利 -> Henry); tên gốc Hoa -> Hán Việt viết hoa; kỹ năng, chức danh, thế lực, thần linh kiểu hệ thống -> Hán Việt (... Chi Thần, ... Thuật); địa danh Tây phương -> loại địa danh viết hoa đầu + tên Latin (Cảng Coldwater).
+- target: theo quy ước của System Prompt đang áp dụng. CHỈ viết hoa chữ cái đầu cho danh từ riêng thật sự (Nhân vật, Địa danh riêng, Thế lực/Tổ chức, danh hiệu/chiêu thức đặc hữu; VD: Núi Karas, Tiểu Mia, Nhà thờ Lê Minh, Cảng Coldwater). Với danh từ chung (chủng loài/sinh vật, cấp bậc phổ thông, vật phẩm/khoáng sản/khái niệm chung), CHỈ viết hoa chữ cái đầu tiên của cụm (Sentence case, VD: Sồ long, Lục sồ long, Ấu long, Ma lực, Long sào, Ma tinh khoáng), KHÔNG viết hoa từng chữ cái đầu trong cụm. Mặc định: tên Tây phương/phiên âm rõ -> khôi phục Latin (丽娜 -> Lina, 亨利 -> Henry); tên gốc Hoa -> Hán Việt viết hoa.
 - category: đúng 1 trong: Nhân vật | Địa danh | Sinh vật | Thế lực | Cảnh giới | Kỹ năng | Xưng hô | Thuật ngữ. Nhân vật = tên người/thần/thực thể có tên. Địa danh = nơi chốn. Sinh vật = loài, ma thú, ác ma, rồng, chủng tộc, hình thái chủng loại. Thế lực = tổ chức, giáo hội, quân đoàn, thương hội, gia tộc. Cảnh giới = cấp bậc, vòng, tầng, chức nghiệp chiến đấu, giai đoạn trưởng thành. Kỹ năng = phép thuật, chiêu thức, nghi thức, công pháp. Xưng hô = danh xưng/cách gọi đặc thù. Thuật ngữ = vật phẩm, khoáng sản, khái niệm, đơn vị và các thuật ngữ khác.
 - note: tối đa 15 từ, khách quan, nêu vai trò/nghĩa trong truyện; không cảm xúc, không bình luận, không tiết lộ diễn biến.`;
 
-    const GLOSSARY_RULES_SHORT = `Chỉ đề xuất suggested_new_terms cho: tên riêng (nhân vật kể cả tên Tây phiên Latin, địa danh, tổ chức/thế lực, thần linh, chủng tộc/sinh vật có tên); cấp bậc/hệ thống sức mạnh; kỹ năng/phép thuật/nghi thức/công pháp; vật phẩm/pháp bảo có tên; thuật ngữ do tác giả tự đặt; và từ thường nhưng mang nghĩa riêng cố định trong thế giới truyện. KHÔNG đề xuất: từ vựng thông thường dùng đúng nghĩa thường ngày, quan hệ họ hàng/xưng hô/chức danh phổ thông, thành ngữ, câu hoàn chỉnh, cụm mô tả dùng một lần, mục đã có trong glossary. source = nguyên văn gốc ngắn gọn; target theo quy ước của System Prompt và LUÔN viết hoa chữ cái đầu cho tên riêng/địa danh/tổ chức/tiền tố (VD: Núi ..., Tiểu ..., Nhà thờ ..., Thành phố ..., Quận ..., Ngõ ...); category thuộc 8 loại đã nêu; note tối đa 15 từ, khách quan.`;
+    const GLOSSARY_RULES_SHORT = `Chỉ đề xuất suggested_new_terms cho: tên riêng (nhân vật kể cả tên Tây phiên Latin, địa danh, tổ chức/thế lực, thần linh, chủng tộc/sinh vật có tên); cấp bậc/hệ thống sức mạnh; kỹ năng/phép thuật/nghi thức/công pháp; vật phẩm/pháp bảo có tên; thuật ngữ do tác giả tự đặt; và từ thường nhưng mang nghĩa riêng cố định trong thế giới truyện. KHÔNG đề xuất: từ vựng thông thường dùng đúng nghĩa thường ngày, quan hệ họ hàng/xưng hô/chức danh phổ thông, thành ngữ, câu hoàn chỉnh, cụm mô tả dùng một lần, mục đã có trong glossary. source = nguyên văn gốc ngắn gọn; target theo quy ước của System Prompt: CHỈ viết hoa chữ cái đầu cho tên riêng thật sự (nhân vật, địa danh riêng, tổ chức, danh hiệu/chiêu thức đặc hữu), còn danh từ chung (sinh vật, cấp bậc, vật phẩm, khái niệm chung) thì CHỈ viết hoa chữ cái đầu tiên của cụm (Sentence case, VD: Sồ long, Ma lực); category thuộc 8 loại đã nêu; note tối đa 15 từ, khách quan.`;
 
     // Loại bỏ mục rõ ràng không phải thuật ngữ (câu, cụm quá dài) trước khi đưa vào Glossary
     // Chặn cụm đo lường/số lượng thuần túy (VD: 十多米, 数百米, 几十个, 十几天, 上百人...)
@@ -5291,7 +5291,10 @@ CÁCH GHI MỖI MỤC:
       const pronounLockRule = pronounLocksForPayload.length
         ? `\n\n[PRONOUN LOCKS RULE]\nBắt buộc tuân thủ tuyệt đối danh sách pronoun_locks (speaker tự xưng là self_pronoun và gọi listener là address_as). Quy tắc này có ĐỘ ƯU TIÊN CAO NHẤT — GHI ĐÈ mọi quy tắc xưng hô mâu thuẫn trong Story Prompt (VD: kể cả Story Prompt cấm "tôi"/"cậu" hoặc gợi ý "ta"/"ngươi") và ghi đè mọi suy đoán từ ngữ cảnh tôn giáo, tuổi tác hay địa vị (tuyệt đối không tự ý đổi sang "con"/"cháu" nếu đã khóa là "tôi"/"ta").\n- Áp dụng cả khi nhân vật chỉ được gọi bằng chức danh/biệt danh (VD: Lão giáo sĩ / Giáo sĩ = Lart Augus, Bác sĩ = Bill Schneider, Tiểu thư = Dorothy Louisa, Sư huynh = Lâm Mặc, Lão tổ = Huyền Minh Tử, Giám đốc = Trần Minh...).\n- Nếu address_as có cả đại từ chung và danh xưng (VD: "cô / tiểu thư Louisa", "ngài / Giáo sĩ Augus", "huynh / Lâm sư huynh", "nàng / Tô tiên tử", "anh / Giám đốc Trần"), dùng linh hoạt đại từ chung ("cô", "ngài") trong hội thoại tự nhiên và dùng danh xưng khi gọi trực tiếp hoặc nhấn mạnh lễ nghi. Nếu address_as chỉ ghi danh xưng (VD: "tiểu thư Louisa"), vẫn phải kết hợp đại từ nhân xưng chung tương ứng ("cô") thay vì lặp lại danh xưng cứng nhắc ở mọi câu.`
         : '';
-      const systemInstruction = `${state.corePrompt.trim()}\n\n[STORY TRANSLATION DIRECTIVES]\n${state.storyPrompt.trim()}${cornerQuoteRule}${pronounLockRule}`;
+      const glossaryCaseRule = glossaryForPayload.length
+        ? `\n\n[GLOSSARY CAPITALIZATION RULE]\nTuân thủ đúng từ ngữ trong bảng Glossary, nhưng LINH HOẠT viết hoa/viết thường theo chính tả Tiếng Việt đối với các mục KHÔNG phải tên riêng (sinh vật, chủng loài, cấp bậc, vật phẩm, khái niệm chung): viết thường khi đứng giữa câu (VD: "con lục sồ long", "ma lực", "tổ rồng"), chỉ viết hoa đầu câu hoặc khi là danh từ riêng thật sự (Nhân vật, Địa danh riêng, Thế lực/Tổ chức, danh hiệu/chiêu thức đặc hữu). Không viết hoa chữ cái đầu từng từ một cách máy móc ở giữa câu.`
+        : '';
+      const systemInstruction = `${state.corePrompt.trim()}\n\n[STORY TRANSLATION DIRECTIVES]\n${state.storyPrompt.trim()}${glossaryCaseRule}${cornerQuoteRule}${pronounLockRule}`;
 
       const paragraphSchemaItem = wantSpeaker
         ? { id: 'string (must match input)', translated: 'string', speaker: 'string (chỉ điền TÊN ĐẦY ĐỦ nhân vật đang nói nếu đoạn có lời thoại; bỏ qua hoặc để trống nếu là đoạn tường thuật)' }
@@ -9723,7 +9726,7 @@ NHIỆM VỤ: Duyệt TỪNG DÒNG trong danh sách ứng viên (dạng "ID|Từ
 - Ví dụ:
 1|K|Chaos
 2|D
-3|K|Thâm Uyên Ma Long
+3|K|Thâm uyên ma long
 
 QUY TẮC LỌC & BẢO TOÀN:
 1. Các dòng có thẻ [BẮT BUỘC GIỮ] là tên phiên âm hoặc từ cốt lõi -> BẮT BUỘC xuất "ID|K|Bản dịch", CẤM xuất "ID|D".
@@ -9736,14 +9739,17 @@ QUY TẮC LỌC & BẢO TOÀN:
 
 QUY TẮC DỊCH THUẬT NGỮ BẮT BUỘC (ƯU TIÊN HÁN-VIỆT CHUẨN THỂ LOẠI):
 1. TUYỆT ĐỐI KHÔNG để sót bất kỳ chữ Hán / CJK nào trong bản dịch.
-2. KHÔNG dịch suy diễn, thêm bớt màu sắc/tính từ không có trong từ gốc (VD: 绿雏龙 -> "Lục Sồ Long").
+2. KHÔNG dịch suy diễn, thêm bớt màu sắc/tính từ không có trong từ gốc (VD: 绿雏龙 -> "Lục sồ long").
 3. ƯU TIÊN HÁN-VIỆT CHUẨN VĂN PHONG TRUYỆN MẠNG cho kỹ năng, ma pháp, chủng tộc, ma thú, chức nghiệp, cảnh giới, danh hiệu, vật phẩm và cụm danh từ ghép — TRÁNH DỊCH QUÁ THUẦN VIỆT THÔ KỆCH:
-   - ĐÚNG: 时间长河=Thời Gian Trường Hà, 地狱犬=Địa Ngục Khuyển, 独角狼=Độc Giác Lang, 角马=Giác Mã, 恶魔狼=Ác Ma Lang, 炼金师=Luyện Kim Sư, 召唤师=Triệu Hoán Sư, 施法环=Thi Pháp Hoàn, 空间裂隙=Không Gian Liệt Khích, 毁灭龙息=Hủy Diệt Long Tức, 恶魔之心=Ác Ma Chi Tâm, 魔力之手=Ma Lực Chi Thủ, 冰墙=Băng Tường, 矮人=Ải Nhân.
+   - ĐÚNG: 时间长河=Thời Gian Trường Hà, 地狱犬=Địa ngục khuyển, 独角狼=Độc giác lang, 角马=Giác mã, 恶魔狼=Ác ma lang, 炼金师=Luyện kim sư, 召唤师=Triệu hoán sư, 施法环=Thi pháp hoàn, 空间裂隙=Không gian liệt khích, 毁灭龙息=Hủy Diệt Long Tức, 恶魔之心=Ác ma chi tâm, 魔力之手=Ma Lực Chi Thủ, 冰墙=Băng tường, 矮人=Ải nhân.
    - TRÁNH: "Dòng sông thời gian", "Chó săn địa ngục", "Sói một sừng", "Ngựa sừng", "Thợ luyện kim", "Pháp sư triệu hồi", "Hơi thở Rồng Hủy diệt", "Trái tim ác ma", "Bàn tay Ma lực", "Tường Băng".
-4. Tiền tố thân mật 小/老/大 đi với tên riêng giữ trật tự Hán-Việt đứng trước: 小莱拉=Tiểu Laila, 小蕾芙=Tiểu Reph, 小芙音=Tiểu Fuyin, 老皮特=Lão Pete (KHÔNG dịch ngược kiểu "Laila nhỏ", "Reph nhỏ").
-5. Tên riêng phương Tây (Tây Huyễn / Dị Giới / Light Novel / Sci-fi) phiên âm Latin chuẩn tự nhiên (VD: 卡俄斯=Chaos, 阿加莎=Agatha, 斯卡蒂=Skadi, 桃乐丝=Dorothy); Tiên Hiệp / Cổ Đại / Đô Thị Trung Quốc giữ Hán-Việt chuẩn.
-6. Nhất quán tuyệt đối với bảng "THUẬT NGỮ ĐÃ CHỐT" từ các lô trước và phân biệt rõ các từ gốc khác nhau.
-7. KHÔNG dùng JSON, KHÔNG markdown, KHÔNG lời mở đầu/kết thúc, KHÔNG giải thích.`;
+4. QUY TẮC VIẾT HOA TRONG GLOSSARY:
+   - CHỈ viết hoa từng chữ (Title Case) cho DANH TỪ RIÊNG thật sự: tên nhân vật, biệt danh, địa danh riêng, thế lực/tổ chức, danh hiệu lớn, tên chiêu thức/vật phẩm đặc hữu (VD: Chaos Phobetor Amoros, Ngũ Sắc Long Mẫu, Phi Long Cốc, Thời Gian Trường Hà, Hủy Diệt Long Tức).
+   - Với DANH TỪ CHUNG (sinh vật, chủng loài, cấp bậc/chức nghiệp, vật phẩm, khoáng sản, khái niệm/phép phổ thông): CHỈ viết hoa chữ cái đầu tiên của cụm (Sentence case), KHÔNG viết hoa từng chữ (VD: Sồ long, Lục sồ long, Ma lực, Địa ngục khuyển, Luyện kim sư, Băng tường, Long sào).
+5. Tiền tố thân mật 小/老/大 đi với tên riêng giữ trật tự Hán-Việt đứng trước: 小莱拉=Tiểu Laila, 小蕾芙=Tiểu Reph, 小芙音=Tiểu Fuyin, 老皮特=Lão Pete (KHÔNG dịch ngược kiểu "Laila nhỏ", "Reph nhỏ").
+6. Tên riêng phương Tây (Tây Huyễn / Dị Giới / Light Novel / Sci-fi) phiên âm Latin chuẩn tự nhiên (VD: 卡俄斯=Chaos, 阿加莎=Agatha, 斯卡蒂=Skadi, 桃乐丝=Dorothy); Tiên Hiệp / Cổ Đại / Đô Thị Trung Quốc giữ Hán-Việt chuẩn.
+7. Nhất quán tuyệt đối với bảng "THUẬT NGỮ ĐÃ CHỐT" từ các lô trước và phân biệt rõ các từ gốc khác nhau.
+8. KHÔNG dùng JSON, KHÔNG markdown, KHÔNG lời mở đầu/kết thúc, KHÔNG giải thích.`;
 
         const addedSources = new Set();
         const termFreqMap = new Map();
