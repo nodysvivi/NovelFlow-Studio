@@ -1701,6 +1701,9 @@
             <input id="qaShowIgnored" type="checkbox" class="rounded border-slate-400 text-teal-600 focus:ring-teal-500" />
             <span>Hiện mục bỏ qua (<span id="qaIgnoredCount" class="font-mono">0</span>)</span>
           </label>
+          <button id="btnQaIgnoreAll" type="button" class="hidden px-2.5 py-1 rounded-lg text-[11px] font-medium border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition">
+            Bỏ qua tất cả QA
+          </button>
           <button id="btnQaClearIgnores" type="button" class="hidden px-2 py-1 rounded-lg text-[11px] font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 transition">
             Xóa danh sách bỏ qua
           </button>
@@ -7369,7 +7372,8 @@ QUY TẮC BẮT BUỘC:
       maxLenRatio: 4.5,
       minSourceLen: 20,
       glossaryMinOcc: 5,
-      glossaryMaxPct: 70
+      glossaryMaxPct: 70,
+      glossaryIgnoreSingleChar: true
     };
 
     let _qaActiveTab = 'brackets';
@@ -7388,7 +7392,8 @@ QUY TẮC BẮT BUỘC:
       const minSourceLen = Number.isFinite(Number(s.minSourceLen)) && Number(s.minSourceLen) >= 0 ? Math.floor(Number(s.minSourceLen)) : 20;
       const glossaryMinOcc = Number.isFinite(Number(s.glossaryMinOcc)) && Number(s.glossaryMinOcc) >= 1 ? Math.floor(Number(s.glossaryMinOcc)) : 5;
       const glossaryMaxPct = Number.isFinite(Number(s.glossaryMaxPct)) && Number(s.glossaryMaxPct) > 0 ? Number(s.glossaryMaxPct) : 70;
-      return { singleQuoteStyle: style, minLenRatio, maxLenRatio, minSourceLen, glossaryMinOcc, glossaryMaxPct };
+      const glossaryIgnoreSingleChar = s.glossaryIgnoreSingleChar === undefined ? true : Boolean(s.glossaryIgnoreSingleChar);
+      return { singleQuoteStyle: style, minLenRatio, maxLenRatio, minSourceLen, glossaryMinOcc, glossaryMaxPct, glossaryIgnoreSingleChar };
     }
 
     function ensureQaIgnores() {
@@ -7413,6 +7418,94 @@ QUY TẮC BẮT BUỘC:
       if (ignored) map[key] = true;
       else delete map[key];
       saveProject();
+    }
+
+    function setQaGlossaryTermIgnored(termSource, report, ignored = true) {
+      const rep = report || _qaLastReport || runQaScan({ scope: _qaScope });
+      const entry = (rep.glossaryAll || []).find(g => g.source === termSource);
+      if (!entry || !Array.isArray(entry.violations) || !entry.violations.length) return 0;
+      const map = ensureQaIgnores();
+      let changed = 0;
+      for (const v of entry.violations) {
+        const key = makeQaIgnoreKey(v.paraId, v.issueType);
+        if (ignored) {
+          if (!map[key]) { map[key] = true; changed++; }
+        } else {
+          if (map[key]) { delete map[key]; changed++; }
+        }
+      }
+      if (changed > 0) saveProject();
+      return changed;
+    }
+
+    function ignoreAllQaIssues(report) {
+      const rep = report || _qaLastReport || runQaScan({ scope: _qaScope });
+      const map = ensureQaIgnores();
+      let added = 0;
+      const mark = (paraId, issueType) => {
+        const key = makeQaIgnoreKey(paraId, issueType);
+        if (!map[key]) { map[key] = true; added++; }
+      };
+      for (const it of (rep.brackets || [])) {
+        if (!it.ignored) mark(it.paraId, it.issueType);
+      }
+      for (const it of (rep.singleQuotes || [])) {
+        if (!it.ignored) mark(it.paraId, it.issueType);
+      }
+      for (const it of (rep.lengthRatios || [])) {
+        if (!it.ignored) mark(it.paraId, it.issueType);
+      }
+      for (const it of (rep.speakerPronouns || [])) {
+        if (!it.ignored) mark(it.paraId, it.issueType);
+      }
+      const gList = _qaShowLowOccGlossary
+        ? (rep.glossaryAll || []).filter(g => g.compliancePct < rep.settings.glossaryMaxPct)
+        : (rep.glossaryLow || []);
+      for (const g of gList) {
+        for (const v of (g.violations || [])) {
+          if (!v.ignored) mark(v.paraId, v.issueType);
+        }
+      }
+      if (added > 0) saveProject();
+      return added;
+    }
+
+    function ignoreQaTabIssues(tab, report) {
+      const rep = report || _qaLastReport || runQaScan({ scope: _qaScope });
+      const map = ensureQaIgnores();
+      let added = 0;
+      const mark = (paraId, issueType) => {
+        const key = makeQaIgnoreKey(paraId, issueType);
+        if (!map[key]) { map[key] = true; added++; }
+      };
+      if (tab === 'brackets') {
+        for (const it of (rep.brackets || [])) {
+          if (!it.ignored) mark(it.paraId, it.issueType);
+        }
+      } else if (tab === 'single_quotes') {
+        for (const it of (rep.singleQuotes || [])) {
+          if (!it.ignored) mark(it.paraId, it.issueType);
+        }
+      } else if (tab === 'length_ratio') {
+        for (const it of (rep.lengthRatios || [])) {
+          if (!it.ignored) mark(it.paraId, it.issueType);
+        }
+      } else if (tab === 'speaker_pronouns') {
+        for (const it of (rep.speakerPronouns || [])) {
+          if (!it.ignored) mark(it.paraId, it.issueType);
+        }
+      } else if (tab === 'glossary') {
+        const gList = _qaShowLowOccGlossary
+          ? (rep.glossaryAll || []).filter(g => g.compliancePct < rep.settings.glossaryMaxPct)
+          : (rep.glossaryLow || []);
+        for (const g of gList) {
+          for (const v of (g.violations || [])) {
+            if (!v.ignored) mark(v.paraId, v.issueType);
+          }
+        }
+      }
+      if (added > 0) saveProject();
+      return added;
     }
 
     // Bảo vệ dấu nháy đơn lược âm bên trong từ Latin/Anh (vd: O'Connor, don't, St. John's)
@@ -7528,11 +7621,18 @@ QUY TẮC BẮT BUỘC:
       // Chuẩn bị chỉ mục glossary theo ký tự đầu để quét nhanh O(N)
       const validGlossary = [];
       const glossaryByFirstChar = new Map();
+      let skippedSingleCharGlossary = 0;
       for (let gi = 0; gi < glossaryList.length; gi++) {
         const g = glossaryList[gi];
-        const srcs = (typeof getGlossarySources === 'function') ? getGlossarySources(g) : [String((g && g.source) || '').trim()].filter(Boolean);
+        const rawSrcs = (typeof getGlossarySources === 'function') ? getGlossarySources(g) : [String((g && g.source) || '').trim()].filter(Boolean);
+        const srcs = settings.glossaryIgnoreSingleChar
+          ? rawSrcs.filter(s => Array.from(String(s).trim()).length > 1)
+          : rawSrcs;
         const tgt = String((g && g.target) || '').trim();
-        if (!srcs.length || !tgt) continue;
+        if (!srcs.length || !tgt) {
+          if (rawSrcs.length && tgt && settings.glossaryIgnoreSingleChar) skippedSingleCharGlossary++;
+          continue;
+        }
         const entry = {
           id: g.id || `g_${gi}`,
           source: srcs[0],
@@ -7857,6 +7957,7 @@ QUY TẮC BẮT BUỘC:
         scope,
         chapterId: targetChapterId,
         settings,
+        skippedSingleCharGlossary,
         scannedChapters: targetEntries.length,
         scannedParagraphs,
         multiParaDialoguesValid,
@@ -8169,6 +8270,12 @@ QUY TẮC BẮT BUỘC:
       if (ignEl) ignEl.textContent = String(ignCount);
       const clearIgnBtn = document.getElementById('btnQaClearIgnores');
       if (clearIgnBtn) clearIgnBtn.classList.toggle('hidden', ignCount === 0);
+      const ignoreAllBtn = document.getElementById('btnQaIgnoreAll');
+      if (ignoreAllBtn) {
+        const hasActiveIssues = (report.counts && report.counts.totalActiveIssues > 0)
+          || (_qaShowLowOccGlossary && (report.glossaryAll || []).some(g => g.compliancePct < report.settings.glossaryMaxPct && g.activeViolationCount > 0));
+        ignoreAllBtn.classList.toggle('hidden', !hasActiveIssues);
+      }
 
       // Update category counts & active tab styles
       document.getElementById('qaCountBrackets').textContent = String(report.counts.activeBrackets);
@@ -8214,9 +8321,14 @@ QUY TẮC BẮT BUỘC:
         </div>`;
 
       if (_qaActiveTab === 'brackets') {
+        const activeBracketCount = report.brackets.filter(x => !x.ignored).length;
         toolbarEl.innerHTML = `
-          <div class="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-950/40 border border-slate-200/80 dark:border-slate-800 rounded-xl px-3 py-2">
-            Theo dõi độ sâu ngoặc <code class="font-mono">「」</code> và <code class="font-mono">『』</code> liên tục xuyên suốt từng chương (thoại dài nhiều đoạn mở ở đoạn đầu, đóng ở đoạn cuối được coi là hợp lệ · ${report.multiParaDialoguesValid} đoạn nối thoại hợp lệ).
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-950/40 border border-slate-200/80 dark:border-slate-800 rounded-xl px-3 py-2">
+            <span class="flex-1 min-w-0">Theo dõi độ sâu ngoặc <code class="font-mono">「」</code> và <code class="font-mono">『』</code> liên tục xuyên suốt từng chương (thoại dài nhiều đoạn mở ở đoạn đầu, đóng ở đoạn cuối được coi là hợp lệ · ${report.multiParaDialoguesValid} đoạn nối thoại hợp lệ).</span>
+            ${activeBracketCount ? `
+              <button id="btnQaIgnoreCurrentTab" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition shrink-0">
+                Bỏ qua toàn bộ (${activeBracketCount})
+              </button>` : ''}
           </div>`;
         const rows = report.brackets.filter(x => _qaShowIgnored || !x.ignored);
         containerEl.innerHTML = rows.length
@@ -8224,6 +8336,7 @@ QUY TẮC BẮT BUỘC:
           : `<div class="p-8 text-center text-xs text-emerald-600 dark:text-emerald-400 bg-emerald-500/5 border border-emerald-500/20 rounded-xl">Không phát hiện lỗi mất cân bằng ngoặc 「」 / 『』 nào!</div>`;
       } else if (_qaActiveTab === 'single_quotes') {
         const sc = report.quoteStyleCounts;
+        const activeSqCount = report.singleQuotes.filter(x => !x.ignored).length;
         toolbarEl.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-slate-950/40 border border-slate-200/80 dark:border-slate-800 rounded-xl px-3 py-2 text-xs">
             <div class="flex flex-wrap items-center gap-2">
@@ -8237,15 +8350,22 @@ QUY TẮC BẮT BUỘC:
                 ‘ ’: ${sc.curly} · ' ': ${sc.ascii} · 『』: ${sc.doubleCorner}
               </span>
             </div>
-            <button id="btnQaNormalizeSingleQuotes" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 hover:bg-teal-500 text-white flex items-center gap-1.5 transition">
-              <i data-lucide="wand-2" class="w-3.5 h-3.5"></i> Chuẩn hoá hàng loạt
-            </button>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btnQaNormalizeSingleQuotes" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-teal-600 hover:bg-teal-500 text-white flex items-center gap-1.5 transition">
+                <i data-lucide="wand-2" class="w-3.5 h-3.5"></i> Chuẩn hoá hàng loạt
+              </button>
+              ${activeSqCount ? `
+                <button id="btnQaIgnoreCurrentTab" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition">
+                  Bỏ qua toàn bộ (${activeSqCount})
+                </button>` : ''}
+            </div>
           </div>`;
         const rows = report.singleQuotes.filter(x => _qaShowIgnored || !x.ignored);
         containerEl.innerHTML = rows.length
           ? rows.slice(0, 200).map(it => renderIssueRow(it)).join('') + (rows.length > 200 ? `<p class="text-center text-[11px] text-slate-400 py-2">Đang hiển thị 200/${rows.length} đoạn. Bấm "Chuẩn hoá hàng loạt" để xử lý toàn bộ.</p>` : '')
           : `<div class="p-8 text-center text-xs text-emerald-600 dark:text-emerald-400 bg-emerald-500/5 border border-emerald-500/20 rounded-xl">Tất cả dấu nháy đơn đã đồng nhất theo kiểu đã chọn!</div>`;
       } else if (_qaActiveTab === 'length_ratio') {
+        const activeLenCount = report.lengthRatios.filter(x => !x.ignored).length;
         toolbarEl.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-slate-950/40 border border-slate-200/80 dark:border-slate-800 rounded-xl px-3 py-2 text-xs">
             <div class="flex flex-wrap items-center gap-2">
@@ -8257,17 +8377,28 @@ QUY TẮC BẮT BUỘC:
               <input id="qaMinSourceLenInput" type="number" step="5" min="0" max="500" value="${settings.minSourceLen}" class="w-16 font-mono bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 text-xs" />
               <span class="text-[11px] text-slate-500">ký tự</span>
             </div>
-            <button id="btnQaApplyLenSettings" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">Áp dụng</button>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btnQaApplyLenSettings" type="button" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white transition">Áp dụng</button>
+              ${activeLenCount ? `
+                <button id="btnQaIgnoreCurrentTab" type="button" class="px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition">
+                  Bỏ qua toàn bộ (${activeLenCount})
+                </button>` : ''}
+            </div>
           </div>`;
         const rows = report.lengthRatios.filter(x => _qaShowIgnored || !x.ignored);
         containerEl.innerHTML = rows.length
           ? rows.slice(0, 200).map(it => renderIssueRow(it, `<span class="px-1.5 py-0.5 rounded font-mono text-[10px] font-bold ${it.direction === 'short' ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400' : 'bg-amber-500/15 text-amber-600 dark:text-amber-400'}">${it.ratio.toFixed(2)}x</span>`)).join('')
           : `<div class="p-8 text-center text-xs text-emerald-600 dark:text-emerald-400 bg-emerald-500/5 border border-emerald-500/20 rounded-xl">Không có đoạn nào có tỉ lệ độ dài ngoài khoảng ${settings.minLenRatio}x – ${settings.maxLenRatio}x!</div>`;
       } else if (_qaActiveTab === 'glossary') {
-        const list = _qaShowLowOccGlossary
+        const rawList = _qaShowLowOccGlossary
           ? report.glossaryAll.filter(g => g.compliancePct < settings.glossaryMaxPct)
           : report.glossaryLow;
+        const list = _qaShowIgnored ? rawList : rawList.filter(g => g.activeViolationCount > 0);
         const fixableTerms = list.filter(g => g.violations.some(v => !v.ignored && !v.modified));
+        const activeTermsCount = rawList.filter(g => g.activeViolationCount > 0).length;
+        const skippedSingleHint = (settings.glossaryIgnoreSingleChar && report.skippedSingleCharGlossary > 0)
+          ? ` (${report.skippedSingleCharGlossary} mục)`
+          : '';
         toolbarEl.innerHTML = `
           <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-50 dark:bg-slate-950/40 border border-slate-200/80 dark:border-slate-800 rounded-xl px-3 py-2 text-xs">
             <div class="flex flex-wrap items-center gap-3">
@@ -8276,11 +8407,22 @@ QUY TẮC BẮT BUỘC:
                 <input id="qaShowLowOccGlossary" type="checkbox" ${_qaShowLowOccGlossary ? 'checked' : ''} class="rounded border-slate-400 text-teal-600" />
                 <span>Gồm cả mục &lt; ${settings.glossaryMinOcc} lần</span>
               </label>
+              <label class="flex items-center gap-1.5 text-[11px] cursor-pointer select-none">
+                <input id="qaIgnoreSingleCharGlossary" type="checkbox" ${settings.glossaryIgnoreSingleChar ? 'checked' : ''} class="rounded border-slate-400 text-teal-600" />
+                <span>Bỏ qua mục 1 ký tự${skippedSingleHint}</span>
+              </label>
             </div>
-            ${fixableTerms.length ? `
-              <button id="btnQaFixAllGlossaryViolations" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-violet-600 hover:bg-violet-500 text-white flex items-center gap-1.5 transition">
-                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Sửa toàn bộ (${fixableTerms.length} mục)
-              </button>` : ''}
+            ${(fixableTerms.length || activeTermsCount) ? `
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${fixableTerms.length ? `
+                  <button id="btnQaFixAllGlossaryViolations" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-violet-600 hover:bg-violet-500 text-white flex items-center gap-1.5 transition">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> Sửa toàn bộ (${fixableTerms.length} mục)
+                  </button>` : ''}
+                ${activeTermsCount ? `
+                  <button id="btnQaIgnoreCurrentTab" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition">
+                    Bỏ qua toàn bộ (${activeTermsCount} mục)
+                  </button>` : ''}
+              </div>` : ''}
           </div>`;
 
         if (!list.length) {
@@ -8289,12 +8431,13 @@ QUY TẮC BẮT BUỘC:
           containerEl.innerHTML = list.map(g => {
             const visibleViolations = g.violations.filter(v => _qaShowIgnored || !v.ignored);
             const autoFixableCount = g.violations.filter(v => !v.ignored && !v.modified).length;
+            const isAllIgnored = g.violations.length > 0 && g.activeViolationCount === 0;
             const isExpanded = _qaExpandedGlossaryTerms.has(g.source);
             const pctStr = g.compliancePct.toFixed(1);
             const pctColor = g.compliancePct < 30 ? 'text-rose-600 dark:text-rose-400 bg-rose-500/15'
               : (g.compliancePct < 55 ? 'text-amber-600 dark:text-amber-400 bg-amber-500/15' : 'text-yellow-600 dark:text-yellow-400 bg-yellow-500/15');
             return `
-              <div class="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden">
+              <div class="rounded-xl border ${isAllIgnored ? 'opacity-65 border-dashed border-slate-300 dark:border-slate-700' : 'border-slate-200 dark:border-slate-800'} bg-white dark:bg-slate-900 overflow-hidden">
                 <div class="p-3 flex flex-wrap items-center justify-between gap-2 bg-slate-50/60 dark:bg-slate-950/40">
                   <div class="min-w-0 flex-1 space-y-0.5">
                     <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -8303,12 +8446,17 @@ QUY TẮC BẮT BUỘC:
                       <span class="font-semibold text-teal-600 dark:text-teal-400">${escapeHtml(g.target)}</span>
                       ${g.category ? `<span class="px-1.5 py-0.5 rounded text-[10px] bg-slate-200/70 dark:bg-slate-800 text-slate-600 dark:text-slate-400">${escapeHtml(g.category)}</span>` : ''}
                       <span class="px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold ${pctColor}">${pctStr}% (${g.matched}/${g.occurrences})</span>
+                      ${isAllIgnored ? '<span class="px-1.5 py-0.5 rounded-full text-[10px] font-semibold bg-slate-200 dark:bg-slate-800 text-slate-500">Đã bỏ qua</span>' : ''}
                     </div>
                     <p class="text-[11px] text-slate-500 dark:text-slate-400">
                       ${visibleViolations.length} đoạn vi phạm · ${autoFixableCount} đoạn có thể sửa tự động
                     </p>
                   </div>
-                  <div class="flex items-center gap-1.5 shrink-0">
+                  <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+                    ${isAllIgnored ? `
+                      <button type="button" data-qa-ignore-term="${escapeHtml(g.source)}" data-qa-ignore-term-val="0" class="px-2.5 py-1 rounded-lg text-[11px] font-medium border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                        Khôi phục
+                      </button>` : ''}
                     <button type="button" data-qa-toggle-term="${escapeHtml(g.source)}" class="px-2.5 py-1 rounded-lg text-[11px] font-medium border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
                       ${isExpanded ? 'Thu gọn' : `Xem ${visibleViolations.length} đoạn`}
                     </button>
@@ -8319,6 +8467,12 @@ QUY TẮC BẮT BUỘC:
                 </div>
                 ${isExpanded ? `
                   <div class="p-2.5 space-y-1.5 border-t border-slate-200 dark:border-slate-800 max-h-72 overflow-y-auto">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-1.5 mb-1 border-b border-slate-200/70 dark:border-slate-800/80 text-[11px]">
+                      <span class="text-slate-500 dark:text-slate-400">Mục "${escapeHtml(g.source)} → ${escapeHtml(g.target)}" · ${visibleViolations.length} đoạn</span>
+                      <button type="button" data-qa-ignore-term="${escapeHtml(g.source)}" data-qa-ignore-term-val="${isAllIgnored ? '0' : '1'}" class="px-2.5 py-1 rounded-lg text-[11px] font-medium border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+                        ${isAllIgnored ? `Khôi phục toàn bộ mục này` : `Bỏ qua toàn bộ mục này (${g.activeViolationCount})`}
+                      </button>
+                    </div>
                     ${visibleViolations.slice(0, 100).map(v => renderIssueRow({
                       ...v,
                       message: `Thiếu "${g.target}" (nguồn có "${g.source}")`
@@ -8334,9 +8488,14 @@ QUY TẮC BẮT BUỘC:
         const enabledHint = state.enableDialogueSpeaker
           ? 'Đang bật gắn <code>speaker</code> cho thoại.'
           : 'Đang TẮT gắn <code>speaker</code> (bật trong tab Cài đặt nếu muốn AI gắn người nói cho thoại; lưu ý tốn thêm token đầu ra).';
+        const activeSpkCount = (report.speakerPronouns || []).filter(x => !x.ignored).length;
         toolbarEl.innerHTML = `
-          <div class="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-950/40 border border-slate-200/80 dark:border-slate-800 rounded-xl px-3 py-2">
-            Đối chiếu các đoạn thoại đã gắn <code>speaker</code> với Khóa xưng hô hiện có. ${enabledHint}
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400 bg-slate-50 dark:bg-slate-950/40 border border-slate-200/80 dark:border-slate-800 rounded-xl px-3 py-2">
+            <span class="flex-1 min-w-0">Đối chiếu các đoạn thoại đã gắn <code>speaker</code> với Khóa xưng hô hiện có. ${enabledHint}</span>
+            ${activeSpkCount ? `
+              <button id="btnQaIgnoreCurrentTab" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-medium border border-slate-300 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200/60 dark:hover:bg-slate-800 transition shrink-0">
+                Bỏ qua toàn bộ (${activeSpkCount})
+              </button>` : ''}
           </div>`;
         const rows = (report.speakerPronouns || []).filter(x => _qaShowIgnored || !x.ignored);
         containerEl.innerHTML = rows.length
@@ -13560,6 +13719,15 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         renderQaModal();
       });
 
+      document.getElementById('btnQaIgnoreAll')?.addEventListener('click', () => {
+        const added = ignoreAllQaIssues(_qaLastReport);
+        renderQaModal();
+        showToast(
+          added > 0 ? `Đã bỏ qua toàn bộ ${added} mục kiểm tra chất lượng.` : 'Không còn mục nào cần bỏ qua.',
+          'info'
+        );
+      });
+
       document.getElementById('btnQaClearIgnores')?.addEventListener('click', () => {
         const count = Object.keys(state.qaIgnores || {}).length;
         if (!count) return;
@@ -13583,6 +13751,10 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           renderQaModal();
         } else if (e.target && e.target.id === 'qaShowLowOccGlossary') {
           _qaShowLowOccGlossary = Boolean(e.target.checked);
+          renderQaModal();
+        } else if (e.target && e.target.id === 'qaIgnoreSingleCharGlossary') {
+          state.qaSettings = { ...getQaSettings(), glossaryIgnoreSingleChar: Boolean(e.target.checked) };
+          saveProject();
           renderQaModal();
         }
       });
@@ -13620,6 +13792,15 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           showToast('Đã cập nhật ngưỡng kiểm tra tỉ lệ độ dài.', 'info');
           return;
         }
+        if (e.target.closest('#btnQaIgnoreCurrentTab')) {
+          const added = ignoreQaTabIssues(_qaActiveTab, _qaLastReport);
+          renderQaModal();
+          showToast(
+            added > 0 ? `Đã bỏ qua toàn bộ ${added} đoạn trong mục này.` : 'Không còn đoạn nào cần bỏ qua.',
+            'info'
+          );
+          return;
+        }
         if (e.target.closest('#btnQaFixAllGlossaryViolations')) {
           const report = _qaLastReport || runQaScan({ scope: _qaScope });
           const list = _qaShowLowOccGlossary
@@ -13648,6 +13829,17 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         if (ignBtn) {
           setQaIgnored(ignBtn.dataset.qaIgnorePara, ignBtn.dataset.qaIgnoreType, ignBtn.dataset.qaIgnoreVal === '1');
           renderQaModal();
+          return;
+        }
+        const ignTermBtn = e.target.closest('[data-qa-ignore-term]');
+        if (ignTermBtn) {
+          const term = ignTermBtn.dataset.qaIgnoreTerm;
+          const ign = ignTermBtn.dataset.qaIgnoreTermVal === '1';
+          const changed = setQaGlossaryTermIgnored(term, _qaLastReport, ign);
+          renderQaModal();
+          if (changed > 0) {
+            showToast(ign ? `Đã bỏ qua mục "${term}" (${changed} đoạn).` : `Đã khôi phục mục "${term}" (${changed} đoạn).`, 'info');
+          }
           return;
         }
         const toggleBtn = e.target.closest('[data-qa-toggle-term]');
