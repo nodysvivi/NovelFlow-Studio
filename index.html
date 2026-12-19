@@ -500,6 +500,9 @@
             <button id="btnAutoClassifyGlossary" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1.5 transition" title="Tự động phân loại lại toàn bộ Glossary">
               <i data-lucide="tags" class="w-3.5 h-3.5"></i> Tự phân loại
             </button>
+            <button id="btnNormalizeChapterChars" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-violet-500/15 text-violet-700 dark:text-violet-300 border border-violet-500/30 hover:bg-violet-500/25 flex items-center gap-1.5 transition" title="Chuẩn hoá trường Nhân vật xuất hiện cho các chương mà không gọi AI">
+              <i data-lucide="users" class="w-3.5 h-3.5"></i> Chuẩn hoá nhân vật
+            </button>
             <button id="btnAddGlossaryRow" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center gap-1.5 transition">
               <i data-lucide="plus" class="w-3.5 h-3.5"></i> Thêm từ
             </button>
@@ -726,6 +729,7 @@
               <option value="ALL">Mọi trạng thái</option>
               <option value="ZERO">0 lần xuất hiện</option>
               <option value="CONFLICT">Cảnh báo xung đột chuỗi con</option>
+              <option value="AMBIGUOUS">Trùng thành phần đầu tên</option>
               <option value="DUPLICATE">Trùng bản dịch (gợi ý alias)</option>
               <option value="HAS_ALIAS">Có alias</option>
             </select>
@@ -1174,6 +1178,23 @@
                 <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/70 dark:border-slate-800">
                   <label for="settingAutoBackupInterval" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Số chương mỗi lần sao lưu (XX chương):</label>
                   <input id="settingAutoBackupInterval" type="number" min="1" max="500" value="10" class="w-24 text-xs font-mono text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1" />
+                </div>
+              </div>
+
+              <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-2">
+                <div class="flex items-center justify-between gap-3">
+                  <div>
+                    <p class="text-xs font-semibold">Hiển thị "Nhân vật xuất hiện" ở trình đọc</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Dữ liệu lưu luôn là tên đầy đủ chuẩn; chọn "Tên ngắn" chỉ rút gọn khi hiển thị ở tab Đọc.</p>
+                  </div>
+                  <select id="settingCharacterDisplayMode" class="w-36 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1.5 shrink-0">
+                    <option value="full">Tên đầy đủ</option>
+                    <option value="short">Tên ngắn</option>
+                  </select>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/70 dark:border-slate-800">
+                  <label for="settingMinCharacterMentions" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Số lần nhắc tối thiểu để tự nhận diện nhân vật trong chương:</label>
+                  <input id="settingMinCharacterMentions" type="number" min="1" max="50" value="1" class="w-24 text-xs font-mono text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1" />
                 </div>
               </div>
             </div>
@@ -1731,6 +1752,22 @@
   </div>
 
   <!-- MODAL: MID-STORY PREP (SUMMARIZE PRIOR N CHAPTERS + EXTRACT GLOSSARY FROM ALL PRIOR CHAPTERS) -->
+  <div id="modalNormalizeChars" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+        <h3 class="text-sm font-bold flex items-center gap-2">
+          <i data-lucide="users" class="w-4 h-4 text-violet-500"></i>
+          Chuẩn hoá nhân vật xuất hiện (không gọi AI)
+        </h3>
+        <button id="btnCloseNormalizeCharsModal" type="button" class="p-1 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="normalizeCharsModalBody" class="p-4 space-y-3 text-xs max-h-[70vh] overflow-y-auto"></div>
+      <div id="normalizeCharsModalFooter" class="px-4 py-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-end gap-2"></div>
+    </div>
+  </div>
+
   <div id="modalMidStoryPrep" class="fixed inset-0 z-50 hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-5 space-y-4 max-h-[90vh] overflow-y-auto shadow-2xl">
       <div class="flex items-center justify-between">
@@ -2445,6 +2482,8 @@ CÁCH GHI MỖI MỤC:
         autoBackupEnabled: false,
         autoBackupInterval: 10,
         autoBackupCounter: 0,
+        characterDisplayMode: 'full',
+        minCharacterMentions: 1,
         viewMode: 'side',
         readerPrefs: {
           fontSize: 18,
@@ -3364,6 +3403,8 @@ CÁCH GHI MỖI MỤC:
           autoBackupEnabled: state.autoBackupEnabled,
           autoBackupInterval: state.autoBackupInterval,
           autoBackupCounter: state.autoBackupCounter || 0,
+          characterDisplayMode: state.characterDisplayMode || 'full',
+          minCharacterMentions: Math.max(1, Number(state.minCharacterMentions) || 1),
           readerPrefs: state.readerPrefs,
           qaSettings: state.qaSettings,
           activeChapterId: state.activeChapterId
@@ -4597,100 +4638,408 @@ CÁCH GHI MỖI MỤC:
       return { active, hiddenCount, windowSize, anchorIdx: safeAnchor, endIdx };
     }
 
-    const CHARACTER_LIST_RULE = 'ONLY named characters with proper names/nicknames — ALWAYS prefer their FULL canonical name from the Glossary/story whenever known (e.g., "Dorothy Louisa" instead of "Louisa", "Bill Schneider" instead of "Schneider", "Lart Augus" instead of "Augus", "Lâm Mặc", "Tô Thanh Tuyết", "Jack Mập"). STRICTLY EXCLUDE unnamed/generic mobs, roles, or descriptions (e.g., "gã đầu bếp mập", "người hầu gái tầng ba", "phu nhân sau cánh cửa", "tên lính", "người đàn ông", "cô gái", "đám đông"). Capitalize the first letter.';
+    const CHARACTER_LIST_RULE = 'ONLY named characters with proper names/nicknames NOT already listed in known_characters of this chapter. DO NOT repeat any character from known_characters; use exact names from known_characters/Glossary when referring to them in the translation. STRICTLY EXCLUDE unnamed/generic mobs, roles, or descriptions (e.g., "gã đầu bếp mập", "người hầu gái tầng ba", "tên lính", "người đàn ông", "cô gái", "đám đông"). Capitalize the first letter.';
 
-    function buildGlossaryFullNameResolver() {
-      const titleTokens = new Set([
-        'ngài', 'ông', 'bà', 'cô', 'chú', 'bác', 'anh', 'chị', 'tiểu', 'lão', 'đại',
-        'tiểu thư', 'phu nhân', 'bác sĩ', 'giáo sư', 'giáo sĩ', 'thám tử', 'cảnh sát',
-        'thư', 'sĩ', 'sư', 'tử', 'phu', 'nhân', 'sư huynh', 'sư tỷ', 'sư đệ', 'sư muội',
-        'huynh', 'tỷ', 'đệ', 'muội', 'trưởng', 'tổ', 'giám', 'đốc', 'tổng', 'chưởng', 'môn',
-        'quý', 'người', 'kẻ', 'gã', 'tên', 'vị', 'nữ', 'nam', 'nhà', 'thầy'
-      ]);
-      const fullNames = [];
-      for (const g of (state.glossary || [])) {
-        if (g.category === 'Nhân vật' && g.target) {
-          const t = String(g.target).replace(/\s+/g, ' ').trim();
-          if (t && t.includes(' ') && t.length <= 42) fullNames.push(t);
+    const CANONICAL_TITLE_TOKENS = new Set([
+      'ngài', 'ông', 'bà', 'cô', 'chú', 'bác', 'anh', 'chị', 'tiểu', 'lão', 'đại',
+      'tiểu thư', 'phu nhân', 'bác sĩ', 'giáo sư', 'giáo sĩ', 'thám tử', 'cảnh sát',
+      'thư', 'sĩ', 'sư', 'tử', 'phu', 'nhân', 'sư huynh', 'sư tỷ', 'sư đệ', 'sư muội',
+      'huynh', 'tỷ', 'đệ', 'muội', 'trưởng', 'tổ', 'giám', 'đốc', 'tổng', 'chưởng', 'môn',
+      'quý', 'người', 'kẻ', 'gã', 'tên', 'vị', 'nữ', 'nam', 'nhà', 'thầy'
+    ]);
+
+    const MULTI_PART_SOURCE_SEP_RE = /[.·•・．]+/;
+    let _canonicalCharIndexCache = { sig: '', index: null };
+    const _chapterDetectedCharsCache = new Map();
+
+    function computeGlossaryCharSig(glossaryList) {
+      const list = Array.isArray(glossaryList) ? glossaryList : [];
+      let h = list.length;
+      for (let i = 0; i < list.length; i++) {
+        const g = list[i];
+        if (!g || g.category !== 'Nhân vật') continue;
+        const s = String(g.source || '');
+        const t = String(g.target || '');
+        const gd = String(g.gender || '');
+        const al = Array.isArray(g.sources) ? g.sources.join('|') : '';
+        const chunk = `${g.id || ''}:${s}=${t}:${gd}:${al}`;
+        for (let j = 0; j < chunk.length; j++) {
+          h = (Math.imul(h, 31) + chunk.charCodeAt(j)) | 0;
         }
       }
-      const tokenToFull = new Map();
-      for (const fn of fullNames) {
-        const toks = fn.split(' ').map(w => w.replace(/^['"「『(]+|['"」』),.:;!?]+$/g, '')).filter(Boolean);
-        const nonTitle = toks.filter(w => w.length >= 3 && !titleTokens.has(w.toLowerCase()));
-        if (nonTitle.length < 2) continue;
-        for (const w of nonTitle) {
-          const k = w.toLowerCase();
-          if (!tokenToFull.has(k)) tokenToFull.set(k, new Set());
-          tokenToFull.get(k).add(fn);
+      return `${list.length}:${h}`;
+    }
+
+    function stripTokenPunct(w) {
+      return String(w || '').replace(/^['"「『(]+|['"」』),.:;!?]+$/g, '');
+    }
+
+    function extractNonTitleNameTokens(str) {
+      return String(str || '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .split(' ')
+        .map(stripTokenPunct)
+        .filter(w => w.length >= 2 && !CANONICAL_TITLE_TOKENS.has(w.toLowerCase()));
+    }
+
+    function buildCanonicalCharacterIndex(glossaryList = state.glossary) {
+      const list = Array.isArray(glossaryList) ? glossaryList : [];
+      const sig = computeGlossaryCharSig(list);
+      if (glossaryList === state.glossary && _canonicalCharIndexCache.sig === sig && _canonicalCharIndexCache.index) {
+        return _canonicalCharIndexCache.index;
+      }
+
+      const charEntries = [];
+      const firstSourcePartToFull = new Map(); // lower(firstPartOfDottedSource) -> Set<fullTarget>
+      const firstTargetTokenToFull = new Map(); // lower(firstNonTitleTokenOfMultiWordTarget) -> Set<fullTarget>
+      const targetToCanonical = new Map(); // lower(target) -> canonicalTarget
+      const sourceToCanonical = new Map(); // lower(source) -> canonicalTarget
+      const canonicalToShort = new Map(); // lower(canonical) -> shortForm
+      const canonicalToGender = new Map(); // lower(canonical) -> 'nam' | 'nữ' | ''
+      const glossaryTargets = new Map(); // lower(target) -> target
+      const ambiguousById = new Map(); // glossaryId -> { targets: string[], message: string }
+      const entryCanonicalById = new Map(); // glossaryId -> canonical
+
+      // Pass 1: Collect all Nhân vật entries & index multi-part entries by FIRST component ONLY
+      for (const g of list) {
+        if (!g || g.category !== 'Nhân vật') continue;
+        const target = String(g.target || '').replace(/\s+/g, ' ').trim();
+        if (!target) continue;
+        const allSources = (typeof getGlossarySources === 'function')
+          ? getGlossarySources(g)
+          : [String(g.source || '').trim()].filter(Boolean);
+        const gender = (typeof normalizeGlossaryGender === 'function')
+          ? normalizeGlossaryGender(g.gender, g.note, 'Nhân vật')
+          : (g.gender || '');
+
+        let isMultiPartSource = false;
+        const firstSourceParts = [];
+        for (const s of allSources) {
+          const parts = s.split(MULTI_PART_SOURCE_SEP_RE).map(x => x.trim()).filter(Boolean);
+          if (parts.length >= 2) {
+            isMultiPartSource = true;
+            firstSourceParts.push(parts[0]);
+            const fpKey = parts[0].toLowerCase();
+            if (!firstSourcePartToFull.has(fpKey)) firstSourcePartToFull.set(fpKey, new Set());
+            firstSourcePartToFull.get(fpKey).add(target);
+          }
+        }
+
+        // Also index first non-title token of multi-word targets (NEVER middle/last tokens)
+        if (target.includes(' ') && target.length <= 42) {
+          const nonTitle = extractNonTitleNameTokens(target);
+          if (nonTitle.length >= 2) {
+            const firstTokKey = nonTitle[0].toLowerCase();
+            if (!firstTargetTokenToFull.has(firstTokKey)) firstTargetTokenToFull.set(firstTokKey, new Set());
+            firstTargetTokenToFull.get(firstTokKey).add(target);
+          }
+        }
+
+        glossaryTargets.set(target.toLowerCase(), target);
+        charEntries.push({ g, target, allSources, gender, isMultiPartSource, firstSourceParts });
+      }
+
+      // Pass 2: Resolve each Glossary Nhân vật entry to its canonical name & detect true ambiguities
+      for (const item of charEntries) {
+        const { g, target, allSources, gender, isMultiPartSource } = item;
+        let canonical = target;
+        let ambiguousTargets = null;
+
+        if (!isMultiPartSource) {
+          // Check if any single-part source/alias matches the FIRST component of multi-part entries
+          const candidateSet = new Set();
+          for (const s of allSources) {
+            const cands = firstSourcePartToFull.get(s.toLowerCase());
+            if (cands) {
+              for (const fn of cands) candidateSet.add(fn);
+            }
+          }
+          if (candidateSet.size === 1) {
+            canonical = Array.from(candidateSet)[0];
+          } else if (candidateSet.size > 1) {
+            // Truly ambiguous: keep short name, do not guess, attach warning
+            ambiguousTargets = Array.from(candidateSet);
+          } else {
+            // Fallback: check target's first token ONLY if this entry is single-core-token
+            const nonTitle = extractNonTitleNameTokens(target);
+            if (nonTitle.length === 1) {
+              const tCands = firstTargetTokenToFull.get(nonTitle[0].toLowerCase());
+              if (tCands && tCands.size === 1) {
+                canonical = Array.from(tCands)[0];
+              } else if (tCands && tCands.size > 1) {
+                ambiguousTargets = Array.from(tCands);
+              }
+            }
+          }
+        }
+
+        if (ambiguousTargets && ambiguousTargets.length > 1 && g.id) {
+          ambiguousById.set(g.id, {
+            targets: ambiguousTargets,
+            message: `Tên này trùng thành phần đầu của: ${ambiguousTargets.join(', ')}`
+          });
+        }
+
+        entryCanonicalById.set(g.id || target, canonical);
+        const cKey = canonical.toLowerCase();
+        const tKey = target.toLowerCase();
+
+        // Map target -> canonical (if not ambiguous; if ambiguous keep target -> target)
+        if (!targetToCanonical.has(tKey) || canonical !== target) {
+          targetToCanonical.set(tKey, canonical);
+        }
+        targetToCanonical.set(cKey, canonical);
+
+        for (const s of allSources) {
+          const sKey = s.toLowerCase();
+          if (!sourceToCanonical.has(sKey) || isMultiPartSource) {
+            sourceToCanonical.set(sKey, canonical);
+          }
+        }
+
+        // Record short form for canonical
+        if (canonical !== target) {
+          // Single-part entry explicitly mapped to canonical -> its target is the exact preferred short form
+          const prevShort = canonicalToShort.get(cKey);
+          if (!prevShort || target.length < prevShort.length) {
+            canonicalToShort.set(cKey, target);
+          }
+        } else if (isMultiPartSource && !canonicalToShort.has(cKey)) {
+          // Fallback short form for multi-part dotted source: first non-title token of target
+          const nonTitle = extractNonTitleNameTokens(canonical);
+          if (nonTitle.length >= 2) {
+            canonicalToShort.set(cKey, nonTitle[0]);
+          }
+        }
+
+        // Record gender (prefer full entry's gender, fallback to mapped short entry)
+        if (gender && (!canonicalToGender.has(cKey) || isMultiPartSource)) {
+          canonicalToGender.set(cKey, gender);
         }
       }
-      return (rawName) => {
+
+      // Pass 3: Build descending-length matchers for detectKnownCharactersInChapter
+      const matcherMap = new Map();
+      for (const item of charEntries) {
+        const canonical = entryCanonicalById.get(item.g.id || item.target) || item.target;
+        const cKey = canonical.toLowerCase();
+        const shortForm = canonicalToShort.get(cKey) || canonical;
+        const gender = canonicalToGender.get(cKey) || item.gender || '';
+        for (const src of item.allSources) {
+          const cleanSrc = String(src || '').trim();
+          if (!cleanSrc) continue;
+          const sKey = cleanSrc.toLowerCase();
+          if (!matcherMap.has(sKey) || item.isMultiPartSource) {
+            matcherMap.set(sKey, {
+              source: cleanSrc,
+              canonical,
+              short: shortForm,
+              gender,
+              isAsciiWord: /^[A-Za-z0-9\s._'-]+$/.test(cleanSrc)
+            });
+          }
+        }
+      }
+      const matchers = Array.from(matcherMap.values()).sort((a, b) => b.source.length - a.source.length);
+
+      const resolve = (rawName) => {
         const clean = String(rawName || '').replace(/\s+/g, ' ').trim();
         if (!clean) return '';
-        const toks = clean.split(' ').map(w => w.replace(/^['"「『(]+|['"」』),.:;!?]+$/g, '')).filter(Boolean);
-        const nonTitle = toks.filter(w => w.length >= 3 && !titleTokens.has(w.toLowerCase()));
+        const low = clean.toLowerCase();
+        if (sourceToCanonical.has(low)) return sourceToCanonical.get(low);
+        if (targetToCanonical.has(low)) return targetToCanonical.get(low);
+
+        // Non-glossary string (e.g., "Tiểu thư Agatha", "Bác sĩ Schneider", "Chaos")
+        const nonTitle = extractNonTitleNameTokens(clean);
         if (nonTitle.length === 1) {
-          const candidates = tokenToFull.get(nonTitle[0].toLowerCase());
-          if (candidates && candidates.size === 1) {
-            return Array.from(candidates)[0];
+          const tokLow = nonTitle[0].toLowerCase();
+          if (targetToCanonical.has(tokLow)) {
+            return targetToCanonical.get(tokLow);
+          }
+          const cands = firstTargetTokenToFull.get(tokLow);
+          if (cands && cands.size === 1) {
+            return Array.from(cands)[0];
           }
         }
         return clean;
       };
+
+      const getShortName = (rawName) => {
+        const canonical = resolve(rawName);
+        if (!canonical) return '';
+        return canonicalToShort.get(canonical.toLowerCase()) || canonical;
+      };
+
+      const getGender = (rawName) => {
+        const canonical = resolve(rawName);
+        if (!canonical) return '';
+        return canonicalToGender.get(canonical.toLowerCase()) || '';
+      };
+
+      const formatDisplay = (rawName, mode = state.characterDisplayMode) => {
+        const canonical = resolve(rawName);
+        if (!canonical) return '';
+        return mode === 'short' ? (canonicalToShort.get(canonical.toLowerCase()) || canonical) : canonical;
+      };
+
+      const index = {
+        sig,
+        resolve,
+        getShortName,
+        getGender,
+        formatDisplay,
+        glossaryTargets,
+        targetToCanonical,
+        sourceToCanonical,
+        canonicalToShort,
+        canonicalToGender,
+        ambiguousById,
+        matchers
+      };
+
+      if (glossaryList === state.glossary) {
+        _canonicalCharIndexCache = { sig, index };
+      }
+      return index;
+    }
+
+    function buildGlossaryFullNameResolver() {
+      const idx = buildCanonicalCharacterIndex();
+      return (rawName) => idx.resolve(rawName);
     }
 
     function resolveCanonicalCharacterName(rawName) {
-      return buildGlossaryFullNameResolver()(rawName);
+      return buildCanonicalCharacterIndex().resolve(rawName);
     }
 
-    function sanitizeChapterCharacters(list) {
-      if (!Array.isArray(list) || !list.length) return [];
-      const glossaryCharMap = new Map();
-      const titleTokens = new Set([
-        'ngài', 'ông', 'bà', 'cô', 'chú', 'bác', 'anh', 'chị', 'tiểu', 'lão', 'đại',
-        'tiểu thư', 'phu nhân', 'bác sĩ', 'giáo sư', 'giáo sĩ', 'thám tử', 'cảnh sát',
-        'thư', 'sĩ', 'sư', 'tử', 'phu', 'nhân', 'sư huynh', 'sư tỷ', 'sư đệ', 'sư muội',
-        'huynh', 'tỷ', 'đệ', 'muội', 'trưởng', 'tổ', 'giám', 'đốc', 'tổng', 'chưởng', 'môn',
-        'quý', 'người', 'kẻ', 'gã', 'tên', 'vị', 'nữ', 'nam', 'nhà', 'thầy'
-      ]);
-      const fullNames = [];
-      for (const g of (state.glossary || [])) {
-        if (g.category === 'Nhân vật' && g.target) {
-          const t = String(g.target).replace(/\s+/g, ' ').trim();
-          if (!t) continue;
-          glossaryCharMap.set(t.toLowerCase(), t);
-          if (t.includes(' ') && t.length <= 42) fullNames.push(t);
+    function formatCharacterDisplayName(rawName, mode = state.characterDisplayMode) {
+      return buildCanonicalCharacterIndex().formatDisplay(rawName, mode);
+    }
+
+    function chapterSourceSignature(ch) {
+      if (!ch) return '0';
+      const ps = Array.isArray(ch.paragraphs) ? ch.paragraphs : [];
+      let h = ps.length;
+      for (let i = 0; i < ps.length; i++) {
+        const s = ps[i] && typeof ps[i].source === 'string' ? ps[i].source : '';
+        const L = s.length;
+        h = (Math.imul(h, 31) + L) | 0;
+        if (L > 0) {
+          h = (Math.imul(h, 31) + s.charCodeAt(0)) | 0;
+          h = (Math.imul(h, 31) + s.charCodeAt(L >> 1)) | 0;
+          h = (Math.imul(h, 31) + s.charCodeAt(L - 1)) | 0;
+        }
+      }
+      return `${ps.length}:${h}`;
+    }
+
+    function detectKnownCharactersInChapter(ch, opts = {}) {
+      if (!ch || !Array.isArray(ch.paragraphs) || !ch.paragraphs.length) return [];
+      const glossaryList = opts.glossary || state.glossary;
+      const index = opts.index || buildCanonicalCharacterIndex(glossaryList);
+      if (!index.matchers.length) return [];
+
+      const minMentions = Math.max(1, Number(opts.minMentions ?? state.minCharacterMentions) || 1);
+      const useCache = !opts.glossary && !opts.noCache && ch.id;
+      const cacheKey = useCache ? `${ch.id}|${chapterSourceSignature(ch)}|${index.sig}|${minMentions}` : '';
+      if (useCache) {
+        const hit = _chapterDetectedCharsCache.get(ch.id);
+        if (hit && hit.key === cacheKey) {
+          return hit.result.map(x => ({ ...x }));
         }
       }
 
-      // Map each distinctive proper-name token -> set of longer full canonical names in Glossary
-      const tokenToFull = new Map();
-      for (const fn of fullNames) {
-        const toks = fn.split(' ').map(w => w.replace(/^['"「『(]+|['"」』),.:;!?]+$/g, '')).filter(Boolean);
-        // Only treat as a real multi-word proper name if >= 2 non-title tokens (e.g. "Bill Schneider", "Dorothy Louisa")
-        const nonTitle = toks.filter(w => w.length >= 3 && !titleTokens.has(w.toLowerCase()));
-        if (nonTitle.length < 2) continue;
-        for (const w of nonTitle) {
-          const k = w.toLowerCase();
-          if (!tokenToFull.has(k)) tokenToFull.set(k, new Set());
-          tokenToFull.get(k).add(fn);
-        }
-      }
+      let workText = ch.paragraphs.map(p => (p && typeof p.source === 'string') ? p.source : '').join('\n');
+      if (!workText.trim()) return [];
 
-      const expandToUniqueFullName = (rawName) => {
-        const clean = String(rawName || '').replace(/\s+/g, ' ').trim();
-        const toks = clean.split(' ').map(w => w.replace(/^['"「『(]+|['"」』),.:;!?]+$/g, '')).filter(Boolean);
-        const nonTitle = toks.filter(w => w.length >= 3 && !titleTokens.has(w.toLowerCase()));
-        // Expand single-core-name forms like "Louisa", "Schneider", "Bác sĩ Schneider", "Tiểu thư Louisa"
-        if (nonTitle.length === 1) {
-          const candidates = tokenToFull.get(nonTitle[0].toLowerCase());
-          if (candidates && candidates.size === 1) {
-            return Array.from(candidates)[0];
+      const isWordChar = (c) => /[A-Za-z0-9_]/.test(c || '');
+      const statsByCanonical = new Map();
+
+      for (let mIdx = 0; mIdx < index.matchers.length; mIdx++) {
+        const m = index.matchers[mIdx];
+        const needle = m.source;
+        const nLen = needle.length;
+        if (!nLen || workText.indexOf(needle) === -1) continue;
+
+        let pos = 0;
+        let matchedSpans = null;
+        while (true) {
+          const found = workText.indexOf(needle, pos);
+          if (found === -1) break;
+          pos = found + nLen;
+
+          if (m.isAsciiWord) {
+            const prevCh = found > 0 ? workText[found - 1] : '';
+            const nextCh = (found + nLen) < workText.length ? workText[found + nLen] : '';
+            if (isWordChar(prevCh) || isWordChar(nextCh)) continue;
+          }
+
+          if (!matchedSpans) matchedSpans = [];
+          matchedSpans.push(found);
+
+          const cKey = m.canonical.toLowerCase();
+          const prev = statsByCanonical.get(cKey);
+          if (prev) {
+            prev.mentions += 1;
+            if (found < prev.firstPos) prev.firstPos = found;
+          } else {
+            statsByCanonical.set(cKey, {
+              canonical: m.canonical,
+              short: m.short,
+              gender: m.gender,
+              mentions: 1,
+              firstPos: found
+            });
           }
         }
-        return clean;
+
+        // Mask matched spans so shorter substrings (e.g. "斯派" inside "斯派洛·汉密尔顿") are not counted again
+        if (matchedSpans && matchedSpans.length) {
+          const maskStr = '\u0000'.repeat(nLen);
+          let rebuilt = '';
+          let cursor = 0;
+          for (let k = 0; k < matchedSpans.length; k++) {
+            const start = matchedSpans[k];
+            rebuilt += workText.slice(cursor, start) + maskStr;
+            cursor = start + nLen;
+          }
+          rebuilt += workText.slice(cursor);
+          workText = rebuilt;
+        }
+      }
+
+      const result = Array.from(statsByCanonical.values())
+        .filter(item => item.mentions >= minMentions)
+        .sort((a, b) => a.firstPos - b.firstPos)
+        .map(({ canonical, short, gender, mentions }) => ({ canonical, short, gender, mentions }));
+
+      if (useCache) {
+        if (_chapterDetectedCharsCache.size > 6000) _chapterDetectedCharsCache.clear();
+        _chapterDetectedCharsCache.set(ch.id, { key: cacheKey, result });
+      }
+      return result.map(x => ({ ...x }));
+    }
+
+    function mergeChapterCharacters(knownCanonicals, extraList, index = buildCanonicalCharacterIndex()) {
+      const seen = new Set();
+      const out = [];
+      const pushName = (raw) => {
+        const canonical = index.resolve(raw);
+        if (!canonical) return;
+        const key = canonical.toLowerCase();
+        if (seen.has(key)) return;
+        seen.add(key);
+        out.push(canonical);
       };
+      for (const k of (knownCanonicals || [])) pushName(k);
+      for (const e of (extraList || [])) pushName(e);
+      return out;
+    }
+
+    function sanitizeChapterCharacters(list, opts = {}) {
+      if (!Array.isArray(list) || !list.length) return [];
+      const index = opts.index || buildCanonicalCharacterIndex(opts.glossary || state.glossary);
 
       const genericLeadRe = /^(?:người|kẻ|gã|tên|đám|nhóm|bọn|lũ|một|hai|ba|nhiều|các|những|vị|con|đứa|cậu|cô|anh|chị|ông|bà|lão|tiểu|chàng|nàng|thiếu\s*niên|thiếu\s*nữ|phụ\s*nữ|đàn\s*ông|đàn\s*bà|phu\s*nhân|tiểu\s*thư|công\s*tử|quý\s*tộc|hầu\s*gái|người\s*hầu|đầu\s*bếp|lính|binh\s*sĩ|cảnh\s*sát|thị\s*vệ|hộ\s*vệ|quản\s*gia|chủ\s*quán|khách|giọng\s*nói|bóng\s*người|nhân\s*vật|kẻ\s*địch|hung\s*thủ|nạn\s*nhân)(?:\s|$)/i;
       const genericStandaloneRe = /^(?:hắn|anh\s*ta|cô\s*ta|ông\s*ta|bà\s*ta|gã|y|nàng|chàng|tôi|ta|ngươi|họ|chúng|đám\s*đông|quần\s*chúng|người\s*qua\s*đường|vô\s*danh|bí\s*ẩn|không\s*rõ|nhân\s*vật\s*chính|main|mc)$/i;
@@ -4703,9 +5052,9 @@ CÁCH GHI MỖI MỤC:
         if (!name || name.length > 48) continue;
 
         const low = name.toLowerCase();
-        // Always keep exact matches from Glossary (Nhân vật), expanding short aliases to unique full name when available
-        if (glossaryCharMap.has(low)) {
-          const canonical = expandToUniqueFullName(glossaryCharMap.get(low));
+        // Exact match in Glossary (Nhân vật) target or source -> resolve via canonical index
+        if (index.glossaryTargets.has(low) || index.sourceToCanonical.has(low)) {
+          const canonical = index.resolve(name);
           const cKey = canonical.toLowerCase();
           if (!seen.has(cKey)) {
             seen.add(cKey);
@@ -4715,7 +5064,7 @@ CÁCH GHI MỖI MỤC:
         }
 
         if (genericStandaloneRe.test(low)) continue;
-        // Must contain at least one uppercase letter (excludes all-lowercase generic descriptions like "phu nhân sau cánh cửa", "gã đầu bếp mập")
+        // Must contain at least one uppercase letter (excludes all-lowercase generic descriptions)
         if (!hasUpper(name)) continue;
 
         // If it starts with a generic role/mob word (even if first letter was capitalized), require a proper capitalized word AFTER the first word
@@ -4730,7 +5079,7 @@ CÁCH GHI MỖI MỤC:
           name = name.charAt(0).toUpperCase() + name.slice(1);
         }
 
-        name = expandToUniqueFullName(name);
+        name = index.resolve(name);
         const key = name.toLowerCase();
         if (!seen.has(key)) {
           seen.add(key);
@@ -4741,7 +5090,8 @@ CÁCH GHI MỖI MỤC:
     }
 
     function buildBatchSummaryPayload(chapters) {
-      const systemInstruction = `${state.corePrompt.trim()}\n\nSummarize each novel chapter concisely in the target language for rolling translation context (2-4 factual sentences capturing plot progression, key characters, locations, items, and unresolved hooks) and list ONLY named characters appearing in each chapter (${CHARACTER_LIST_RULE}). Return ONLY JSON matching the schema.`;
+      const charIndex = buildCanonicalCharacterIndex();
+      const systemInstruction = `${state.corePrompt.trim()}\n\nSummarize each novel chapter concisely in the target language for rolling translation context (2-4 factual sentences capturing plot progression, key characters, locations, items, and unresolved hooks) and list ONLY extra named characters appearing in each chapter (${CHARACTER_LIST_RULE}). Return ONLY JSON matching the schema.`;
       const userPayload = {
         task: 'BATCH_CHAPTER_CONTEXT_SUMMARIZATION',
         target_language: state.storyMeta.targetLang || 'Tiếng Việt',
@@ -4751,6 +5101,11 @@ CÁCH GHI MỖI MỤC:
         chapters_to_summarize: chapters.map(ch => ({
           chapter_id: ch.id,
           original_title: ch.title,
+          known_characters: detectKnownCharactersInChapter(ch, { index: charIndex }).map(d => ({
+            name: d.canonical,
+            short_form: d.short,
+            ...(d.gender ? { gender: d.gender } : {})
+          })),
           text: ch.paragraphs.map(p => p.source).join('\n')
         })),
         required_output_json_schema: {
@@ -4759,7 +5114,7 @@ CÁCH GHI MỖI MỤC:
               chapter_id: 'string (must match input)',
               translated_title: 'string (concise chapter title in target language)',
               summary: 'string (2-4 concise sentences in target language)',
-              characters: [`string (${CHARACTER_LIST_RULE})`]
+              extra_characters: [`string (${CHARACTER_LIST_RULE})`]
             }
           ]
         }
@@ -4974,6 +5329,11 @@ CÁCH GHI MỖI MỤC:
         chapters_to_translate: targetChapters.map(ch => ({
           chapter_id: ch.id,
           original_title: ch.title,
+          known_characters: detectKnownCharactersInChapter(ch).map(d => ({
+            name: d.canonical,
+            short_form: d.short,
+            ...(d.gender ? { gender: d.gender } : {})
+          })),
           paragraphs: ch.paragraphs.map(p => ({ id: p.id, source: p.source }))
         })),
         required_output_json_schema: {
@@ -4982,7 +5342,7 @@ CÁCH GHI MỖI MỤC:
               chapter_id: 'string (must match input)',
               translated_title: 'string',
               paragraphs: [paragraphSchemaItem],
-              characters: [`string (${CHARACTER_LIST_RULE})`],
+              extra_characters: [`string (${CHARACTER_LIST_RULE})`],
               summary: 'string (2-4 concise sentences in target language for dynamic context)',
               suggested_new_terms: [{ source: 'string', target: 'string', category: 'string', gender: 'string (tùy chọn: nam/nữ nếu là Nhân vật và rõ giới tính)', note: 'string' }],
               glossary_updates: [{ source: 'string (khớp chính xác source đã có trong glossary đầu vào)', category: 'string (chỉ điền nếu phân loại cũ sai hoặc đang là Thuật ngữ chung)', note: 'string (1-2 câu ngắn gọn; CHỈ trả về mục này khi mục đó chưa có ghi chú mà chương này giải thích, HOẶC có biến cố mới làm ghi chú cũ lỗi thời — KHÔNG viết lại ghi chú đang đúng, KHÔNG đổi target)' }],
@@ -6272,8 +6632,17 @@ CÁCH GHI MỖI MỤC:
       const ch = state.chapters.find(c => c.id === resCh.chapter_id);
       if (!ch) return { applied: false, newTerms: 0, missingCount: 0 };
       if (resCh.translated_title) ch.translatedTitle = resCh.translated_title;
-      if (Array.isArray(resCh.characters)) {
-        ch.characters = sanitizeChapterCharacters(resCh.characters);
+      {
+        const charIndex = buildCanonicalCharacterIndex();
+        const knownCanonicals = detectKnownCharactersInChapter(ch, { index: charIndex }).map(d => d.canonical);
+        const aiRawExtra = [
+          ...(Array.isArray(resCh.extra_characters) ? resCh.extra_characters : []),
+          ...(Array.isArray(resCh.characters) ? resCh.characters : [])
+        ];
+        if (knownCanonicals.length > 0 || Array.isArray(resCh.extra_characters) || Array.isArray(resCh.characters)) {
+          const sanitizedExtra = sanitizeChapterCharacters(aiRawExtra, { index: charIndex });
+          ch.characters = mergeChapterCharacters(knownCanonicals, sanitizedExtra, charIndex);
+        }
       }
       if (resCh.summary && (state.autoUpdateSummary !== false || !ch.summary)) ch.summary = resCh.summary;
       markChapterDirty(ch.id);
@@ -8183,21 +8552,37 @@ CÁCH GHI MỖI MỤC:
     async function backfillChapterCharacters(chapterId) {
       const ch = state.chapters.find(c => c.id === chapterId);
       if (!ch) return;
+      const charIndex = buildCanonicalCharacterIndex();
+      const detectedKnown = detectKnownCharactersInChapter(ch, { index: charIndex });
       const text = ch.paragraphs.map(p => (p.text && p.text.trim()) ? p.text : p.source).join('\n');
-      const systemInstruction = `${state.corePrompt.trim()}\n\nExtract ONLY the list of named characters appearing in this chapter (${CHARACTER_LIST_RULE}). Return ONLY JSON: {"characters": ["Name 1", "Name 2"]}.`;
+      const systemInstruction = `${state.corePrompt.trim()}\n\nExtract ONLY extra named characters appearing in this chapter (${CHARACTER_LIST_RULE}). Return ONLY JSON: {"extra_characters": ["Name 1", "Name 2"]}.`;
       const userContent = JSON.stringify({
         task: 'EXTRACT_CHAPTER_CHARACTERS',
         title: ch.translatedTitle || ch.title,
+        known_characters: detectedKnown.map(d => ({
+          name: d.canonical,
+          short_form: d.short,
+          ...(d.gender ? { gender: d.gender } : {})
+        })),
         text
       });
 
       setLoading(true, 'Đang trích xuất nhân vật xuất hiện...', ch.translatedTitle || ch.title);
       try {
         const result = await callLLM(systemInstruction, userContent, () => ({
-          characters: state.glossary.filter(g => g.category === 'Nhân vật').slice(0, 4).map(g => g.target)
+          extra_characters: []
         }), { profile: 'translate' });
-        const chars = sanitizeChapterCharacters(result?.characters);
+        const aiRaw = [
+          ...(Array.isArray(result?.extra_characters) ? result.extra_characters : []),
+          ...(Array.isArray(result?.characters) ? result.characters : [])
+        ];
+        const chars = mergeChapterCharacters(
+          detectedKnown.map(d => d.canonical),
+          sanitizeChapterCharacters(aiRaw, { index: charIndex }),
+          charIndex
+        );
         ch.characters = chars;
+        markChapterDirty(ch.id);
         saveProject();
         renderReaderTab();
         showToast(chars.length ? `Đã cập nhật ${chars.length} nhân vật xuất hiện (không dịch lại chương).` : 'Không tìm thấy tên nhân vật cụ thể trong chương này.', 'success');
@@ -9757,8 +10142,17 @@ QUY TẮC DỊCH THUẬT NGỮ BẮT BUỘC (ƯU TIÊN HÁN-VIỆT CHUẨN THỂ
                 if (item.translated_title && !ch.translatedTitle) {
                   ch.translatedTitle = String(item.translated_title).trim();
                 }
-                if (Array.isArray(item.characters) && item.characters.length) {
-                  ch.characters = sanitizeChapterCharacters(item.characters);
+                {
+                  const charIndex = buildCanonicalCharacterIndex();
+                  const knownCanon = detectKnownCharactersInChapter(ch, { index: charIndex }).map(d => d.canonical);
+                  const rawExtra = [
+                    ...(Array.isArray(item.extra_characters) ? item.extra_characters : []),
+                    ...(Array.isArray(item.characters) ? item.characters : [])
+                  ];
+                  if (knownCanon.length || rawExtra.length) {
+                    ch.characters = mergeChapterCharacters(knownCanon, sanitizeChapterCharacters(rawExtra, { index: charIndex }), charIndex);
+                    markChapterDirty(ch.id);
+                  }
                 }
               }
               saveProject();
@@ -11061,7 +11455,8 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         h = ((h * 31) + t.length + (p.modified ? 7 : 0) + (t.charCodeAt(0) || 0) + (t.charCodeAt(t.length - 1) || 0)) | 0;
       }
       const chars = Array.isArray(ch.characters) ? ch.characters.join(',') : '';
-      return `${ch.id}|${ch.status || ''}|${ch.translatedTitle || ''}|${ch.title || ''}|${chars}|${showOriginal ? 1 : 0}|${dialogueEnabled ? 1 : 0}|${h}`;
+      const charDisp = state.characterDisplayMode === 'short' ? 'short' : 'full';
+      return `${ch.id}|${ch.status || ''}|${ch.translatedTitle || ''}|${ch.title || ''}|${chars}|${charDisp}|${showOriginal ? 1 : 0}|${dialogueEnabled ? 1 : 0}|${h}`;
     }
 
     let _readerLastBodySig = '';
@@ -11268,9 +11663,15 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           <div class="pt-1.5 flex items-center justify-center flex-wrap gap-1.5 font-sans">
             <span class="text-[11px] opacity-75">Nhân vật xuất hiện:</span>
             ${(() => {
-              const cleanChars = sanitizeChapterCharacters(ch.characters);
+              const charIndex = buildCanonicalCharacterIndex();
+              const dispMode = state.characterDisplayMode === 'short' ? 'short' : 'full';
+              const cleanChars = sanitizeChapterCharacters(ch.characters, { index: charIndex });
               return cleanChars.length
-                ? cleanChars.map(name => `<span class="reader-char-badge px-2.5 py-0.5 rounded-full text-[11px] font-semibold">${escapeHtml(name)}</span>`).join('')
+                ? cleanChars.map(name => {
+                    const displayLabel = charIndex.formatDisplay(name, dispMode);
+                    const titleAttr = displayLabel !== name ? ` title="${escapeHtml(name)}"` : '';
+                    return `<span class="reader-char-badge px-2.5 py-0.5 rounded-full text-[11px] font-semibold"${titleAttr}>${escapeHtml(displayLabel)}</span>`;
+                  }).join('')
                 : (hasTranslation
                     ? `<button data-backfill-chars="${ch.id}" type="button" class="reader-backfill-btn px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition">+ Cập nhật nhân vật (không dịch lại)</button>`
                     : '<span class="text-[11px] opacity-50">—</span>');
@@ -11708,14 +12109,17 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       const occTotals = _glossaryOccCache.totals;
       const collisionMap = getGlossaryTargetCollisions(state.glossary);
       const conflictMap = getGlossarySubstringConflicts(state.glossary);
+      const canonicalCharIndex = buildCanonicalCharacterIndex(state.glossary);
+      const ambiguousCharMap = canonicalCharIndex.ambiguousById;
 
-      // Render thanh thông tin ĐỢT 3 (0 lần, xung đột, trùng target, đề xuất bị loại)
+      // Render thanh thông tin ĐỢT 3 (0 lần, xung đột, trùng đầu tên, trùng target, đề xuất bị loại)
       const insightsEl = document.getElementById('glossaryInsightsBar');
       const rejectedEl = document.getElementById('glossaryRejectedPanel');
       const zeroCount = (statsReady && state.chapters.length > 0)
         ? state.glossary.filter(g => ((occTotals.get(g.id)?.count) || 0) === 0).length
         : 0;
       const conflictCount = conflictMap.size;
+      const ambiguousCount = ambiguousCharMap.size;
       const dupTargetGroups = new Set();
       for (const g of state.glossary) {
         if (collisionMap.has(g.id)) dupTargetGroups.add(String(g.target || '').trim().toLowerCase());
@@ -11735,6 +12139,9 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           }
           if (conflictCount > 0) {
             statusParts.push(`<button type="button" data-g-quick-issue="CONFLICT" class="px-2 py-1 rounded-lg font-medium border border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 transition">⚠ Xung đột chuỗi con: <strong class="font-mono">${conflictCount}</strong></button>`);
+          }
+          if (ambiguousCount > 0) {
+            statusParts.push(`<button type="button" data-g-quick-issue="AMBIGUOUS" class="px-2 py-1 rounded-lg font-medium border border-amber-500/40 bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500/25 transition">⚠ Trùng đầu tên: <strong class="font-mono">${ambiguousCount}</strong></button>`);
           }
           if (dupTargetGroups.size > 0) {
             statusParts.push(`<button type="button" data-g-quick-issue="DUPLICATE" class="px-2 py-1 rounded-lg font-medium border border-indigo-500/30 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/20 transition">Trùng bản dịch: <strong class="font-mono">${dupTargetGroups.size}</strong> nhóm</button>`);
@@ -11798,6 +12205,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         if (!matchCat) return false;
         if (issueFilter === 'ZERO' && statsReady && getTermOcc(g) !== 0) return false;
         if (issueFilter === 'CONFLICT' && !conflictMap.has(g.id)) return false;
+        if (issueFilter === 'AMBIGUOUS' && !ambiguousCharMap.has(g.id)) return false;
         if (issueFilter === 'DUPLICATE' && !collisionMap.has(g.id)) return false;
         if (issueFilter === 'HAS_ALIAS' && getGlossaryAliases(g).length === 0) return false;
         if (!query) return true;
@@ -11863,6 +12271,9 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         const conflicts = conflictMap.get(g.id) || [];
         const hasConflict = conflicts.length > 0;
         const conflictMsg = hasConflict ? `Có thể xung đột với ${conflicts.map(c => `${c.otherSource} (${c.otherTarget})`).join(', ')}` : '';
+        const ambInfo = ambiguousCharMap.get(g.id) || null;
+        const hasAmbiguous = Boolean(ambInfo);
+        const ambiguousMsg = ambInfo ? ambInfo.message : '';
         const aliases = getGlossaryAliases(g);
         const stat = occTotals.get(g.id);
         const occCount = stat ? stat.count : 0;
@@ -11878,7 +12289,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           : '';
 
         return `
-          <div data-g-card="${g.id}" class="bg-white dark:bg-slate-900 border ${isSelected ? 'border-rose-500/60 bg-rose-500/[0.03]' : ((hasConflict || hasCollision) ? 'border-amber-500/50' : (isExpanded ? 'border-indigo-500/40' : 'border-slate-200 dark:border-slate-800'))} rounded-xl overflow-hidden">
+          <div data-g-card="${g.id}" class="bg-white dark:bg-slate-900 border ${isSelected ? 'border-rose-500/60 bg-rose-500/[0.03]' : ((hasConflict || hasCollision || hasAmbiguous) ? 'border-amber-500/50' : (isExpanded ? 'border-indigo-500/40' : 'border-slate-200 dark:border-slate-800'))} rounded-xl overflow-hidden">
             <div class="px-2 sm:px-3 py-1.5 sm:py-2 flex flex-nowrap items-center gap-1 sm:gap-2 min-w-0">
               ${glossarySelectMode ? `<input type="checkbox" data-g-select="${g.id}" ${isSelected ? 'checked' : ''} class="rounded border-slate-400 text-rose-600 focus:ring-rose-500 shrink-0" />` : ''}
               <input data-g-id="${g.id}" data-g-field="source" type="text" value="${escapeHtml(g.source)}" placeholder="Từ gốc" class="w-[72px] sm:w-36 shrink-0 bg-transparent border border-transparent hover:border-slate-300 dark:hover:border-slate-700 focus:border-indigo-500 focus:bg-slate-50 dark:focus:bg-slate-950 rounded-lg px-1.5 sm:px-2 py-1 text-xs sm:text-sm font-mono font-medium focus:outline-none" />
@@ -11888,6 +12299,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
               ${genderBadge}
               ${statBadge}
               ${hasConflict ? `<span data-g-conflict="1" title="${escapeHtml(conflictMsg)}" class="shrink-0 p-1 sm:px-1.5 sm:py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40 flex items-center gap-1 cursor-help"><svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span class="hidden lg:inline max-w-[140px] truncate">${escapeHtml(conflictMsg)}</span></span>` : ''}
+              ${hasAmbiguous ? `<span data-g-ambiguous="1" title="${escapeHtml(ambiguousMsg)}" class="shrink-0 p-1 sm:px-1.5 sm:py-0.5 rounded-md text-[10px] font-semibold bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/40 flex items-center gap-1 cursor-help"><svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span class="hidden lg:inline max-w-[160px] truncate">${escapeHtml(ambiguousMsg)}</span></span>` : ''}
               ${hasCollision ? `<button type="button" data-g-merge-target="${escapeHtml(String(g.target || '').trim().toLowerCase())}" title="${escapeHtml(collisionMsg)} — Bấm để gộp thành alias" class="shrink-0 px-1.5 py-0.5 rounded-md text-[10px] font-semibold bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30 hover:bg-indigo-500/25 transition">Gộp<span class="hidden sm:inline"> alias</span></button>` : ''}
               <button data-g-toggle="${g.id}" type="button" class="shrink-0 px-1.5 sm:px-2 py-1 rounded-lg text-[10px] sm:text-[11px] font-medium flex items-center gap-0.5 sm:gap-1 ${badgeCls} hover:opacity-85 transition" title="Mở rộng ghi chú ngữ cảnh, alias, giới tính & phân loại">
                 <span data-g-cat-label>${escapeHtml(g.category || 'Thuật ngữ')}</span>
@@ -11898,17 +12310,20 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
                 <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
               </button>
             </div>
-            ${isExpanded ? buildGlossaryDetailPanelHtml(g, collisionMsg, conflictMsg) : ''}
+            ${isExpanded ? buildGlossaryDetailPanelHtml(g, collisionMsg, conflictMsg, ambiguousMsg) : ''}
           </div>`;
       }).join('');
     }
 
-    function buildGlossaryDetailPanelHtml(g, collisionMsg = '', conflictMsg = '') {
+    function buildGlossaryDetailPanelHtml(g, collisionMsg = '', conflictMsg = '', ambiguousMsg = '') {
       const colBanner = collisionMsg
         ? `<div class="px-2.5 py-1.5 rounded-lg text-[11px] bg-indigo-500/10 border border-indigo-500/30 text-indigo-700 dark:text-indigo-300 font-medium flex items-center justify-between gap-2"><span>⚠ ${escapeHtml(collisionMsg)}</span><button type="button" data-g-merge-target="${escapeHtml(String(g.target || '').trim().toLowerCase())}" class="px-2 py-0.5 rounded bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold">Gộp thành alias</button></div>`
         : '';
       const confBanner = conflictMsg
         ? `<div class="px-2.5 py-1.5 rounded-lg text-[11px] bg-amber-500/15 border border-amber-500/40 text-amber-700 dark:text-amber-300 font-medium">⚠ ${escapeHtml(conflictMsg)}</div>`
+        : '';
+      const ambBanner = ambiguousMsg
+        ? `<div class="px-2.5 py-1.5 rounded-lg text-[11px] bg-amber-500/15 border border-amber-500/40 text-amber-700 dark:text-amber-300 font-medium">⚠ ${escapeHtml(ambiguousMsg)}</div>`
         : '';
       const aliasesStr = getGlossaryAliases(g).join(', ');
       const showGender = g.category === 'Nhân vật';
@@ -11916,6 +12331,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       return `
         <div data-g-detail="1" class="px-3 pb-3 pt-2 border-t border-slate-200/70 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/50 space-y-2">
           ${confBanner}
+          ${ambBanner}
           ${colBanner}
           <div class="flex flex-wrap items-center gap-3">
             <div class="flex items-center gap-2">
@@ -12141,6 +12557,10 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       document.getElementById('settingGlossaryInactiveWindow').value = state.glossaryInactiveWindow ?? 20;
       document.getElementById('settingAutoBackupEnabled').checked = !!state.autoBackupEnabled;
       document.getElementById('settingAutoBackupInterval').value = state.autoBackupInterval ?? 10;
+      const charDispEl = document.getElementById('settingCharacterDisplayMode');
+      if (charDispEl) charDispEl.value = state.characterDisplayMode === 'short' ? 'short' : 'full';
+      const minMentionsEl = document.getElementById('settingMinCharacterMentions');
+      if (minMentionsEl) minMentionsEl.value = Math.max(1, Number(state.minCharacterMentions) || 1);
     }
 
     function renderGlossaryDiffModal() {
@@ -14682,6 +15102,143 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         runAutoClassifyGlossaryAI();
       });
 
+      // Normalize chapter.characters without calling AI (incremental chunked + IDB snapshot)
+      async function normalizeProjectChapterCharacters(scope = 'all') {
+        const allChapters = state.chapters || [];
+        if (!allChapters.length) {
+          showToast('Chưa có chương nào để chuẩn hoá.', 'warn');
+          return { total: 0, changed: 0, samples: [] };
+        }
+        const selectedSet = new Set(state.selectedChapterIds || []);
+        const targetChapters = (scope === 'selected' && selectedSet.size > 0)
+          ? allChapters.filter(c => selectedSet.has(c.id))
+          : allChapters;
+        if (!targetChapters.length) {
+          showToast('Không có chương nào trong phạm vi đã chọn.', 'warn');
+          return { total: 0, changed: 0, samples: [] };
+        }
+
+        const modal = document.getElementById('modalNormalizeChars');
+        const body = document.getElementById('normalizeCharsModalBody');
+        const footer = document.getElementById('normalizeCharsModalFooter');
+        if (modal && body && footer) {
+          modal.classList.remove('hidden');
+          body.innerHTML = `<p class="text-slate-600 dark:text-slate-300">Đang tạo bản sao lưu hoàn tác (IndexedDB) và quét chuẩn hoá <strong>${targetChapters.length}</strong> chương...</p><div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden"><div id="normCharsProgressBar" class="h-full bg-violet-500 transition-all" style="width:0%"></div></div>`;
+          footer.innerHTML = '';
+        }
+
+        try {
+          if (typeof createProjectSnapshotInIDB === 'function') {
+            await createProjectSnapshotInIDB(`Trước khi chuẩn hoá nhân vật (${targetChapters.length} chương)`);
+          }
+        } catch (err) {
+          console.warn('Snapshot before normalize characters failed:', err);
+        }
+
+        const charIndex = buildCanonicalCharacterIndex(state.glossary);
+        const CHUNK_SIZE = 100;
+        let changedCount = 0;
+        const samples = [];
+
+        for (let i = 0; i < targetChapters.length; i += CHUNK_SIZE) {
+          const end = Math.min(targetChapters.length, i + CHUNK_SIZE);
+          for (let j = i; j < end; j++) {
+            const ch = targetChapters[j];
+            const prevChars = Array.isArray(ch.characters) ? [...ch.characters] : [];
+            const knownCanonicals = detectKnownCharactersInChapter(ch, { index: charIndex }).map(d => d.canonical);
+            const normalizedOld = sanitizeChapterCharacters(prevChars, { index: charIndex });
+            const nextChars = mergeChapterCharacters(knownCanonicals, normalizedOld, charIndex);
+
+            const isDiff = prevChars.length !== nextChars.length ||
+              prevChars.some((v, idx) => v !== nextChars[idx]);
+            if (isDiff) {
+              ch.characters = nextChars;
+              markChapterDirty(ch.id);
+              changedCount++;
+              if (samples.length < 5) {
+                const chIdx = allChapters.indexOf(ch);
+                samples.push({
+                  chapterNum: chIdx >= 0 ? chIdx + 1 : j + 1,
+                  title: ch.translatedTitle || ch.title || `Chương ${j + 1}`,
+                  before: prevChars,
+                  after: nextChars
+                });
+              }
+            }
+          }
+          const bar = document.getElementById('normCharsProgressBar');
+          if (bar) bar.style.width = `${Math.round((end / targetChapters.length) * 100)}%`;
+          if (end < targetChapters.length) {
+            await new Promise(r => setTimeout(r, 0));
+          }
+        }
+
+        if (changedCount > 0) {
+          _readerLastBodySig = '';
+          saveProject();
+          renderAll();
+        }
+
+        if (modal && body && footer) {
+          const sampleHtml = samples.length
+            ? `<div class="space-y-2 pt-1">
+                <p class="font-semibold text-slate-700 dark:text-slate-200">Ví dụ thay đổi đầu tiên (${samples.length}/${changedCount} chương):</p>
+                ${samples.map(s => `
+                  <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-1">
+                    <p class="font-semibold text-slate-700 dark:text-slate-200">CH-${s.chapterNum}: ${escapeHtml(s.title)}</p>
+                    <p class="text-[11px] text-rose-600 dark:text-rose-400 break-words">Cũ: ${escapeHtml(s.before.join(', ') || '(trống)')}</p>
+                    <p class="text-[11px] text-emerald-600 dark:text-emerald-400 break-words">Mới: ${escapeHtml(s.after.join(', ') || '(trống)')}</p>
+                  </div>`).join('')}
+              </div>`
+            : `<p class="text-slate-500 dark:text-slate-400">Tất cả <strong>${targetChapters.length}</strong> chương đều đã ở dạng chuẩn, không cần thay đổi.</p>`;
+          body.innerHTML = `
+            <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-medium">
+              Đã quét <strong>${targetChapters.length}</strong> chương · Cập nhật <strong>${changedCount}</strong> chương (đã lưu bản hoàn tác vào IndexedDB, không thay đổi trạng thái sửa tay của đoạn).
+            </div>
+            ${sampleHtml}`;
+          footer.innerHTML = `<button type="button" id="btnDoneNormalizeCharsModal" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">Đóng</button>`;
+          document.getElementById('btnDoneNormalizeCharsModal')?.addEventListener('click', () => modal.classList.add('hidden'));
+        }
+        showToast(changedCount > 0
+          ? `Đã chuẩn hoá nhân vật xuất hiện cho ${changedCount}/${targetChapters.length} chương!`
+          : `Đã kiểm tra ${targetChapters.length} chương: toàn bộ nhân vật đều đã chuẩn.`, 'success');
+        return { total: targetChapters.length, changed: changedCount, samples };
+      }
+
+      function openNormalizeCharsModal() {
+        const allCount = (state.chapters || []).length;
+        if (!allCount) {
+          showToast('Chưa có chương nào để chuẩn hoá.', 'warn');
+          return;
+        }
+        const selCount = (state.selectedChapterIds || []).filter(id => state.chapters.some(c => c.id === id)).length;
+        if (selCount === 0) {
+          normalizeProjectChapterCharacters('all');
+          return;
+        }
+        const modal = document.getElementById('modalNormalizeChars');
+        const body = document.getElementById('normalizeCharsModalBody');
+        const footer = document.getElementById('normalizeCharsModalFooter');
+        if (!modal || !body || !footer) {
+          normalizeProjectChapterCharacters('all');
+          return;
+        }
+        body.innerHTML = `<p class="text-slate-600 dark:text-slate-300">Chọn phạm vi chuẩn hoá trường <strong>Nhân vật xuất hiện</strong> (không gọi AI, tự tạo snapshot IndexedDB trước khi ghi):</p>`;
+        footer.innerHTML = `
+          <button type="button" id="btnCancelNormScope" class="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-medium hover:bg-slate-100 dark:hover:bg-slate-800 transition">Huỷ</button>
+          <button type="button" id="btnRunNormSelected" class="px-3 py-1.5 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-semibold transition">Chỉ ${selCount} chương đã chọn</button>
+          <button type="button" id="btnRunNormAll" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">Toàn bộ ${allCount} chương</button>`;
+        modal.classList.remove('hidden');
+        document.getElementById('btnCancelNormScope')?.addEventListener('click', () => modal.classList.add('hidden'));
+        document.getElementById('btnRunNormSelected')?.addEventListener('click', () => normalizeProjectChapterCharacters('selected'));
+        document.getElementById('btnRunNormAll')?.addEventListener('click', () => normalizeProjectChapterCharacters('all'));
+      }
+
+      document.getElementById('btnNormalizeChapterChars')?.addEventListener('click', openNormalizeCharsModal);
+      document.getElementById('btnCloseNormalizeCharsModal')?.addEventListener('click', () => {
+        document.getElementById('modalNormalizeChars')?.classList.add('hidden');
+      });
+
       // STV Bulk Editor ($Gốc=Dịch)
       document.getElementById('btnToggleStvBulk').addEventListener('click', () => {
         const panel = document.getElementById('stvBulkEditorPanel');
@@ -15010,6 +15567,11 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         state.glossaryInactiveWindow = Math.max(1, Math.min(500, Number(document.getElementById('settingGlossaryInactiveWindow').value) || 20));
         state.autoBackupEnabled = document.getElementById('settingAutoBackupEnabled').checked;
         state.autoBackupInterval = Math.max(1, Math.min(500, Number(document.getElementById('settingAutoBackupInterval').value) || 10));
+        const charDispEl = document.getElementById('settingCharacterDisplayMode');
+        if (charDispEl) state.characterDisplayMode = charDispEl.value === 'short' ? 'short' : 'full';
+        const minMentionsEl = document.getElementById('settingMinCharacterMentions');
+        if (minMentionsEl) state.minCharacterMentions = Math.max(1, Math.min(50, Number(minMentionsEl.value) || 1));
+        _readerLastBodySig = '';
         saveProject();
         renderAll();
         showToast(`Đã lưu cài đặt dịch thuật (${state.batchSize} chương/lượt, ngữ cảnh ${state.contextWindow} chương)!`, 'success');
@@ -15049,6 +15611,24 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         e.target.value = state.autoBackupInterval;
         saveProject();
         showToast(`Đã cập nhật chu kỳ tự động sao lưu: ${state.autoBackupInterval} chương.`, 'info');
+      });
+
+      document.getElementById('settingCharacterDisplayMode')?.addEventListener('change', e => {
+        state.characterDisplayMode = e.target.value === 'short' ? 'short' : 'full';
+        _readerLastBodySig = '';
+        saveProject();
+        if (activeTabName === 'reader') renderReaderTab();
+        showToast(state.characterDisplayMode === 'short'
+          ? 'Đã chuyển trình đọc sang hiển thị tên ngắn (dữ liệu lưu vẫn là tên đầy đủ).'
+          : 'Đã chuyển trình đọc sang hiển thị tên đầy đủ.', 'info');
+      });
+
+      document.getElementById('settingMinCharacterMentions')?.addEventListener('change', e => {
+        state.minCharacterMentions = Math.max(1, Math.min(50, Number(e.target.value) || 1));
+        e.target.value = state.minCharacterMentions;
+        _chapterDetectedCharsCache.clear();
+        saveProject();
+        showToast(`Đã cập nhật ngưỡng nhận diện nhân vật: tối thiểu ${state.minCharacterMentions} lần nhắc/chương.`, 'info');
       });
 
       document.getElementById('glossaryQuickHideInactive').addEventListener('change', e => {
