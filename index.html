@@ -5907,6 +5907,8 @@ CÁCH GHI MỖI MỤC:
 
       const startIdx = (Number(cfg.keyIndex) || 0) % keys.length;
       let lastError = null;
+      let curSystemInstruction = systemInstruction;
+      let curUserContent = userContent;
 
       try {
         for (let attempt = 0; attempt < keys.length; attempt++) {
@@ -5940,8 +5942,8 @@ CÁCH GHI MỖI MỤC:
               };
             }
             const reqStartAt = Date.now();
-            const sysLen = String(systemInstruction || '').length;
-            const usrLen = typeof userContent === 'string' ? userContent.length : JSON.stringify(userContent || '').length;
+            const sysLen = String(curSystemInstruction || '').length;
+            const usrLen = typeof curUserContent === 'string' ? curUserContent.length : JSON.stringify(curUserContent || '').length;
             nfLog('api', 'API', `Gọi LLM [${profile}] · model=${cfg.model || 'default'} · Key #${currentIdx + 1}/${keys.length}`, {
               provider: cfg.provider,
               model: cfg.model,
@@ -5950,7 +5952,7 @@ CÁCH GHI MỖI MỤC:
               sysChars: sysLen,
               userChars: usrLen
             });
-            const result = await sendSingleLLMRequest(currentKey, systemInstruction, userContent, signal, reqOpts);
+            const result = await sendSingleLLMRequest(currentKey, curSystemInstruction, curUserContent, signal, reqOpts);
             const durMs = Date.now() - reqStartAt;
             const outLen = typeof result === 'string' ? result.length : JSON.stringify(result || '').length;
             nfLog('success', 'API', `LLM [${profile}] thành công sau ${(durMs / 1000).toFixed(2)}s (Key #${currentIdx + 1}, đầu ra ${outLen.toLocaleString()} ký tự)`);
@@ -5971,6 +5973,18 @@ CÁCH GHI MỖI MỤC:
             });
             if (attempt + 1 < keys.length) {
               const nextIdx = (currentIdx + 1) % keys.length;
+              if (typeof options.onRetryPayload === 'function') {
+                const updated = options.onRetryPayload();
+                if (updated && updated.done) {
+                  setProfileKeyIndex(profile, cfg, nextIdx);
+                  updateKeyPoolBadge();
+                  return updated.result;
+                }
+                if (updated && updated.userContent) {
+                  curSystemInstruction = updated.systemInstruction || curSystemInstruction;
+                  curUserContent = updated.userContent;
+                }
+              }
               showToast(`Key #${currentIdx + 1} lỗi (${err.message.slice(0, 50)}), tự đổi sang Key #${nextIdx + 1}...`, 'warn');
             }
           }
@@ -7769,12 +7783,68 @@ CÁCH GHI MỖI MỤC:
       // Có tên gốc mà chưa có tên chuẩn -> dịch tên truyện trước (chỉ 1 lần, không làm hỏng luồng dịch nếu lỗi)
       await ensureStoryTitleTranslated();
 
+      const BATCH_MAX_TOKENS_THRESHOLD = 60000;
       const { systemInstruction, userContent } = buildBatchTranslationPayload(chapterIds);
-      const appliedIds = new Set();
-      let totalNewTerms = 0;
+      const estimatedPayloadTokens = estimateTokens(String(systemInstruction || '') + '\n' + String(userContent || ''));
 
       const ownTask = opts.parentTask ? null : createTask(`Dịch lô ${chapterIds.length} chương`, 'Đang kết nối AI...');
       const taskRef = opts.parentTask || ownTask;
+
+      // Ngưỡng 60k token: nếu lô > 1 chương vượt 60.000 token -> tự động chia đôi, dịch tuần tự để lượt sau lấy toàn bộ ngữ cảnh lượt trước
+      if (chapterIds.length > 1 && estimatedPayloadTokens > BATCH_MAX_TOKENS_THRESHOLD) {
+        const mid = Math.ceil(chapterIds.length / 2);
+        const leftIds = chapterIds.slice(0, mid);
+        const rightIds = chapterIds.slice(mid);
+        nfLog('warn', 'TRANSLATE', `Lô ${chapterIds.length} chương ước tính ~${estimatedPayloadTokens.toLocaleString()} token (> ${BATCH_MAX_TOKENS_THRESHOLD.toLocaleString()}) → tự động chia đôi thành ${leftIds.length} + ${rightIds.length} chương, dịch tuần tự`);
+        taskRef.update(
+          `Chia đôi lô vượt 60k tok (${leftIds.length} + ${rightIds.length} chương)`,
+          `Lô ~${estimatedPayloadTokens.toLocaleString()} token · Dịch phần 1 trước...`
+        );
+        try {
+          const leftRes = await runBatchTranslation(leftIds, {
+            ...opts,
+            parentTask: taskRef,
+            returnDetail: true,
+            silentSuccessToast: true
+          });
+          if (leftRes.aborted || isTranslateAbortError(leftRes.error, taskRef.signal)) {
+            return opts.returnDetail ? leftRes : false;
+          }
+          taskRef.update(
+            `Dịch tiếp phần 2 (${rightIds.length} chương) kèm ngữ cảnh mới`,
+            `Đã xong phần 1 (${(leftRes.appliedIds || []).length}/${leftIds.length} chương)`
+          );
+          const rightRes = await runBatchTranslation(rightIds, {
+            ...opts,
+            parentTask: taskRef,
+            returnDetail: true,
+            silentSuccessToast: true
+          });
+          const mergedApplied = [...(leftRes.appliedIds || []), ...(rightRes.appliedIds || [])];
+          const mergedIncomplete = [...(leftRes.incompleteIds || []), ...(rightRes.incompleteIds || [])];
+          const mergedMissing = [...(leftRes.missingBatchIds || []), ...(rightRes.missingBatchIds || [])];
+          const allOk = Boolean(leftRes.ok && rightRes.ok);
+          if (!opts.silentSuccessToast && mergedApplied.length > 0) {
+            showToast(`Đã dịch xong ${mergedApplied.length} chương (tự chia đôi do > 60k token)!`, 'success');
+          }
+          if (opts.returnDetail) {
+            return {
+              ok: allOk,
+              appliedIds: mergedApplied,
+              incompleteIds: mergedIncomplete,
+              missingBatchIds: mergedMissing,
+              error: rightRes.error || leftRes.error || null,
+              aborted: Boolean(rightRes.aborted || leftRes.aborted)
+            };
+          }
+          return allOk;
+        } finally {
+          if (ownTask) ownTask.finish();
+        }
+      }
+
+      const appliedIds = new Set();
+      let totalNewTerms = 0;
 
       try {
         const result = await callLLM(
@@ -7785,6 +7855,22 @@ CÁCH GHI MỖI MỤC:
             profile: opts.profile || 'translate',
             signal: taskRef.signal,
             stream: true,
+            onRetryPayload: () => {
+              const remainingIds = chapterIds.filter(id => !appliedIds.has(id));
+              if (remainingIds.length === 0) {
+                nfLog('info', 'TRANSLATE', `Đã stream đủ ${appliedIds.size}/${chapterIds.length} chương trước khi gặp lỗi JSON cuối -> không cần dịch lại`);
+                return { done: true, result: { chapters: [] } };
+              }
+              if (appliedIds.size > 0) {
+                nfLog('info', 'TRANSLATE', `Bảo toàn ${appliedIds.size} chương đã stream xong; tự đổi key và dịch tiếp ${remainingIds.length} chương còn lại (từ ${remainingIds[0]}) kèm ngữ cảnh mới nhất`);
+                taskRef.update(
+                  `Dịch tiếp ${remainingIds.length} chương còn lại (${appliedIds.size}/${chapterIds.length} đã xong)`,
+                  `Tiếp tục từ ${remainingIds[0]} với ngữ cảnh đã cập nhật...`
+                );
+                return buildBatchTranslationPayload(remainingIds);
+              }
+              return null;
+            },
             onStreamText: fullText => {
               const completed = extractCompletedChaptersFromStream(fullText);
               let changed = false;
@@ -7792,6 +7878,11 @@ CÁCH GHI MỖI MỤC:
                 if (resCh.chapter_id && !appliedIds.has(resCh.chapter_id)) {
                   const res = applySingleTranslatedChapter(resCh, { deferMissingWarning: true });
                   if (res.applied) {
+                    const chObj = state.chapters.find(c => c.id === resCh.chapter_id);
+                    if (chObj && getMissingParagraphEntries(chObj).length === 0) {
+                      chObj.status = 'translated';
+                      delete chObj.lastError;
+                    }
                     appliedIds.add(resCh.chapter_id);
                     totalNewTerms += res.newTerms;
                     changed = true;
