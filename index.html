@@ -560,7 +560,7 @@
             </p>
             <button id="btnCloseAiGlossarySettings" type="button" class="px-2 py-0.5 rounded-lg text-[11px] font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Đóng</button>
           </div>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
             <div>
               <label for="aiGlossaryMinFreq" class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Tần suất tối thiểu (lớn hơn)</label>
               <input id="aiGlossaryMinFreq" type="number" min="2" max="5000" value="20" class="w-full text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
@@ -573,12 +573,21 @@
               </select>
             </div>
             <div>
-              <label for="aiGlossaryBatchSize" class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Số từ / lượt gọi AI</label>
+              <label for="aiGlossaryFilterBatchSize" class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Lô lọc K/D (Pha 1 · không dịch)</label>
+              <select id="aiGlossaryFilterBatchSize" class="w-full text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="5000" selected>5.000 từ / lượt (mặc định)</option>
+                <option value="3000">3.000 từ / lượt (an toàn)</option>
+                <option value="2000">2.000 từ / lượt</option>
+                <option value="0">Gửi toàn bộ 1 lượt (không chia)</option>
+              </select>
+            </div>
+            <div>
+              <label for="aiGlossaryBatchSize" class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Lô dịch thuật ngữ sạch (Pha 2)</label>
               <select id="aiGlossaryBatchSize" class="w-full text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                <option value="500" selected>500 từ / lượt (mặc định, khuyến nghị)</option>
-                <option value="300">300 từ / lượt (tối đa độ phủ)</option>
+                <option value="300" selected>300 từ / lượt (mặc định)</option>
+                <option value="500">500 từ / lượt</option>
+                <option value="200">200 từ / lượt (tối đa độ phủ)</option>
                 <option value="800">800 từ / lượt</option>
-                <option value="1000">1.000 từ / lượt</option>
                 <option value="0">Gửi toàn bộ 1 lượt (không chia)</option>
               </select>
             </div>
@@ -586,7 +595,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
               <label for="aiGlossaryPriorityKeep" class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Từ ưu tiên giữ (AI không được bỏ, phân cách dấu phẩy)</label>
-              <input id="aiGlossaryPriorityKeep" type="text" value="主人, 大人, 小家伙, 位面, 裂隙, 血脉, 巨兽, 人类" class="w-full text-xs font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+              <input id="aiGlossaryPriorityKeep" type="text" value="位面, 裂隙, 血脉, 巨兽" class="w-full text-xs font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
             </div>
             <div>
               <label for="aiGlossaryCustomStop" class="block text-[11px] text-slate-500 dark:text-slate-400 mb-1">Từ chặn bổ sung (bỏ trước khi gửi AI, phân cách dấu phẩy)</label>
@@ -9727,7 +9736,7 @@ QUY TẮC BẮT BUỘC:
       return typeof window.getTermExtractSourceText === 'function' ? (window.getTermExtractSourceText() || '') : '';
     }
 
-    const DEFAULT_AI_GLOSSARY_PRIORITY_KEEP = '主人, 大人, 小家伙, 位面, 裂隙, 血脉, 巨兽, 人类';
+    const DEFAULT_AI_GLOSSARY_PRIORITY_KEEP = '位面, 裂隙, 血脉, 巨兽';
     const DEFAULT_AI_GLOSSARY_CUSTOM_STOP = '龙爪, 龙躯, 龙翼, 龙吻';
 
     function parseGlossaryWordList(rawStr) {
@@ -9825,7 +9834,7 @@ QUY TẮC BẮT BUỘC:
     const NF_COLOR_APPEAR_PREFIX_RE = /^(?:赤红|漆黑|湛蓝|翠绿|纯白|金色|紫色|银白|暗紫|黑紫|蔚蓝|淡蓝|深蓝|暗红|血红|猩红|碧绿|淡绿|深绿|浅绿|苍白|雪白|洁白|煞白|乌黑|黝黑|灰白|灰黑|暗金|金黄|淡金|淡紫|深紫|粉红|火红|墨绿|浅蓝|冰蓝|幽蓝|银灰|深灰|暗黑|绯红|幽绿|碧蓝|苍蓝|圆滚滚|胖乎乎|黑漆漆|亮晶晶|毛茸茸|厚重|修长|巨大|庞大|纤细|细长|粗壮|锋利|尖锐|冰冷|炽热|炙热|璀璨|耀眼|柔和|朦胧|透明|半透明|健壮|狰狞|凶厉|白色|黑色|红色|绿色|蓝色|黄色|青色|银色|灰色|粉色|橙色|紫色|红|绿|蓝|白|黑|金|银|紫|青|灰|黄|粉)+/;
     const NF_BODY_FORM_SUFFIX_RE = /^(?:竖瞳|眼眸|大眼眸|瞳孔|眸子|眼睛|眼珠子?|眼皮|双眼|双眸|眼眶|龙首|龙瞳|龙眼|龙鳞|龙尾|龙角|龙爪|龙翼|龙躯|龙吻|圆?脑袋|头颅|脸庞|小脸|小脸蛋|面容|嘴角|嘴唇|唇角|牙齿|尖牙|獠牙|舌头|脖颈|脖子|肩膀|手臂|手掌|手指|小手|双手|小拳头|爪子|利爪|右爪|左爪|双爪|尾巴|翅膀|羽翼|羽毛|鳞片|毛发|长发|发丝|头发|肌肤|皮肤|身躯|身影|身形|背影|体型|胸口|腹部|大腿|小腿|双腿|双脚|脚掌|小脚丫|心脏|肌肉|触手|藤蔓|光芒|光辉|光线|光柱|光球|光幕|光晕|光点|光束|光华|光团|微光|流光|涟漪|波纹|雾气|烟雾|气息|气浪|气流|火焰|火光|寒气|寒芒|电弧|雷光|电光|丝线|触须|枝条|树叶|花瓣|液体|水花|血液|血雾|阴影|黑影|轮廓|线条|纹路|痕迹|裂缝|裂痕|颗粒|粉末|灰尘|碎屑|巨兽)$/;
     const NF_ADV_VERB_PREFIX_RE = /^(?:微微|轻轻|缓缓|慢慢|静静|默默|悄悄|偷偷|猛然|突然|忽然|立刻|马上|赶紧|连忙|急忙|迅速|飞快|快速|逐渐|渐渐|直接|重新|再次|继续|不断|不停|一直|始终|依然|依旧|略微|稍微|彻底|完全|几乎|差点|下意识|不由|不禁|忍不住|顺手|随手|顺势|强行|硬生生|悄然|骤然|赫然|猛地|狠狠|死死|紧紧|牢牢|稳稳|毫无|根本|肯定|大概率|同一)/;
-    const NF_BROKEN_FRAG_RE = /^(?:色[\u4e00-\u9fff]{1,5}|[一二两三四五六七八九十百千万几每某第][次批辆枚颗只条道个名位声眼步下番抹丝缕阵股口头根把张件座棵朵滴排堆团具尊副]|(?:位|名|颗|只|条|道|批|辆|副|份|抹|丝|缕|阵|股)[\u4e00-\u9fff]{1,3}|(?:不|没|很|太|更|最|也|都|就|却|并|或|而|的|了|着|过)[\u4e00-\u9fff]{2,}|[\u4e00-\u9fff]{2,}(?:的|了|着|过|吗|呢|吧|啊|呀|哦|嗯|不|没|很|太|更|最|也|都|就|却|并|或|而))$/;
+    const NF_BROKEN_FRAG_RE = /^(?:色[\u4e00-\u9fff]{1,5}|[一二两三四五六七八九十百千万几每某第][次批辆枚颗只条道个名位声眼步下番抹丝缕阵股口头根把张件座棵朵滴排堆团具尊副]|(?:位|名)(?:[一二两三四五六七八九十百千万半][级阶层星品重]|[高低顶超]级|半神级?|准圣级?|新晋|女性|男性|士兵|强者|骑士|天骑士|地骑士|魔法师|主神|地仙|大人|老祖)|(?:颗|只|批|辆|抹|丝|缕|股)[\u4e00-\u9fff]{1,3}|(?:条|道)(?:路|道路|消息|流光|身影|光芒|剑气|雷电|裂缝|裂痕)|(?:不|没|很|太|更|最|也|都|就|却|并|或|而|的|了|着|过)[\u4e00-\u9fff]{2,}|[\u4e00-\u9fff]{2,}(?:的|了|着|过|吗|呢|吧|啊|呀|哦|嗯|不|没|很|太|更|最|也|都|就|却|并|或|而)|(?:[\u4e00-\u9fff]{0,6})(?:等人|等女|等恶|等存|等众))$/;
     const NF_CODE_TAIL_GLUE = new Set('扫走成出下上来去起到开住掉完向入进回着了中里外内前后');
     const NF_CLAUSE_HEAD_PREFIX_RE = /^(?:不知道|不清楚|不明白|不确定|不可能|没办法|没问题|没关系|看起来|听起来|说起来|想起来|几乎可以|可以确定|应该可以|应该能够|能够看到|可以看到|能够听到|能够感觉|感觉自己|觉得自己|发现自己|认为自己|意识到|忍不住|下意识|实际上|事实上|与此同时|另一方面|一方面|当然|几乎|应该|可以|能够|已经|正在|不会|不能|不是|没有|似乎|好像|仿佛|虽然|但是|可是|不过|因为|所以|如果|假如|无论|不管|既然|只要|只有|除非|甚至|反而|毕竟|反正|总之|于是|然后|接着|随后|另外|此外|同时|其实|果然|竟然|居然|肯定|确实|实在|完全|绝对|根本|彻底)/;
     const NF_CLAUSE_TAIL_2 = new Set(`
@@ -9840,12 +9849,13 @@ QUY TẮC BẮT BUỘC:
 感知 掌控 支配 强化 增幅 免疫 抗性 治愈 治疗 净化 封印 召唤 变形 隐身 瞬移 传送 领域 结界 光环 护盾 射线 爆发 风暴 魔法 魔术 咒语 仪式 灵气 法则 权柄 血脉 印记 纹章 秘术 奇术 神术 符文 之力 之眼 之心 之手 之盾 之刃 之剑 之枪 之火 之光 之影 之门 之书 之戒 之冠 之印
 `.trim().split(/\s+/));
 
-    const NF_DOT_HEAD_MOD_PREFIX_RE = /^(?:我是|你是|他是|她是|这是|那是|叫做|叫作|名为|称为|名叫|就是|正是|乃是|则是|也是|还是|都是|曾是|原是|本是|那位|这位|一位|某位|那个|这个|一个|某个|那些|这些|以及|或者|还有|包括|关于|对于|至于|除了|连同|随着|按照|根据|通过|来自|前往|回到|离开|找到|见到|遇到|看到|听到|发现|询问|告诉|感谢|拜访|寻找|成为|变成|作为|身为|犹如|如同|仿佛|好像|似乎|被选者|大魔女|魔女|大侦探|侦探|教授|博士|医生|警官|警长|神父|牧师|修女|主教|骑士|大公|公爵|侯爵|伯爵|子爵|男爵|爵士|国王|女王|王子|公主|领主|院长|校长|会长|先生|小姐|女士|夫人|阁下|殿下|陛下)+/;
-    const NF_DOT_HEAD_SINGLE_FUNC_RE = /^[我你他她它被把将向对跟和与给让从以由在于到往为是叫称找见问说看听带请帮替陪同连比像如若当而但却就都也还只又再正已曾刚才可能灰要想该应必有没不非无别莫]/;
-    const NF_DOT_TAIL_HONORIFIC_RE = /(?:大公|公爵|侯爵|伯爵|子爵|男爵|爵士|先生|小姐|女士|夫人|公主|王子|国王|女王|阁下|殿下|陛下|教授|博士|医生|神父|牧师|修女|主教|警官|侦探|警长|队长|局长|院长|校长|会长|大人|老爷|少爷|老爹|神使|骑士)$/;
-    const NF_DOT_TAIL_CLAUSE_2_RE = /(?:没有|稳稳|说道|问道|笑道|喊道|叫道|看着|看向|盯着|点头|摇头|微微|轻轻|缓缓|慢慢|突然|忽然|立刻|马上|已经|正在|可以|应该|能够|不会|不能|不是|不知|心中|身边|面前|身后|脸上|眼中|手中|身上|声音|目光|脸色|表情|的话|一样|一般|之后|之前|以后|以前|那边|这边|那里|这里|一样|自己|两人|三人|说道|问道|笑道)$/;
-    const NF_DOT_TAIL_FUNC_RE = /[向对跟和与给让被把在是的了着过说看微点摇走来去就都也还又再正已曾没将从由叫称问笑喊稳渐突猛忽立直继能会要想该应必有].*$/;
+    const NF_DOT_HEAD_MOD_PREFIX_RE = /^(?:我是|你是|他是|她是|这是|那是|叫做|叫作|名为|称为|名叫|就是|正是|乃是|则是|也是|还是|都是|曾是|原是|本是|那位|这位|一位|某位|那个|这个|一个|某个|那些|这些|以及|或者|还有|包括|关于|对于|至于|除了|连同|随着|按照|根据|通过|来自|前往|回到|离开|找到|见到|遇到|看到|听到|发现|询问|告诉|感谢|拜访|寻找|成为|变成|作为|身为|犹如|如同|仿佛|好像|似乎|因为|所以|虽然|但是|使得|致使|导致|促使|迫使|逼得|被选者|大魔女|魔女|大侦探|侦探|教授|博士|医生|警官|警长|神父|牧师|修女|主教|骑士|大公|公爵|侯爵|伯爵|子爵|男爵|爵士|国王|女王|王子|公主|亲王|法老王|领主|院长|校长|会长|先生|小姐|女士|夫人|阁下|殿下|陛下|四星上将|五星上将|三星上将|星上将|上将|中将|少将|大将|军团长|联邦总统|邦总统|总统|魔法师|占星师|龙骑士|恶魔君王|恶魔领主|巅峰恶魔|异域神明|六级强者|七级强者|五级强者|四级强者)+/;
+    const NF_DOT_HEAD_SINGLE_FUNC_RE = /^[我你他她它被把将向对跟和与给让令使从以由在于到往为是叫称找见问说看听带请帮替陪同连比像如若当而但却就都也还只又再正已曾刚才可能灰要想该应必有没不非无别莫今仅果惜]/;
+    const NF_DOT_TAIL_HONORIFIC_RE = /(?:大公|公爵|侯爵|伯爵|子爵|男爵|爵士|先生|小姐|女士|夫人|公主|王子|亲王|国王|女王|总统|上将|中将|少将|大将|上校|中校|少校|阁下|殿下|陛下|教授|博士|医生|神父|牧师|修女|主教|警官|侦探|警长|队长|局长|院长|校长|会长|大人|老爷|少爷|老爹|老头|神使|骑士|恶魔)$/;
+    const NF_DOT_TAIL_CLAUSE_2_RE = /(?:并不知道|话音落下|当然不可|及其坐骑|及其舰队|及其舰|没有|稳稳|说道|问道|笑道|喊道|叫道|回答|沉吟|扭头|看着|看向|盯着|点头|摇头|皱眉|微微|轻轻|缓缓|慢慢|突然|忽然|立刻|马上|已经|正在|可以|应该|能够|不会|不能|不是|不知|并不|并未|此时|此刻|终于|显然|知道|肯定|心中|身边|面前|身后|脸上|眼中|手中|身上|麾下|手下|声音|目光|脸色|表情|话音|的话|一样|一般|之后|之前|以后|以前|那边|这边|那里|这里|自己|本人|两人|三人|等人|等女|等恶|等存)$/;
+    const NF_DOT_TAIL_FUNC_RE = /[向对跟和与给让被把在是的了着过说看微点摇走来去就都也还又再正已曾没将从由叫称问笑喊稳渐突猛忽立直继能会要想该应必有并却才只便则这那所时皱冷].*$/;
     const NF_DOT_DIRTY_INNER_RE = /[的了着过吗呢吧啊呀哦嗯嘛啦哇]/;
+    const NF_DOT_ANTI_CENSOR_RE = /(?:呻吟|巨物|种马|交合|轮盘|恶性事件|扫黑|领导人|市委|前后进行|血肉粒子|射出|盘肠|大战|交融|荷尔蒙|处事风格|黄金泰坦|泰坦神格|冰属性|雷属性|火属性|绝望世界|魔法轮盘|世界通道)/;
 
     function cleanDotNameTerm(rawTerm, translitSet) {
       let s = String(rawTerm || '').trim();
@@ -9900,6 +9910,20 @@ QUY TẮC BẮT BUỘC:
       if (cleanSegs[0] === cleanSegs[1]) return '';
       // Reject if inner segments still contain obvious sentence particles
       if (cleanSegs.some(p => NF_DOT_DIRTY_INNER_RE.test(p))) return '';
+      // Reject anti-censorship broken Chinese words (e.g. 恐怖巨.物, 痛苦呻.吟, 扫.黑行动, 恶性.事件, 种.马之精, 前后.进行)
+      const flatClean = cleanSegs.join('');
+      if (NF_DOT_ANTI_CENSOR_RE.test(flatClean)) return '';
+      const commonStop = window.NF_TERM_COMMON_STOP || new Set();
+      if (commonStop.has(flatClean) || cleanSegs.some(p => commonStop.has(p))) return '';
+      if (translitSet && translitSet.size) {
+        let tCnt = 0;
+        for (const ch of flatClean) if (translitSet.has(ch)) tCnt++;
+        const tRatio = flatClean.length ? tCnt / flatClean.length : 0;
+        // Single-char split with very low translit ratio is almost always an anti-censorship dot (e.g. 恐怖巨.物, 扫.黑行动, 最高.领.导人, 在市.委开)
+        if (cleanSegs.some(p => p.length === 1) && tRatio < 0.25) return '';
+        // Low translit ratio containing classical/clause connectors (之/在/为/以/这/那) is a broken phrase, not a Western name
+        if (tRatio < 0.2 && /[之在为以这那]/.test(flatClean)) return '';
+      }
 
       return cleanSegs.join('.');
     }
@@ -9933,13 +9957,12 @@ QUY TẮC BẮT BUỘC:
         }
         const isCommonStop = commonStopSet.has(w) || customStopSet.has(w);
 
-        // 3. Auto-keep transliterated names (translitRatio >= 0.6) unless explicitly blocked
-        if (tRatio >= 0.6 && !isCommonStop && !NF_COLOR_SINGLE_JUNK.has(w)) {
-          keptTerms.push({ ...item, term: w, translitRatio: tRatio, translit: true, autoKeep: true, keepReason: 'translit' });
-          continue;
-        }
+        // 3. Drop single-char common/non-name words (never auto-keep 1-char translit guesses!)
+        const isSingleCommon = w.length === 1 && '物特种领合交泛吟扫人事时地天道法力心手眼头身口话说看主来去上下前后左右内外中大小老新高低多少好坏黑白红蓝绿黄金银水火风雷冰光暗魔神妖鬼龙兽剑刀枪盾城国家族宗派门殿塔山海星界域点线面体气血肉骨皮毛发声音色味形影梦死生杀战打拿给做用走跑飞跳站坐笑哭叫喊问听见知想思念爱恨怕惊怒喜悲苦乐真假美丑善恶强弱快慢长短宽窄厚薄轻重冷热明暗清浊虚实空满成败胜负得失进退攻守开关起落升降出入往返聚散分合增减变幻化生灭存亡破立兴衰治乱安危吉凶祸福荣辱贵贱贫富智愚贤肖忠奸正邪公私彼此这那哪谁何么怎吗呢吧啊呀哦嗯了着过的不没无非未别莫勿岂敢肯能可要会该应须必将已曾正刚就才只都也又再还更最很太极颇略稍微挺蛮且而但却并或与和及同跟对向朝往从自由于在到把被让令使叫请派带拿送提拉推打拍找寻看望盯瞥扫瞄查探知晓懂悟觉感闻'.includes(w);
+        if (isSingleCommon) { droppedByCode++; continue; }
 
         // 4. Stopwords, custom blocklist, measurement phrases & standalone generic honorifics
+        // (Chạy đầy đủ các bước lọc rác cho cả tên phiên âm thay vì autoKeep bỏ qua bước 4–11)
         if (isCommonStop || NF_MEASURE_QUANTITY_RE.test(w) || NF_GENERIC_HONORIFIC_JUNK.has(w)) { droppedByCode++; continue; }
 
         // 5. Pure color words & descriptive ABB words
@@ -9991,13 +10014,49 @@ QUY TẮC BẮT BUỘC:
         }
 
         // 11. General POS filter (verbs/degree adverbs/heavy modifier phrases) when stats are present
-        if (typeof item.verbR === 'number' && item.verbR >= 0.16) { droppedByCode++; continue; }
-        if (typeof item.degL === 'number' && item.degL >= 0.16) { droppedByCode++; continue; }
-        if (typeof item.deR === 'number' && item.deR >= 0.25) { droppedByCode++; continue; }
-        if (typeof item.re === 'number' && typeof item.le === 'number' && item.re < 2.0 && item.le > item.re * 2.0) { droppedByCode++; continue; }
+        // Với ứng viên có tỉ lệ phiên âm cao (>=0.6, dài >=2), chỉ nới nhẹ ngưỡng thống kê để không sót tên thật nhưng vẫn để AI lọc tiếp (KHÔNG autoKeep)
+        const isLikelyTranslit = tRatio >= 0.6 && w.length >= 2;
+        if (!isLikelyTranslit) {
+          if (typeof item.verbR === 'number' && item.verbR >= 0.16) { droppedByCode++; continue; }
+          if (typeof item.degL === 'number' && item.degL >= 0.16) { droppedByCode++; continue; }
+          if (typeof item.deR === 'number' && item.deR >= 0.25) { droppedByCode++; continue; }
+          if (typeof item.re === 'number' && typeof item.le === 'number' && item.re < 2.0 && item.le > item.re * 2.0) { droppedByCode++; continue; }
+        }
 
-        keptTerms.push({ ...item, term: w, translitRatio: tRatio, autoKeep: false });
+        keptTerms.push({ ...item, term: w, translitRatio: tRatio, translit: isLikelyTranslit, autoKeep: false });
       }
+
+      // 12. Superstring Name + Glue Filter: loại bỏ mảnh câu N-gram dính tên riêng (VD: 古斯塔沃回答, 因为卡特, 令奥兹曼, 古斯塔沃并不, 亚当知道...)
+      const NF_GLUE_PRE_RE = /^(?:因为自|相比较于|一口气把|本名叫|全名为|得益于|相比较|甚至是|特别是|亦是在|其一是|算作是|尝不是|感应到|轰击在|自其|此时从|发生在|立即应下|唯有|那也是|哪怕|虽然|既然|因为|所以|因此|于是|然后|接着|随后|另外|此外|同时|其实|果然|竟然|居然|肯定|确实|实在|完全|绝对|根本|彻底|一旦|如果|假如|无论|不管|只要|只有|除非|甚至|反而|毕竟|反正|总之|而且|并且|但是|可是|不过|然而|只是|仅是|仅剩|便是|就是|正是|也是|都是|才是|既是|亦是|还是|不是|此时|此刻|现在|如今|目前|当时|此前|之前|之后|曾经|难怪|恐怕|或许|也许|可能|大概|估计|应该|必须|需要|想要|希望|决定|准备|打算|开始|继续|停止|拒绝|接受|同意|答应|阻止|阻拦|帮助|协助|配合|联手|对抗|击退|击败|斩杀|除掉|杀掉|干掉|解决|处理|对付|应付|寻找|找到|发现|知道|深知|明白|清楚|了解|熟悉|认识|记得|想起|视为|当作|称作|名为|使得|致使|导致|促使|迫使|逼得|借用|借助|依靠|凭借|类似|略强于|慑于|饶是|加之|显然|此次|那么|论是|会让|拉一把|一是|个名为|经是|止让|法给|难|前|拍|找|叫|让|令|使|把|被|将|给|向|朝|往|从|自|由|于|在|到|对|跟|同|与|和|及|以及|及其|且|而|但|却|并|亦|仍|竟|才|只|便|就|也|都|还|又|再|更|最|很|太|极|颇|略|稍|微|今|仅|果|惜|算|知|起|意|等|下|时|年|样|许|然|怜|明)$/;
+      const NF_GLUE_SUF_RE = /^(?:并不知道|话音落下|当然不可|此时|此刻|现在|如今|目前|曾经|终于|显然|虽然|原本|自然|完全|同样|仿佛|竟然|不仅|首先|一起|之间|之外|之上|之下|之中|之内|之前|之后|以及|及其|并不|并未|不间|不奢|不关心|不知道|肯定|知道|回答|沉吟道|沉吟|扭头|眼睛|眉头|面色|面庞|身体|周围|心里|心中|手中|手底|麾下|手下|实力|话音|话语|率领|所率|派出|使用|准备|合作|回复|怀疑|忌惮|降临|照顾|相信|透露|打开|收服|接近|投入|表现|经历|战斗|厮杀|失势|陷入|深呼|秘密|完成|发布|逼得|除掉|极不|语出|身处|结伴|纵横|更像|一语|明明|这家|打心|这回|所表|最大|所接|一瞬|究竟|差不|起码|为什|为此|发出|多半|最终|随后|起初|损失|仍旧|甚至|本人|自己|他们|等人|等女|等恶|等存|一行|三女|这样|那般|这般|这位|这名|这头|这些|这一|那伙|那样|所在|所拥|所指|所代|为代|之所|之所以|处获|以任|相较|全部|更加优秀|见不|才不|终究|懂得这|仅仅|瞪大|撇|站|动|早|待|准|拥|实|反|带|削|接|送|设|存|指|塞|顿|皱|冷|询|交|并|不|却|才|只|便|则|一|这|那|所|时|的|等|通|先|可|虽|老)$/;
+      const baseNamePool = keptTerms
+        .filter(t => t.term.length >= 2 && t.term.length <= 5 && (t.translit || t.keepReason === 'priority'))
+        .map(t => t.term);
+      const baseNameSet = new Set(baseNamePool);
+      const finalKeptTerms = [];
+      for (const t of keptTerms) {
+        if (t.keepReason === 'priority' || t.term.length < 3) {
+          finalKeptTerms.push(t);
+          continue;
+        }
+        const w = t.term;
+        let isGlueSuper = false;
+        for (const base of baseNameSet) {
+          if (base.length >= w.length) continue;
+          const idx = w.indexOf(base);
+          if (idx === -1) continue;
+          const pre = w.slice(0, idx);
+          const suf = w.slice(idx + base.length);
+          if ((!pre || NF_GLUE_PRE_RE.test(pre)) && (!suf || NF_GLUE_SUF_RE.test(suf)) && (pre || suf)) {
+            isGlueSuper = true;
+            break;
+          }
+        }
+        if (isGlueSuper) { droppedByCode++; continue; }
+        finalKeptTerms.push(t);
+      }
+      keptTerms.length = 0;
+      for (const t of finalKeptTerms) keptTerms.push(t);
 
       // Clean, merge & deduplicate dotNames; drop low-signal count=1 non-translit fragments
       const dotMerged = new Map();
@@ -10020,13 +10079,53 @@ QUY TẮC BẮT BUỘC:
           });
         }
       }
+      // Collapse same-dot-count superstring variants (e.g. 星上将特里奇.泛.巴埃萨 -> 特里奇.泛.巴埃萨, 韵之巅主人梅.薇瑞丝 -> 梅.薇瑞丝)
+      // Đồng thời tránh để mảnh cắt cụt 1 chữ đầu ít xuất hiện (VD: 特.古斯塔沃(1), 隆.索尔(1)) nuốt mất tên đầy đủ (卡特.古斯塔沃(101), 加隆.索尔(24))
+      const dotListAsc = Array.from(dotMerged.values()).sort((a, b) => a.term.length - b.term.length);
+      const collapsedDotMap = new Map();
+      for (const item of dotListAsc) {
+        const dotCount = (item.term.match(/\./g) || []).length;
+        let parentKey = '';
+        for (const [k, existing] of collapsedDotMap.entries()) {
+          const exDots = (k.match(/\./g) || []).length;
+          if (exDots !== dotCount || k.length >= item.term.length || !item.term.includes(k)) continue;
+          const exSegs = k.split('.');
+          const isShortTruncHead = exSegs[0].length === 1 && (existing.count || 0) < (item.count || 0);
+          const isWeakSub = (existing.count || 0) <= 2 && (item.count || 0) >= (existing.count || 0) * 3;
+          if (isShortTruncHead || isWeakSub) continue;
+          parentKey = k;
+          break;
+        }
+        if (parentKey) {
+          collapsedDotMap.get(parentKey).count += (item.count || 0);
+          droppedDotNames++;
+        } else {
+          // If an existing shorter entry was a weak truncated fragment of this stronger full name, merge that fragment into this full name
+          const itemSegs = item.term.split('.');
+          for (const [k, existing] of Array.from(collapsedDotMap.entries())) {
+            const exDots = (k.match(/\./g) || []).length;
+            if (exDots === dotCount && k.length < item.term.length && item.term.includes(k)) {
+              const exSegs = k.split('.');
+              const isShortTruncHead = exSegs[0].length === 1 && (existing.count || 0) < (item.count || 0);
+              const isWeakSub = (existing.count || 0) <= 2 && (item.count || 0) >= (existing.count || 0) * 3;
+              if (isShortTruncHead || isWeakSub) {
+                item.count = (item.count || 0) + (existing.count || 0);
+                collapsedDotMap.delete(k);
+                droppedDotNames++;
+              }
+            }
+          }
+          collapsedDotMap.set(item.term, item);
+        }
+      }
+
       const keptDotNames = [];
-      for (const item of dotMerged.values()) {
+      for (const item of collapsedDotMap.values()) {
         const flat = item.term.replace(/\./g, '');
         let tCnt = 0;
         for (const ch of flat) if (translitSet.has(ch)) tCnt++;
         const tRatio = flat.length ? tCnt / flat.length : 0;
-        if (item.count <= 1 && tRatio < 0.5) {
+        if ((item.count <= 1 && tRatio < 0.5) || (tRatio < 0.15 && item.count < 5)) {
           droppedDotNames++;
           continue;
         }
@@ -10078,7 +10177,7 @@ Nhiệm vụ: Đọc danh sách thuật ngữ (dạng "Từ gốc=Bản dịch |
 
 QUY TẮC BẮT BUỘC:
 1. Các thuật ngữ cùng họ chức nghiệp PHẢI nằm CÙNG 1 phân loại (mọi "...骑士" đều vào Cảnh giới).
-2. Cụm đo lường (十多米...), cụm miêu tả hình thể thuần túy, hoặc từ/xưng hô đời thường (大人, 主人, 沙漏, 怀表...) -> xuất "Từ gốc|LOẠI|".
+2. BẮT BUỘC xuất "Từ gốc|LOẠI|" để dọn sạch rác đối với: (a) mảnh câu/cụm ngữ pháp dính tên nhân vật (VD: 古斯塔沃回答, 古斯塔沃并不, 因为卡特, 令奥兹曼, 格蕾丝等女, 洛克肯定); (b) cụm cắt cụt sai ranh giới (VD: 恐怖巨, 痛苦呻, 级骑士托马斯, 古斯塔沃之所); (c) chức vụ/cấp bậc/quan hệ ghép thừa với tên riêng (VD: 阿莎尔大师, 四级骑士艾尔, 弟弟加隆, 魔法师本杰明 — trừ tôn hiệu cố định như 光辉之主, 冥河老祖); (d) từ đơn 1 chữ Hán phổ thông/cắt cụt (VD: 物, 特, 种, 领, 合, 交, 扫 — trừ tên nhân vật độc lập thật sự như 梅); (e) cụm đo lường (十多米...), cụm miêu tả hình thể thuần túy, hoặc từ/động từ/xưng hô đời thường (进行, 人类, 通道, 价格, 事件, 射出, 大人, 主人, 沙漏, 怀表...).
 3. KHÔNG dùng JSON, KHÔNG markdown, KHÔNG giải thích, KHÔNG đánh số thứ tự.
 4. Mỗi dòng đúng 1 mục theo định dạng: Từ gốc|Nhóm|Ghi chú (với Nhân vật ghi bắt đầu bằng "nam, ..." hoặc "nữ, ..." nếu rõ).`
         : `Bạn là chuyên gia phân loại thuật ngữ tiểu thuyết.
@@ -10094,7 +10193,7 @@ Nhiệm vụ: Đọc danh sách thuật ngữ (dạng "Từ gốc=Bản dịch |
 
 QUY TẮC BẮT BUỘC:
 1. Các thuật ngữ cùng họ chức nghiệp PHẢI nằm CÙNG 1 phân loại (mọi "...骑士" đều vào Cảnh giới).
-2. Cụm đo lường (十多米...), cụm miêu tả hình thể thuần túy, hoặc từ/xưng hô đời thường (大人, 主人, 沙漏, 怀表...) -> xuất "Từ gốc|LOẠI|".
+2. BẮT BUỘC xuất "Từ gốc|LOẠI|" để dọn sạch rác đối với: (a) mảnh câu/cụm ngữ pháp dính tên nhân vật (VD: 古斯塔沃回答, 古斯塔沃并不, 因为卡特, 令奥兹曼, 格蕾丝等女, 洛克肯定); (b) cụm cắt cụt sai ranh giới (VD: 恐怖巨, 痛苦呻, 级骑士托马斯, 古斯塔沃之所); (c) chức vụ/cấp bậc/quan hệ ghép thừa với tên riêng (VD: 阿莎尔大师, 四级骑士艾尔, 弟弟加隆, 魔法师本杰明 — trừ tôn hiệu cố định như 光辉之主, 冥河老祖); (d) từ đơn 1 chữ Hán phổ thông/cắt cụt (VD: 物, 特, 种, 领, 合, 交, 扫 — trừ tên nhân vật độc lập thật sự như 梅); (e) cụm đo lường (十多米...), cụm miêu tả hình thể thuần túy, hoặc từ/động từ/xưng hô đời thường (进行, 人类, 通道, 价格, 事件, 射出, 大人, 主人, 沙漏, 怀表...).
 3. Cột thứ 3 CHỈ ghi giới tính ("nam" hoặc "nữ") nếu là Nhân vật và xác định được; các trường hợp khác ĐỂ TRỐNG. TUYỆT ĐỐI KHÔNG viết mô tả/chú thích dài.
 4. KHÔNG dùng JSON, KHÔNG markdown, KHÔNG giải thích, KHÔNG đánh số thứ tự.
 5. Mỗi dòng đúng 1 mục theo định dạng: Từ gốc|Nhóm|Giới tính`;
@@ -10237,6 +10336,7 @@ QUY TẮC BẮT BUỘC:
       const saved = loadFromStorage(STORAGE_KEY_AI_GLOSSARY_CFG, null) || {};
       const minFreqEl = document.getElementById('aiGlossaryMinFreq');
       const modeEl = document.getElementById('aiGlossaryMode');
+      const filterBatchEl = document.getElementById('aiGlossaryFilterBatchSize');
       const batchEl = document.getElementById('aiGlossaryBatchSize');
       const dotEl = document.getElementById('chkAiGlossaryIncludeDotNames');
       const clsEl = document.getElementById('chkAiGlossaryAutoClassify');
@@ -10244,20 +10344,29 @@ QUY TẮC BẮT BUỘC:
       const prioEl = document.getElementById('aiGlossaryPriorityKeep');
       const stopEl = document.getElementById('aiGlossaryCustomStop');
 
-      // Backward compatibility: if user explicitly saved batchSize (including 0) in localStorage, respect it; otherwise default to 500
+      let rawFilterBatch;
+      if (filterBatchEl && filterBatchEl.value !== '') {
+        rawFilterBatch = parseInt(filterBatchEl.value, 10);
+      } else if (typeof saved.filterBatchSize === 'number') {
+        rawFilterBatch = saved.filterBatchSize;
+      } else {
+        rawFilterBatch = 5000;
+      }
+
       let rawBatch;
       if (batchEl && batchEl.value !== '') {
         rawBatch = parseInt(batchEl.value, 10);
       } else if (typeof saved.batchSize === 'number') {
         rawBatch = saved.batchSize;
       } else {
-        rawBatch = 500;
+        rawBatch = 300;
       }
 
       return {
         minFreq: Math.max(2, parseInt(minFreqEl?.value ?? saved.minFreq ?? '20', 10) || 20),
         mode: (modeEl?.value || saved.mode) === 'broad' ? 'broad' : 'strict',
-        batchSize: Number.isFinite(rawBatch) && rawBatch >= 0 ? rawBatch : 500,
+        filterBatchSize: Number.isFinite(rawFilterBatch) && rawFilterBatch >= 0 ? rawFilterBatch : 5000,
+        batchSize: Number.isFinite(rawBatch) && rawBatch >= 0 ? rawBatch : 300,
         includeDotNames: dotEl ? dotEl.checked : (saved.includeDotNames !== false),
         autoClassify: clsEl ? clsEl.checked : (saved.autoClassify !== false),
         autoNote: noteEl ? noteEl.checked : Boolean(saved.autoNote),
@@ -10269,6 +10378,7 @@ QUY TẮC BẮT BUỘC:
       const saved = loadFromStorage(STORAGE_KEY_AI_GLOSSARY_CFG, null) || {};
       const minFreqEl = document.getElementById('aiGlossaryMinFreq');
       const modeEl = document.getElementById('aiGlossaryMode');
+      const filterBatchEl = document.getElementById('aiGlossaryFilterBatchSize');
       const batchEl = document.getElementById('aiGlossaryBatchSize');
       const dotEl = document.getElementById('chkAiGlossaryIncludeDotNames');
       const clsEl = document.getElementById('chkAiGlossaryAutoClassify');
@@ -10277,8 +10387,18 @@ QUY TẮC BẮT BUỘC:
       const stopEl = document.getElementById('aiGlossaryCustomStop');
       if (minFreqEl && saved.minFreq) minFreqEl.value = saved.minFreq;
       if (modeEl && saved.mode) modeEl.value = saved.mode;
+      if (filterBatchEl) {
+        const fVal = typeof saved.filterBatchSize === 'number' ? String(saved.filterBatchSize) : '5000';
+        if (!Array.from(filterBatchEl.options).some(o => o.value === fVal)) {
+          const opt = document.createElement('option');
+          opt.value = fVal;
+          opt.textContent = `${fVal} từ / lượt (tùy chỉnh)`;
+          filterBatchEl.appendChild(opt);
+        }
+        filterBatchEl.value = fVal;
+      }
       if (batchEl) {
-        const bVal = typeof saved.batchSize === 'number' ? String(saved.batchSize) : '500';
+        const bVal = typeof saved.batchSize === 'number' ? String(saved.batchSize) : '300';
         if (!Array.from(batchEl.options).some(o => o.value === bVal)) {
           const opt = document.createElement('option');
           opt.value = bVal;
@@ -10295,6 +10415,31 @@ QUY TẮC BẮT BUỘC:
     }
     function saveAiGlossarySettings() {
       saveToStorage(STORAGE_KEY_AI_GLOSSARY_CFG, getAiGlossarySettings());
+    }
+
+    function parseFilterKeepIds(rawOut, maxId) {
+      const keptIds = new Set();
+      const text = String(rawOut || '').trim();
+      if (!text) return keptIds;
+      // Fallback if model outputs ID|K / ID|D lines instead of comma-separated IDs
+      if (/^\s*\d+\s*\|\s*[KkDd]/m.test(text)) {
+        for (const line of text.split(/\r?\n/)) {
+          const m = line.trim().replace(/^[-*•\s]+/, '').match(/^(\d+)\s*\|\s*([KkDd])/);
+          if (m && m[2].toUpperCase() === 'K') {
+            const id = parseInt(m[1], 10);
+            if (id >= 1 && id <= maxId) keptIds.add(id);
+          }
+        }
+        return keptIds;
+      }
+      // Primary compact format: comma/space/newline separated IDs (e.g. "1,4,7,15,22")
+      const cleaned = text.replace(/```[\s\S]*?```/g, m => m.replace(/```\w*|```/g, ' '));
+      const nums = cleaned.match(/\b\d+\b/g) || [];
+      for (const n of nums) {
+        const id = parseInt(n, 10);
+        if (id >= 1 && id <= maxId) keptIds.add(id);
+      }
+      return keptIds;
     }
 
     function parseStep1VerdictLines(rawOut) {
@@ -10373,14 +10518,16 @@ QUY TẮC BẮT BUỘC:
         }
 
         // Add missing components from dotNames into regularCandidateMap so short names are translated before long dotNames
+        // KHÔNG gán autoKeep=true cho dotComponent để AI Bước 1 vẫn được phép loại nếu mảnh ghép là rác/từ thường
+        const dotCommonStop = window.NF_TERM_COMMON_STOP || new Set();
         for (const d of pendingDotNames) {
-          const segs = d.term.split('.').map(s => s.trim()).filter(Boolean);
+          const segs = d.term.split('.').map(s => s.trim()).filter(s => s.length >= 2 && s.length <= 6);
           for (const seg of segs) {
+            if (dotCommonStop.has(seg) || NF_GENERIC_HONORIFIC_JUNK.has(seg) || NF_BROKEN_FRAG_RE.test(seg)) continue;
             const sk = seg.toLowerCase();
             if (existingSet.has(sk)) continue;
             if (regularCandidateMap.has(sk)) {
               const cur = regularCandidateMap.get(sk);
-              cur.autoKeep = true;
               cur.isDotComponent = true;
             } else {
               const segCount = countTermOccurrences(rawText, seg);
@@ -10388,7 +10535,7 @@ QUY TẮC BẮT BUỘC:
                 regularCandidateMap.set(sk, {
                   term: seg,
                   count: segCount,
-                  autoKeep: true,
+                  autoKeep: false,
                   isDotComponent: true,
                   keepReason: 'dotComponent'
                 });
@@ -10398,10 +10545,10 @@ QUY TẮC BẮT BUỘC:
         }
 
         const candidates = Array.from(regularCandidateMap.values());
-        // Prioritize translit/dotComponent/priorityKeep & high-frequency terms first so anchors are built early
+        // Prioritize priorityKeep & dotComponent & high-frequency terms first so anchors are built early
         candidates.sort((a, b) => {
-          const pa = a.autoKeep ? 1 : 0;
-          const pb = b.autoKeep ? 1 : 0;
+          const pa = a.autoKeep ? 2 : (a.isDotComponent ? 1 : 0);
+          const pb = b.autoKeep ? 2 : (b.isDotComponent ? 1 : 0);
           if (pa !== pb) return pb - pa;
           return (b.count || 0) - (a.count || 0);
         });
@@ -10415,27 +10562,97 @@ QUY TẮC BẮT BUỘC:
           return;
         }
 
-        // Gentle warning if user explicitly saved batchSize === 0 with > 1000 candidates
-        if (cfg.batchSize === 0 && candidates.length > 1000) {
-          showToast(`Cảnh báo: Bạn đang gửi ${candidates.length.toLocaleString()} ứng viên trong 1 lượt (lô = 0), AI có thể bỏ sót từ. Khuyến nghị đặt 500 từ/lượt trong Cài đặt.`, 'warn');
-        }
-
-        // Build Step 1 batches (default 500)
-        const step1Batches = [];
-        if (cfg.batchSize > 0) {
-          for (let i = 0; i < candidates.length; i += cfg.batchSize) {
-            step1Batches.push(candidates.slice(i, i + cfg.batchSize));
-          }
-        } else if (candidates.length) {
-          step1Batches.push(candidates);
-        }
-
         const targetLang = state.storyMeta.targetLang || 'Tiếng Việt';
         const storyContextLines = [
           state.storyMeta.title ? `- Tên truyện: ${state.storyMeta.title}` : '',
           state.storyMeta.genre ? `- Thể loại: ${state.storyMeta.genre}` : '',
           state.storyPrompt ? `- Hướng dẫn phong cách/dịch thuật của truyện:\n${String(state.storyPrompt).trim().slice(0, 1400)}` : ''
         ].filter(Boolean).join('\n');
+
+        // PHASE 1: Fast K/D Filter ONLY (NO translation, NO KWIC, default 5,000 terms/call, outputs ONLY kept IDs)
+        const autoKeepDirect = [];
+        const toFilterCands = [];
+        for (const c of candidates) {
+          if (c.autoKeep) autoKeepDirect.push(c);
+          else toFilterCands.push(c);
+        }
+
+        const filterBatchSize = cfg.filterBatchSize;
+        const filterBatches = [];
+        if (filterBatchSize > 0) {
+          for (let i = 0; i < toFilterCands.length; i += filterBatchSize) {
+            filterBatches.push(toFilterCands.slice(i, i + filterBatchSize));
+          }
+        } else if (toFilterCands.length) {
+          filterBatches.push(toFilterCands);
+        }
+
+        const sysInstFilterOnly = `Bạn là biên tập viên lọc danh sách thuật ngữ (Glossary) cho tiểu thuyết trước khi dịch sang ${targetLang}.
+${storyContextLines ? `NGỮ CẢNH TRUYỆN:\n${storyContextLines}\n` : ''}
+NHIỆM VỤ DUY NHẤT: Đọc nhanh danh sách ứng viên dạng "ID|Từ gốc|Tần suất" và CHỈ CHỌN RA CÁC ID LÀ THUẬT NGỮ CẦN GIỮ (K). KHÔNG DỊCH, KHÔNG GIẢI THÍCH.
+
+ĐỊNH DẠNG ĐẦU RA BẮT BUỘC (SIÊU GỌN):
+- CHỈ trả về các ID được GIỮ, cách nhau bằng dấu phẩy trên 1 dòng hoặc nhiều dòng ngắn.
+- Mọi ID KHÔNG được liệt kê sẽ mặc định bị LOẠI (D).
+- Ví dụ hợp lệ: 1,4,7,15,22,48,103
+- TUYỆT ĐỐI KHÔNG viết bản dịch, KHÔNG viết chữ K/D, KHÔNG markdown, KHÔNG lời mở đầu hay kết thúc.
+
+TIÊU CHÍ GIỮ (K):
+- Tên nhân vật trọn vẹn (phương Tây phiên âm hoặc Hán-Việt), biệt hiệu/tôn hiệu biểu tượng cố định (VD: 光辉之主, 通天教主, 冥河老祖, 无尽之主).
+- Địa danh riêng (đế quốc, vương quốc, thành, lục địa, tinh vực, vị diện, bí cảnh).
+- Chủng tộc, sinh vật đặc thù, thế lực, tổ chức, tông môn, gia tộc, văn minh.
+- Cảnh giới, chức nghiệp phép thuật, kỹ năng, ma pháp, công pháp, trận pháp, vật phẩm/bảo vật/khoáng sản/khái niệm thế giới quan.
+
+TIÊU CHÍ BẮT BUỘC LOẠI (KHÔNG LIỆT KÊ ID) — 6 NHÓM RÁC:
+1. Mảnh câu / cụm ngữ pháp dính tên nhân vật: ghép tên với động từ, phó từ, liên từ, giới từ, đại từ, từ chỉ nhóm, bộ phận cơ thể (VD: 古斯塔沃回答, 古斯塔沃并不, 古斯塔沃此时, 古斯塔沃等人, 古斯塔沃眉头, 古斯塔沃麾下, 因为卡特, 令奥兹曼, 找阿莎尔, 亚当知道, 格蕾丝等女, 洛克肯定, 在梅, 所以梅).
+2. Cụm cắt cụt / sai ranh giới N-gram: cắt dở chữ đầu/cuối (VD: 恐怖巨, 痛苦呻, 米体格, 炼化种, 韵之巅主人梅, 级骑士托马斯, 星上将特里奇, 邦总统杰克斯, 古斯塔沃之所, 果卡特, 惜卡特, 今加隆).
+3. Chức vụ / cấp bậc / quan hệ ghép thừa với tên riêng (VD: 阿莎尔大师, 四级骑士艾尔, 恶魔君王卡特, 巅峰恶魔加隆, 魔法师本杰明, 军团长奥斯汀, 弟弟加隆, 皇后特蕾莎, 上将卡塔丽娜).
+4. Từ đơn 1 chữ Hán phổ thông hoặc mảnh tên bị cắt cụt (VD: 物, 特, 种, 领, 合, 交, 泛, 吟, 扫, 凯, 隆, 唐, 卢).
+5. Cụm đo lường, số lượng, khoảng cách, thời gian (VD: 十多米, 数百米, 几十个, 十几天, 四级以上).
+6. Từ vựng đời thường, kính ngữ, chức vụ phổ thông đứng một mình (VD: 进行, 人类, 通道, 血肉, 女性, 最高, 前后, 价格, 粒子, 事件, 射出, 果实, 恶性, 处事风格, 大人, 主人, 女士, 大小姐, 国王, 队长, 首领, 女仆, 贵族, 佣兵, 学院, 图书馆, 沙漏, 怀表, 坐标, 欲望, 贪婪, 仪式, 传送, 天赋, 增幅, 加持, 毁灭, 命运, 载体, 锚定, 大水球, 小黑猫, 恶魔尸体).`;
+
+        const keptAfterFilter = [...autoKeepDirect];
+        let phase1DroppedByAi = 0;
+
+        for (let fIdx = 0; fIdx < filterBatches.length; fIdx++) {
+          if (task.isCancelled()) break;
+          const fBatch = filterBatches[fIdx];
+          task.update(
+            `AI Quét Glossary · Pha 1/2 (Lọc K/D): Lô ${fIdx + 1}/${filterBatches.length}`,
+            `Pha 1: đang lọc ${fBatch.length.toLocaleString()} ứng viên (lô ${fIdx + 1}/${filterBatches.length} · đã giữ ${keptAfterFilter.length})...`,
+            12 + ((fIdx + 0.4) / Math.max(1, filterBatches.length)) * 24
+          );
+          const fLines = fBatch.map((c, idx) => `${idx + 1}|${c.term}|${c.count}`);
+          const fPrompt = `DANH SÁCH ỨNG VIÊN LỌC NHANH LÔ ${fIdx + 1}/${filterBatches.length} (${fBatch.length} từ — CHỈ TRẢ VỀ DANH SÁCH ID CẦN GIỮ CÁCH NHAU DẤU PHẨY):\n${fLines.join('\n')}`;
+          const fOut = await callLLM(sysInstFilterOnly, fPrompt, () => '', {
+            profile: 'glossary',
+            rawText: true,
+            signal: task.signal
+          });
+          const keepIdSet = parseFilterKeepIds(fOut, fBatch.length);
+          let batchKept = 0;
+          fBatch.forEach((c, idx) => {
+            if (keepIdSet.has(idx + 1)) {
+              keptAfterFilter.push(c);
+              batchKept++;
+            } else {
+              phase1DroppedByAi++;
+            }
+          });
+          nfLog('info', 'GLOSSARY', `Pha 1 Lô ${fIdx + 1}/${filterBatches.length}: gửi ${fBatch.length} → AI giữ ${batchKept}, loại ${fBatch.length - batchKept}`);
+        }
+
+        if (task.isCancelled()) return;
+
+        // Build Phase 2 (Translation + KWIC) batches from clean kept terms only (default 300/call)
+        const step1Batches = [];
+        if (cfg.batchSize > 0) {
+          for (let i = 0; i < keptAfterFilter.length; i += cfg.batchSize) {
+            step1Batches.push(keptAfterFilter.slice(i, i + cfg.batchSize));
+          }
+        } else if (keptAfterFilter.length) {
+          step1Batches.push(keptAfterFilter);
+        }
 
         const sysInstStep1 = `Bạn là biên dịch viên tiểu thuyết chuyên nghiệp sang ${targetLang}.
 ${storyContextLines ? `NGỮ CẢNH TRUYỆN:\n${storyContextLines}\n` : ''}
@@ -10449,13 +10666,16 @@ NHIỆM VỤ: Duyệt TỪNG DÒNG trong danh sách ứng viên (dạng "ID|Từ
 2|D
 3|K|Thâm uyên ma long
 
-QUY TẮC LỌC & BẢO TOÀN:
-1. Các dòng có thẻ [BẮT BUỘC GIỮ] là tên phiên âm hoặc từ cốt lõi -> BẮT BUỘC xuất "ID|K|Bản dịch", CẤM xuất "ID|D".
-2. BẮT BUỘC xuất "ID|D" (LOẠI BỎ) cho:
-   - Cụm đo lường, số lượng, khoảng cách, thời gian (VD: 十多米, 数百米, 几十个, 十几天...).
-   - Kính ngữ, đại từ, chức vụ/nghề nghiệp phổ thông đứng một mình (VD: 大人, 主人, 女士, 大小姐, 国王, 队长, 首领, 女仆, 贵族, 佣兵, 人类, 学院, 图书馆).
-   - Đồ vật/danh từ/động từ đời thường hoặc cụm ghép mô tả tầm thường (VD: 沙漏, 怀表, 坐标, 欲望, 贪婪, 仪式, 传送, 天赋, 增幅, 加持, 毁灭, 命运, 载体, 锚定, 大水球, 小黑猫, 恶魔尸体).
-3. PHẢI giữ đầy đủ mọi tên nhân vật, biệt danh đặc trưng, địa danh, loài/sinh vật đặc thù, thế lực/tổ chức, cảnh giới/chức nghiệp phép thuật, kỹ năng/ma pháp, vật phẩm/thuật ngữ thế giới quan.
+QUY TẮC LỌC & BẢO TOÀN (CHUẨN HÓA NGHIÊM NGẶT — ƯU TIÊN SẠCH RÁC):
+1. CHỈ những dòng có thẻ [BẮT BUỘC GIỮ] (do người dùng ghim thủ công hoặc thành phần tên ghép đã xác thực) mới bắt buộc xuất "ID|K|Bản dịch". Mọi ứng viên còn lại (KỂ CẢ cụm chứa tên phiên âm phương Tây) ĐỀU PHẢI KIỂM DUYỆT NGHIÊM NGẶT và xuất "ID|D" nếu dính bất kỳ lỗi rác nào dưới đây.
+2. BẮT BUỘC xuất "ID|D" (LOẠI BỎ TRIỆT ĐỂ) cho cả 6 nhóm rác sau:
+   - (a) Mảnh câu / cụm ngữ pháp dính tên nhân vật: bất kỳ cụm nào ghép tên nhân vật với động từ, phó từ, liên từ, giới từ, đại từ, trạng từ, từ chỉ nhóm hoặc bộ phận cơ thể (VD: 古斯塔沃回答, 古斯塔沃并不, 古斯塔沃此时, 古斯塔沃等人, 古斯塔沃眉头, 古斯塔沃麾下, 因为卡特, 令奥兹曼, 找阿莎尔, 亚当知道, 格蕾丝等女, 洛克肯定, 在梅, 所以梅). CHỈ giữ tên riêng thuần (VD: 古斯塔沃, 卡特, 奥兹曼, 阿莎尔, 洛克).
+   - (b) Cụm cắt cụt / sai ranh giới từ (broken N-gram): cụm bị cắt dở chữ đầu hoặc chữ cuối (VD: 恐怖巨, 痛苦呻, 米体格, 炼化种, 韵之巅主人梅, 级骑士托马斯, 星上将特里奇, 邦总统杰克斯, 古斯塔沃之所, 古斯塔沃为代, 果卡特, 惜卡特, 今加隆).
+   - (c) Chức vụ / cấp bậc / quan hệ ghép với tên riêng có thể dịch tách bình thường (VD: 阿莎尔大师, 四级骑士艾尔, 恶魔君王卡特, 巅峰恶魔加隆, 魔法师本杰明, 军团长奥斯汀, 弟弟加隆, 皇后特蕾莎, 上将卡塔丽娜) -> LOẠI vì đã có tên riêng và chức vụ độc lập. CHỈ giữ biệt hiệu/tôn hiệu cố định mang tính biểu tượng không dịch tách được (VD: 光辉之主, 通天教主, 冥河老祖, 无尽之主).
+   - (d) Từ đơn 1 chữ Hán: LOẠI mọi chữ phổ thông, động từ, danh từ chung hoặc mảnh tên cắt cụt (VD: 物, 特, 种, 领, 合, 交, 泛, 吟, 扫, 凯, 隆, 唐, 卢). CHỈ giữ từ 1 chữ khi ngữ cảnh KWIC chứng minh rõ 100% đó là tên riêng độc lập trọn vẹn của 1 nhân vật cụ thể (VD: 六级强者梅 -> 梅).
+   - (e) Cụm đo lường, số lượng, khoảng cách, thời gian (VD: 十多米, 数百米, 几十个, 十几天...).
+   - (f) Từ vựng đời thường, kính ngữ, chức vụ/nghề nghiệp phổ thông đứng một mình không phải thuật ngữ thế giới quan (VD: 进行, 人类, 通道, 血肉, 女性, 最高, 前后, 价格, 粒子, 事件, 射出, 果实, 恶性, 处事风格, 大人, 主人, 女士, 大小姐, 国王, 队长, 首领, 女仆, 贵族, 佣兵, 学院, 图书馆, 沙漏, 怀表, 坐标, 欲望, 贪婪, 仪式, 传送, 天赋, 增幅, 加持, 毁灭, 命运, 载体, 锚定, 大水球, 小黑猫, 恶魔尸体).
+3. PHẢI giữ đầy đủ mọi tên nhân vật trọn vẹn, biệt danh/tôn hiệu đặc trưng, địa danh riêng (đế quốc/vương quốc/thành/lục địa/tinh vực/vị diện), chủng tộc/sinh vật đặc thù, thế lực/tổ chức/văn minh, cảnh giới/chức nghiệp phép thuật, kỹ năng/ma pháp/trận pháp, vật phẩm/khái niệm thế giới quan.
 4. TUYỆT ĐỐI KHÔNG tự bịa thêm từ gốc tiếng Trung không có trong danh sách ID đã gửi.
 
 QUY TẮC DỊCH THUẬT NGỮ BẮT BUỘC (CÂN BẰNG HÁN-VIỆT & THUẦN VIỆT TỰ NHIÊN):
@@ -10548,9 +10768,9 @@ QUY TẮC DỊCH THUẬT NGỮ BẮT BUỘC (CÂN BẰNG HÁN-VIỆT & THUẦN V
           batchCands.forEach((c, idx) => { idToCand.set(idx + 1, c); });
 
           task.update(
-            `AI Quét Glossary · Bước 1/2: Lô ${bIdx + 1}/${step1Batches.length}`,
-            `Bước 1: lô ${bIdx + 1}/${step1Batches.length} (${batchCands.length} ứng viên · đã giữ ${aiKeptCount})...`,
-            12 + ((bIdx + 0.3) / Math.max(1, step1Batches.length)) * 48
+            `AI Quét Glossary · Pha 2/2 (Dịch): Lô ${bIdx + 1}/${step1Batches.length}`,
+            `Pha 2: đang dịch ${batchCands.length} từ sạch (lô ${bIdx + 1}/${step1Batches.length} · đã chốt ${aiKeptCount})...`,
+            36 + ((bIdx + 0.3) / Math.max(1, step1Batches.length)) * 34
           );
 
           const formatCandLine = (c, kwic, numId) => {
@@ -10600,9 +10820,9 @@ QUY TẮC DỊCH THUẬT NGỮ BẮT BUỘC (CÂN BẰNG HÁN-VIỆT & THUẦN V
           let missingList = getMissingItems();
           for (let retryRound = 1; retryRound <= 2 && missingList.length > 0 && !task.isCancelled(); retryRound++) {
             task.update(
-              `AI Quét Glossary · Bước 1/2: Bù thiếu vòng ${retryRound}/2 (lô ${bIdx + 1}/${step1Batches.length})`,
-              `Đang gửi lại ${missingList.length} mục chưa có phán quyết...`,
-              12 + ((bIdx + 0.5 + retryRound * 0.15) / Math.max(1, step1Batches.length)) * 48
+              `AI Quét Glossary · Pha 2/2: Bù thiếu vòng ${retryRound}/2 (lô ${bIdx + 1}/${step1Batches.length})`,
+              `Đang gửi lại ${missingList.length} mục chưa có bản dịch...`,
+              36 + ((bIdx + 0.5 + retryRound * 0.15) / Math.max(1, step1Batches.length)) * 34
             );
             const retryLines = buildSafeKwicBatchLines(
               missingList.map(m => ({ ...m.cand, _id: m.id })),
@@ -10712,9 +10932,9 @@ QUY TẮC DỊCH THUẬT NGỮ BẮT BUỘC (CÂN BẰNG HÁN-VIỆT & THUẦN V
           const summaryParts = [
             `Bước 0: ${step0Count.toLocaleString()}`,
             `Sau lọc code: ${afterCodeFilterCount.toLocaleString()}`,
-            `AI giữ: ${aiKeptCount.toLocaleString()}`,
+            `Pha 1 giữ: ${keptAfterFilter.length.toLocaleString()} (loại ${phase1DroppedByAi.toLocaleString()})`,
+            `Chốt dịch: ${aiKeptCount.toLocaleString()}`,
             `Loại xác minh: ${droppedVerifyCount}`,
-            `Thiếu phán quyết: ${totalMissingAfterRetry}`,
             `Trùng bản dịch: ${collisionCount}`
           ];
           if (skippedCjkCount > 0) summaryParts.push(`Sót Hán: ${skippedCjkCount}`);
@@ -15707,7 +15927,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       const NF_TERM_HONORIFICS = ['大人', '姐姐', '哥哥', '妹妹', '弟弟', '小姐', '先生', '女士', '阁下', '殿下', '陛下', '前辈', '老师'];
       const NF_TERM_TAIL_GLUE = new Set('扫走成出下上来去起到开住掉完向入进回着了中里外内前后');
       const NF_TERM_HEAD_GLUE = new Set('小大一不没很更最越蓝红绿白黑金银紫青');
-      const NF_TERM_TRANSLIT = new Set('斯尔拉亚娅娜莉蒂菲妮卡洛克德维欧萨莎琳芙嘉玛希弗赫莫塞伦塔巴俄柏诺莱蕾柯薇艾萝西瑞阿泽廖多凯姆特顿格兰曼迪伊奥布鲁米佩索托尼凡恩昂蒙沃霍加利雅丽黛丝露琪瑶');
+      const NF_TERM_TRANSLIT = new Set('斯尔拉亚娅娜莉蒂菲妮卡洛克德维欧萨莎琳芙嘉玛希弗赫莫塞伦塔巴俄柏诺莱蕾柯薇艾萝西瑞阿泽廖多凯姆特顿格兰曼迪伊奥布鲁米佩索托尼凡恩昂蒙沃霍加利雅丽黛丝露琪瑶哈里约翰默杰罗登兹汀贾坦贝摩丁泰梅奇波查汉卢唐威乔苏丹范宾帕博辛吉普法马图库瓦切');
 
       let termExtractSourceText = '';
       let termExtractSourceName = '';
@@ -16083,7 +16303,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       document.getElementById('btnCloseAiGlossarySettings')?.addEventListener('click', () => {
         document.getElementById('aiGlossarySettingsPanel')?.classList.add('hidden');
       });
-      ['aiGlossaryMinFreq', 'aiGlossaryMode', 'aiGlossaryBatchSize', 'chkAiGlossaryIncludeDotNames', 'chkAiGlossaryAutoClassify', 'chkAiGlossaryAutoNote', 'aiGlossaryPriorityKeep', 'aiGlossaryCustomStop'].forEach(id => {
+      ['aiGlossaryMinFreq', 'aiGlossaryMode', 'aiGlossaryFilterBatchSize', 'aiGlossaryBatchSize', 'chkAiGlossaryIncludeDotNames', 'chkAiGlossaryAutoClassify', 'chkAiGlossaryAutoNote', 'aiGlossaryPriorityKeep', 'aiGlossaryCustomStop'].forEach(id => {
         document.getElementById(id)?.addEventListener('change', saveAiGlossarySettings);
       });
 
