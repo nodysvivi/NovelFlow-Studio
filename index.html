@@ -255,6 +255,10 @@
             <i data-lucide="fast-forward" class="w-3.5 h-3.5"></i>
             <span>Dịch tự động toàn bộ chưa dịch</span>
           </button>
+          <button id="btnDeleteSelectedChapters" disabled class="w-full py-1.5 px-3 rounded-lg border border-rose-500/35 text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 disabled:opacity-40 disabled:cursor-not-allowed text-[11px] font-semibold flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span id="btnDeleteSelectedChaptersText">Xóa đã chọn (0)</span>
+          </button>
         </div>
 
         <!-- Quick Stats -->
@@ -313,6 +317,12 @@
             <button id="btnOpenMidStoryPrepTranslate" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-cyan-500/15 text-cyan-600 dark:text-cyan-400 border border-cyan-500/30 hover:bg-cyan-500/25 flex items-center gap-1.5 transition" title="Đã đọc trước một số chương? Tự tóm tắt 15 chương trước và quét Glossary toàn bộ các chương cũ">
               <i data-lucide="fast-forward" class="w-3.5 h-3.5"></i> Đọc tiếp từ chương...
             </button>
+            <button id="btnToggleTranslateSelectMode" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 hover:bg-slate-200/70 dark:hover:bg-slate-700 flex items-center gap-1.5 transition" title="Bật chế độ tích chọn nhiều chương để xóa hoặc dịch lô">
+              <i data-lucide="check-square" class="w-3.5 h-3.5"></i> Chọn nhiều
+            </button>
+            <button id="btnOpenBulkDeleteChapters" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/30 hover:bg-rose-500/20 flex items-center gap-1.5 transition" title="Xóa nhiều chương theo khoảng số thứ tự hoặc lọc chương ngắn/thừa">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Xóa hàng loạt
+            </button>
           </div>
 
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
@@ -331,6 +341,22 @@
 
         <!-- Failed Chapters Summary Banner (shown when chapters have status === 'failed') -->
         <div id="autoTranslateFailedBanner" class="hidden bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3 space-y-2 text-xs"></div>
+
+        <!-- Bulk Chapter Selection Bar (shown in Select Mode or when chapters are selected) -->
+        <div id="translateBulkSelectBar" class="hidden bg-indigo-500/10 dark:bg-indigo-500/15 border border-indigo-500/30 rounded-2xl p-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="translateBulkSelectedLabel" class="font-semibold text-indigo-700 dark:text-indigo-300">Đã chọn 0 chương</span>
+            <button id="btnTranslateSelectPage" type="button" class="px-2.5 py-1 rounded-lg bg-white/80 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px] font-medium transition">Chọn trang này</button>
+            <button id="btnTranslateClearSelect" type="button" class="px-2.5 py-1 rounded-lg bg-white/80 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px] font-medium transition">Bỏ chọn</button>
+          </div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button id="btnTranslateDeleteSelected" type="button" disabled class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-[11px] font-semibold flex items-center gap-1 transition shadow-sm">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span id="btnTranslateDeleteSelectedText">Xóa đã chọn (0)</span>
+            </button>
+            <button id="btnTranslateExitSelectMode" type="button" class="px-2.5 py-1.5 rounded-lg border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-[11px] font-medium transition">Đóng chọn</button>
+          </div>
+        </div>
 
         <!-- Top Pagination Bar (shown when > 300 chapters) -->
         <div id="translatePaginationTop" class="hidden"></div>
@@ -1257,6 +1283,21 @@
         <p id="importFileName" class="text-[11px] text-emerald-500 font-medium"></p>
       </div>
 
+      <div class="flex flex-col sm:flex-row sm:items-center gap-2 bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 rounded-xl px-3 py-2">
+        <label for="importEncodingSelect" class="text-xs font-medium text-slate-600 dark:text-slate-300 shrink-0">Bảng mã file (.txt/.md/.html):</label>
+        <select id="importEncodingSelect" class="flex-1 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1.5">
+          <option value="auto" selected>Tự động nhận diện (UTF-8 / GB18030 / GBK / Big5 / Shift-JIS / UTF-16)</option>
+          <option value="utf-8">UTF-8</option>
+          <option value="gb18030">GB18030 / GBK / GB2312 (Trung giản thể)</option>
+          <option value="big5">Big5 (Trung phồn thể)</option>
+          <option value="shift_jis">Shift-JIS (Tiếng Nhật)</option>
+          <option value="euc-kr">EUC-KR (Tiếng Hàn)</option>
+          <option value="utf-16le">UTF-16 LE</option>
+          <option value="utf-16be">UTF-16 BE</option>
+          <option value="windows-1252">Windows-1252 / Latin-1</option>
+        </select>
+      </div>
+
       <div>
         <label for="importStoryTitle" class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Tên truyện</label>
         <input id="importStoryTitle" type="text" placeholder="VD: Quỷ Bí Chi Chủ  hoặc  诡秘之主" class="w-full text-xs bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-2" />
@@ -1335,6 +1376,62 @@
         <button id="btnImportConfirmBackup" type="button" class="hidden px-3.5 py-2 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Tải sao lưu trước</button>
         <button id="btnImportConfirmCancel" type="button" class="px-3.5 py-2 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Hủy</button>
         <button id="btnImportConfirmOk" type="button" class="px-4 py-2 rounded-lg text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white"></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: XÓA CHƯƠNG HÀNG LOẠT THEO KHOẢNG / ĐIỀU KIỆN -->
+  <div id="modalBulkDeleteChapters" class="fixed inset-0 z-[60] hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-5 space-y-4 max-h-[90vh] flex flex-col shadow-2xl">
+      <div class="flex items-center justify-between gap-2 shrink-0">
+        <h3 class="font-bold text-sm sm:text-base flex items-center gap-2 text-rose-600 dark:text-rose-400">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+          <span>Xóa chương hàng loạt</span>
+        </h3>
+        <button type="button" data-close-modal="modalBulkDeleteChapters" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3 overflow-y-auto flex-1 pr-0.5">
+        <div>
+          <label for="bulkDeleteRangeInput" class="block text-xs font-medium text-slate-600 dark:text-slate-300 mb-1">
+            Nhập số thứ tự chương cần xóa (1-based, cách nhau bằng dấu phẩy hoặc khoảng <code>-</code>):
+          </label>
+          <input id="bulkDeleteRangeInput" type="text" placeholder="VD: 1  hoặc  1, 1697-1699  hoặc  1-3, 50" class="w-full text-xs font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+          <div class="flex flex-wrap items-center gap-1.5 mt-2">
+            <button id="btnBulkPickFirst" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition">+ Chương đầu (#1)</button>
+            <button id="btnBulkPickLast" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition">+ Chương cuối</button>
+            <button id="btnBulkPickShort" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-amber-500/10 text-amber-700 dark:text-amber-300 hover:bg-amber-500/20 border border-amber-500/30 transition">+ Chương ngắn (&lt; 10 đoạn)</button>
+            <button id="btnBulkPickSelected" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-500/20 border border-indigo-500/30 transition">+ Đang tích chọn</button>
+            <button id="btnBulkPickClear" type="button" class="px-2 py-1 rounded-lg text-[11px] text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800 transition">Xóa ô nhập</button>
+          </div>
+        </div>
+
+        <div id="bulkDeletePreviewBox" class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-3 text-xs space-y-1.5 max-h-52 overflow-y-auto">
+          <p class="text-slate-400">Nhập số chương hoặc bấm nút chọn nhanh ở trên để xem trước danh sách sẽ xóa.</p>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800 shrink-0">
+        <button type="button" data-close-modal="modalBulkDeleteChapters" class="px-3.5 py-2 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Hủy</button>
+        <button id="btnConfirmBulkDeleteChapters" type="button" disabled class="px-4 py-2 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-500 disabled:opacity-40 disabled:cursor-not-allowed text-white">Xóa 0 chương</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: XÁC NHẬN XÓA CHƯƠNG (ĐƠN LẺ / HÀNG LOẠT) -->
+  <div id="modalDeleteChaptersConfirm" class="fixed inset-0 z-[65] hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 border border-rose-500/35 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-2xl">
+      <h3 id="deleteChaptersConfirmTitle" class="font-bold text-sm sm:text-base flex items-center gap-2 text-rose-600 dark:text-rose-400">
+        <i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i>
+        <span>Xác nhận xóa chương</span>
+      </h3>
+      <div id="deleteChaptersConfirmBody" class="text-xs sm:text-sm space-y-2 text-slate-600 dark:text-slate-300"></div>
+      <p class="text-[11px] text-slate-400">App sẽ tự động tạo bản sao lưu dự phòng (snapshot) trong Quản lý Dự án trước khi xóa.</p>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="btnCancelDeleteChaptersConfirm" type="button" class="px-3.5 py-2 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Hủy</button>
+        <button id="btnOkDeleteChaptersConfirm" type="button" class="px-4 py-2 rounded-lg text-xs font-semibold bg-rose-600 hover:bg-rose-500 text-white">Xóa ngay</button>
       </div>
     </div>
   </div>
@@ -10942,13 +11039,111 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
     // =========================================================================
     // 7. FILE IMPORT (.txt, .md, .html, .epub, .docx) & EXPORT
     // =========================================================================
-    async function extractTextFromFile(file) {
+    function scoreDecodedTextSample(sample, enc) {
+      if (!sample) return -1e9;
+      let bad = 0, ctrl = 0, cjk = 0, cjkPunct = 0, kana = 0, hangul = 0, commonZh = 0, ascii = 0;
+      const commonZhSet = '的一是不了人在有我他这个们中来上大为和国地到以说时要就出会可也你对生能而子那得于着下自之年过发后作里用道行所然家种事成方多经么去法学如都同现当没动面起看定天分还进好小部其些主样理心她本前开但因只从想实日军者意无力它与长把机十民第公此已工使情明性知全三又关点正业外将两高间由问很最重并物手应战向头文体政美相见被利什二等产或新己制身果加西斯月话合回特代内信表化老给世位次度门任常先海通教儿原东声提立及比员解水名真论处走义各入几口认条平系气题活尔更别打女变四神总何电数安少报才结反受目太量再感建务做接必场件计管期市直德资命山金指克许统区保至队形社便空决治展马科司五基眼书非则听白却界达光放强即像难且权思王象完设式色路记南品住告类求据程北边死张该交规万取拉格望觉术领共确传师观清今切院让识候带导争运笑飞风步改收根干造言联持组每济车亲极林服快办议往元英士证近失转夫令准布始怎呢存未远叫台单影具罗字爱击流备兵连调深商算质团红集百需价花党华城石级整府离况亚请技际约示复病息究线似官火断精满支视消越器容照须九增研写称企八功吗包片史委乎查轻易早曾除农找装广显吧阿李标谈吃图念六引历首医局突专费号另周较注语仅考落青随选列武红章回节';
+      const len = sample.length;
+      for (let i = 0; i < len; i++) {
+        const code = sample.charCodeAt(i);
+        if (code === 0xFFFD) { bad++; continue; }
+        if (code < 32 && code !== 9 && code !== 10 && code !== 13) { ctrl++; continue; }
+        if (code >= 0x4E00 && code <= 0x9FFF) {
+          cjk++;
+          if (commonZhSet.includes(sample[i])) commonZh++;
+        } else if ((code >= 0x3000 && code <= 0x303F) || (code >= 0xFF00 && code <= 0xFFEF)) {
+          cjkPunct++;
+        } else if (code >= 0x3040 && code <= 0x30FF) {
+          kana++;
+        } else if (code >= 0xAC00 && code <= 0xD7AF) {
+          hangul++;
+        } else if (code >= 32 && code <= 126) {
+          ascii++;
+        }
+      }
+      let score = cjk * 2 + commonZh * 3.5 + cjkPunct * 2.5 + kana * 2.5 + hangul * 2.5 + ascii * 0.4 - bad * 40 - ctrl * 15;
+      if (enc === 'gb18030' && commonZh > 10) score += 25;
+      return score;
+    }
+
+    function decodeBytesSmart(uint8, forcedEncoding = 'auto') {
+      const encChoice = (forcedEncoding || 'auto').toLowerCase();
+      const stripBom = (s) => (s && s.charCodeAt(0) === 0xFEFF) ? s.slice(1) : s;
+
+      if (encChoice !== 'auto') {
+        try {
+          const dec = new TextDecoder(encChoice, { fatal: false });
+          return { text: stripBom(dec.decode(uint8)), encoding: encChoice.toUpperCase(), autoDetected: false };
+        } catch (err) {
+          const dec = new TextDecoder('utf-8', { fatal: false });
+          return { text: stripBom(dec.decode(uint8)), encoding: 'UTF-8', autoDetected: false };
+        }
+      }
+
+      // 1. Check BOM
+      if (uint8.length >= 3 && uint8[0] === 0xEF && uint8[1] === 0xBB && uint8[2] === 0xBF) {
+        return { text: stripBom(new TextDecoder('utf-8').decode(uint8)), encoding: 'UTF-8 (BOM)', autoDetected: true };
+      }
+      if (uint8.length >= 2 && uint8[0] === 0xFF && uint8[1] === 0xFE) {
+        return { text: stripBom(new TextDecoder('utf-16le').decode(uint8)), encoding: 'UTF-16LE', autoDetected: true };
+      }
+      if (uint8.length >= 2 && uint8[0] === 0xFE && uint8[1] === 0xFF) {
+        return { text: stripBom(new TextDecoder('utf-16be').decode(uint8)), encoding: 'UTF-16BE', autoDetected: true };
+      }
+
+      // 2. Try strict UTF-8
+      try {
+        const strictUtf8 = new TextDecoder('utf-8', { fatal: true }).decode(uint8);
+        return { text: stripBom(strictUtf8), encoding: 'UTF-8', autoDetected: true };
+      } catch (_) {}
+
+      // 3. Heuristic scoring across common CJK & legacy encodings (GB18030 covers GBK & GB2312)
+      const sampleLen = Math.min(uint8.length, 65536);
+      const sampleBytes = uint8.subarray(0, sampleLen);
+      const candidates = ['gb18030', 'big5', 'shift_jis', 'euc-kr', 'windows-1252'];
+      let bestEnc = 'gb18030';
+      let bestScore = -Infinity;
+      for (const enc of candidates) {
+        try {
+          const dec = new TextDecoder(enc, { fatal: false });
+          const sampleText = dec.decode(sampleBytes);
+          const sc = scoreDecodedTextSample(sampleText, enc);
+          if (sc > bestScore) {
+            bestScore = sc;
+            bestEnc = enc;
+          }
+        } catch (_) {}
+      }
+      const finalText = stripBom(new TextDecoder(bestEnc, { fatal: false }).decode(uint8));
+      const labelMap = {
+        'gb18030': 'GB18030/GBK',
+        'big5': 'Big5',
+        'shift_jis': 'Shift-JIS',
+        'euc-kr': 'EUC-KR',
+        'windows-1252': 'Windows-1252'
+      };
+      return { text: finalText, encoding: labelMap[bestEnc] || bestEnc.toUpperCase(), autoDetected: true };
+    }
+
+    async function decodeFileTextSmart(file, forcedEncoding = 'auto') {
+      const buf = await file.arrayBuffer();
+      const uint8 = new Uint8Array(buf);
+      return { ...decodeBytesSmart(uint8, forcedEncoding), bytes: uint8 };
+    }
+
+    let lastImportDetectedEncoding = '';
+
+    async function extractTextFromFile(file, forcedEncoding = 'auto') {
       const name = file.name.toLowerCase();
       if (name.endsWith('.txt') || name.endsWith('.md')) {
-        return await file.text();
+        const res = await decodeFileTextSmart(file, forcedEncoding);
+        lastImportDetectedEncoding = res.encoding;
+        return res.text;
       }
       if (name.endsWith('.html') || name.endsWith('.htm')) {
-        const html = await file.text();
+        const res = await decodeFileTextSmart(file, forcedEncoding);
+        lastImportDetectedEncoding = res.encoding;
+        const html = res.text;
         const doc = new DOMParser().parseFromString(html, 'text/html');
         return doc.body ? doc.body.innerText : html;
       }
@@ -10978,7 +11173,9 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           return parts.join('\n\n');
         }
       }
-      return await file.text();
+      const res = await decodeFileTextSmart(file, forcedEncoding);
+      lastImportDetectedEncoding = res.encoding;
+      return res.text;
     }
 
     function splitRawTextIntoChapters(rawText, regexStr, mode) {
@@ -11643,6 +11840,10 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       const btnBatchText = document.getElementById('btnTranslateBatchText');
       btnBatchText.textContent = `Dịch lô đã chọn (${selIds.length})`;
       document.getElementById('btnTranslateBatch').disabled = selIds.length === 0;
+      const btnDelSel = document.getElementById('btnDeleteSelectedChapters');
+      const btnDelSelText = document.getElementById('btnDeleteSelectedChaptersText');
+      if (btnDelSel) btnDelSel.disabled = selIds.length === 0;
+      if (btnDelSelText) btnDelSelText.textContent = `Xóa đã chọn (${selIds.length})`;
       const bSel = document.getElementById('batchSizeSelect');
       const bVal = String(state.batchSize || 3);
       if (!Array.from(bSel.options).some(o => o.value === bVal)) {
@@ -11708,7 +11909,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
               <p data-sidebar-title class="text-xs font-semibold truncate mt-0.5 ${isActive ? 'text-indigo-600 dark:text-indigo-300' : ''}">${escapeHtml(ch.translatedTitle || ch.title)}</p>
               <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${escapeHtml(ch.title)} · ${ch.paragraphs.length} đoạn</p>
             </div>
-            <button data-chapter-delete="${ch.id}" class="opacity-0 group-hover:opacity-100 p-1 rounded-md text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition shrink-0" title="Xóa chương này">
+            <button data-chapter-delete="${ch.id}" class="opacity-70 sm:opacity-0 sm:group-hover:opacity-100 p-1 rounded-md text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition shrink-0" title="Xóa chương này">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
             </button>
           </div>`;
@@ -11717,6 +11918,30 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
 
     const TRANSLATE_CHAPTERS_PER_PAGE = 100;
     let translateCurrentPage = 1;
+    let translateSelectMode = false;
+
+    function syncTranslateBulkSelectBar() {
+      const bar = document.getElementById('translateBulkSelectBar');
+      const toggleBtn = document.getElementById('btnToggleTranslateSelectMode');
+      const lbl = document.getElementById('translateBulkSelectedLabel');
+      const delBtn = document.getElementById('btnTranslateDeleteSelected');
+      const delTxt = document.getElementById('btnTranslateDeleteSelectedText');
+      const validSet = new Set(state.chapters.map(c => c.id));
+      state.selectedChapterIds = (state.selectedChapterIds || []).filter(id => validSet.has(id));
+      const count = state.selectedChapterIds.length;
+      if (toggleBtn) {
+        toggleBtn.classList.toggle('bg-indigo-600', translateSelectMode);
+        toggleBtn.classList.toggle('text-white', translateSelectMode);
+        toggleBtn.classList.toggle('border-indigo-500', translateSelectMode);
+      }
+      if (bar) {
+        const show = state.chapters.length > 0 && (translateSelectMode || count > 0);
+        bar.classList.toggle('hidden', !show);
+      }
+      if (lbl) lbl.textContent = `Đã chọn ${count} chương`;
+      if (delBtn) delBtn.disabled = count === 0;
+      if (delTxt) delTxt.textContent = `Xóa đã chọn (${count})`;
+    }
 
     function syncTranslatePageToChapter(chapterId) {
       if (!chapterId || !state.chapters.length) return;
@@ -11798,6 +12023,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       document.getElementById('editedParaCount').textContent = countEditedParagraphs();
       renderFailedChaptersBanner();
 
+      syncTranslateBulkSelectBar();
       if (!state.chapters.length) {
         renderTranslatePaginationBars([], 1);
         editorList.innerHTML = `
@@ -11825,9 +12051,12 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         translateCurrentPage * TRANSLATE_CHAPTERS_PER_PAGE
       );
 
+      const selectedIdSet = new Set(state.selectedChapterIds || []);
+      const showCardCheckboxes = translateSelectMode || selectedIdSet.size > 0;
       editorList.innerHTML = pageItems.map(({ ch, idx }) => {
         const isExpanded = expandedChapterIds.has(ch.id);
         const isActive = ch.id === state.activeChapterId;
+        const isChecked = selectedIdSet.has(ch.id);
         const editedCount = ch.paragraphs.filter(p => p.modified).length;
         const topTitle = (ch.translatedTitle && ch.translatedTitle.trim()) ? ch.translatedTitle.trim() : ch.title;
         const bottomTitle = ch.title;
@@ -11843,8 +12072,9 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         const expandedBodyHtml = isExpanded ? buildExpandedChapterBodyHtml(ch) : '';
 
         return `
-          <div data-acc-chapter="${ch.id}" class="bg-white dark:bg-slate-900 border ${isExpanded ? 'border-indigo-500/50 shadow-sm' : (isActive ? 'border-indigo-500/30' : 'border-slate-200 dark:border-slate-800')} rounded-2xl overflow-hidden">
-            <div data-acc-toggle="${ch.id}" class="px-3.5 py-3 flex items-center justify-between gap-3 cursor-pointer hover:bg-slate-50/70 dark:hover:bg-slate-800/40 select-none">
+          <div data-acc-chapter="${ch.id}" class="bg-white dark:bg-slate-900 border ${isChecked ? 'border-rose-500/50 ring-1 ring-rose-500/20' : (isExpanded ? 'border-indigo-500/50 shadow-sm' : (isActive ? 'border-indigo-500/30' : 'border-slate-200 dark:border-slate-800'))} rounded-2xl overflow-hidden">
+            <div data-acc-toggle="${ch.id}" class="px-3.5 py-3 flex items-center justify-between gap-2.5 cursor-pointer hover:bg-slate-50/70 dark:hover:bg-slate-800/40 select-none">
+              ${showCardCheckboxes ? `<input type="checkbox" data-acc-check="${ch.id}" ${isChecked ? 'checked' : ''} class="w-4 h-4 rounded border-slate-400 text-rose-600 focus:ring-rose-500 shrink-0 cursor-pointer" title="Chọn chương này" />` : ''}
               <div class="min-w-0 flex-1">
                 <div class="flex items-center gap-2">
                   <span class="px-1.5 py-0.5 rounded text-[10px] font-mono font-semibold bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 shrink-0">CH-${String(idx + 1).padStart(2, '0')}</span>
@@ -11854,7 +12084,10 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
                 <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate mt-0.5 pl-0.5">${escapeHtml(bottomTitle)} · ${ch.paragraphs.length} đoạn</p>
                 ${ch.status === 'failed' && ch.lastError ? `<p class="text-[11px] text-rose-500 dark:text-rose-400 truncate mt-0.5 pl-0.5" title="${escapeHtml(ch.lastError)}">Lỗi: ${escapeHtml(ch.lastError)}</p>` : ''}
               </div>
-              <div class="flex items-center gap-1.5 shrink-0">
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-acc-delete="${ch.id}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500 hover:bg-rose-500/10 transition" title="Xóa chương này">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                </button>
                 <svg data-acc-chevron class="w-4 h-4 text-slate-400 transition-transform duration-150 ${isExpanded ? 'rotate-180' : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
               </div>
             </div>
@@ -13375,15 +13608,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         const delBtn = e.target.closest('[data-chapter-delete]');
         if (delBtn) {
           e.stopPropagation();
-          const id = delBtn.dataset.chapterDelete;
-          state.chapters = state.chapters.filter(c => c.id !== id);
-          state.selectedChapterIds = state.selectedChapterIds.filter(x => x !== id);
-          if (state.activeChapterId === id) {
-            state.activeChapterId = state.chapters[0]?.id || null;
-          }
-          saveProject();
-          renderAll();
-          showToast('Đã xóa chương.', 'info');
+          requestDeleteChaptersConfirm([delBtn.dataset.chapterDelete]);
           return;
         }
         const check = e.target.closest('[data-chapter-check]');
@@ -13396,6 +13621,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           }
           saveProject();
           renderChapterSidebar();
+          if (activeTabName === 'translate') renderTranslateWorkspace();
           return;
         }
         const row = e.target.closest('[data-chapter-select]');
@@ -13498,6 +13724,250 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         state.selectedChapterIds = [];
         saveProject();
         renderChapterSidebar();
+        if (activeTabName === 'translate') renderTranslateWorkspace();
+      });
+
+      // ---- Xóa chương đơn lẻ & hàng loạt (kèm snapshot dự phòng) ----
+      let pendingDeleteChapterIds = [];
+
+      function parseChapterIndexExpression(expr, totalCount) {
+        const indices = new Set();
+        const tokens = String(expr || '').split(/[,;\s]+/).map(s => s.trim()).filter(Boolean);
+        for (const tok of tokens) {
+          const m = tok.match(/^(\d+)\s*-\s*(\d+)$/);
+          if (m) {
+            let a = parseInt(m[1], 10);
+            let b = parseInt(m[2], 10);
+            if (a > b) [a, b] = [b, a];
+            a = Math.max(1, a);
+            b = Math.min(totalCount, b);
+            for (let i = a; i <= b; i++) indices.add(i);
+          } else if (/^\d+$/.test(tok)) {
+            const n = parseInt(tok, 10);
+            if (n >= 1 && n <= totalCount) indices.add(n);
+          }
+        }
+        return Array.from(indices).sort((a, b) => a - b);
+      }
+
+      function formatIndexListAsRanges(nums) {
+        if (!nums.length) return '';
+        const sorted = Array.from(new Set(nums)).sort((a, b) => a - b);
+        const parts = [];
+        let start = sorted[0], prev = sorted[0];
+        for (let i = 1; i < sorted.length; i++) {
+          if (sorted[i] === prev + 1) {
+            prev = sorted[i];
+          } else {
+            parts.push(start === prev ? String(start) : `${start}-${prev}`);
+            start = prev = sorted[i];
+          }
+        }
+        parts.push(start === prev ? String(start) : `${start}-${prev}`);
+        return parts.join(', ');
+      }
+
+      async function deleteChaptersByIds(ids) {
+        const idSet = new Set(ids || []);
+        const targets = state.chapters.filter(c => idSet.has(c.id));
+        if (!targets.length) return 0;
+        try {
+          if (typeof createProjectSnapshotInIDB === 'function') {
+            await createProjectSnapshotInIDB(`Trước khi xóa ${targets.length} chương`);
+          }
+        } catch (err) {
+          console.warn('[Snapshot before delete]', err);
+        }
+        const firstDelIdx = state.chapters.findIndex(c => idSet.has(c.id));
+        state.chapters = state.chapters.filter(c => !idSet.has(c.id));
+        state.selectedChapterIds = (state.selectedChapterIds || []).filter(id => !idSet.has(id));
+        for (const id of idSet) expandedChapterIds.delete(id);
+        if (state.activeChapterId && idSet.has(state.activeChapterId)) {
+          const nextIdx = Math.min(Math.max(0, firstDelIdx), state.chapters.length - 1);
+          state.activeChapterId = state.chapters[nextIdx]?.id || null;
+        }
+        if (typeof resetProjectViewCaches === 'function') resetProjectViewCaches();
+        saveProject();
+        renderAll();
+        showToast(`Đã xóa ${targets.length} chương (đã lưu bản sao lưu dự phòng).`, 'success');
+        return targets.length;
+      }
+
+      function requestDeleteChaptersConfirm(ids) {
+        const idSet = new Set(ids || []);
+        const targets = state.chapters
+          .map((ch, idx) => ({ ch, idx }))
+          .filter(({ ch }) => idSet.has(ch.id));
+        if (!targets.length) {
+          showToast('Chưa có chương nào được chọn để xóa.', 'info');
+          return;
+        }
+        pendingDeleteChapterIds = targets.map(t => t.ch.id);
+        const translatedCount = targets.filter(t => t.ch.status === 'translated').length;
+        const titleEl = document.getElementById('deleteChaptersConfirmTitle');
+        const bodyEl = document.getElementById('deleteChaptersConfirmBody');
+        const okBtn = document.getElementById('btnOkDeleteChaptersConfirm');
+        if (titleEl) {
+          titleEl.innerHTML = `<i data-lucide="alert-triangle" class="w-4 h-4 shrink-0"></i><span>Xác nhận xóa ${targets.length} chương?</span>`;
+        }
+        const previewLines = targets.slice(0, 8).map(({ ch, idx }) => {
+          const name = escapeHtml((ch.translatedTitle && ch.translatedTitle.trim()) ? ch.translatedTitle.trim() : ch.title);
+          const badge = ch.status === 'translated' ? ' <span class="text-emerald-500 font-semibold">[Đã dịch]</span>' : '';
+          return `<div class="truncate font-mono text-[11px]">• #${idx + 1}: ${name}${badge}</div>`;
+        }).join('');
+        const moreLine = targets.length > 8 ? `<div class="text-[11px] text-slate-400">... và ${targets.length - 8} chương khác.</div>` : '';
+        const warnHtml = translatedCount > 0
+          ? `<div class="p-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-300 text-xs font-medium">Cảnh báo: có <strong>${translatedCount} chương đã dịch</strong> nằm trong danh sách xóa.</div>`
+          : '';
+        if (bodyEl) {
+          bodyEl.innerHTML = `${warnHtml}<div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-800 space-y-1">${previewLines}${moreLine}</div>`;
+        }
+        if (okBtn) okBtn.textContent = `Xóa ${targets.length} chương`;
+        openModal('modalDeleteChaptersConfirm');
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+      }
+
+      document.getElementById('btnCancelDeleteChaptersConfirm').addEventListener('click', () => {
+        pendingDeleteChapterIds = [];
+        closeModal('modalDeleteChaptersConfirm');
+      });
+
+      document.getElementById('btnOkDeleteChaptersConfirm').addEventListener('click', async () => {
+        const ids = [...pendingDeleteChapterIds];
+        pendingDeleteChapterIds = [];
+        closeModal('modalDeleteChaptersConfirm');
+        closeModal('modalBulkDeleteChapters');
+        await deleteChaptersByIds(ids);
+      });
+
+      document.getElementById('btnDeleteSelectedChapters').addEventListener('click', () => {
+        requestDeleteChaptersConfirm(state.selectedChapterIds);
+      });
+
+      document.getElementById('btnToggleTranslateSelectMode').addEventListener('click', () => {
+        translateSelectMode = !translateSelectMode;
+        if (!translateSelectMode && state.selectedChapterIds.length === 0) {
+          syncTranslateBulkSelectBar();
+        }
+        renderTranslateWorkspace();
+      });
+
+      document.getElementById('btnTranslateExitSelectMode').addEventListener('click', () => {
+        translateSelectMode = false;
+        state.selectedChapterIds = [];
+        saveProject();
+        renderChapterSidebar();
+        renderTranslateWorkspace();
+      });
+
+      document.getElementById('btnTranslateSelectPage').addEventListener('click', () => {
+        const filtered = getFilteredTranslateChapters();
+        const pageItems = filtered.slice(
+          (translateCurrentPage - 1) * TRANSLATE_CHAPTERS_PER_PAGE,
+          translateCurrentPage * TRANSLATE_CHAPTERS_PER_PAGE
+        );
+        const selSet = new Set(state.selectedChapterIds || []);
+        for (const { ch } of pageItems) selSet.add(ch.id);
+        state.selectedChapterIds = Array.from(selSet);
+        saveProject();
+        renderChapterSidebar();
+        renderTranslateWorkspace();
+      });
+
+      document.getElementById('btnTranslateClearSelect').addEventListener('click', () => {
+        state.selectedChapterIds = [];
+        saveProject();
+        renderChapterSidebar();
+        renderTranslateWorkspace();
+      });
+
+      document.getElementById('btnTranslateDeleteSelected').addEventListener('click', () => {
+        requestDeleteChaptersConfirm(state.selectedChapterIds);
+      });
+
+      function updateBulkDeletePreview() {
+        const inp = document.getElementById('bulkDeleteRangeInput');
+        const box = document.getElementById('bulkDeletePreviewBox');
+        const btn = document.getElementById('btnConfirmBulkDeleteChapters');
+        const nums = parseChapterIndexExpression(inp?.value || '', state.chapters.length);
+        if (!nums.length) {
+          if (box) box.innerHTML = `<p class="text-slate-400">Chưa khớp chương nào (dự án hiện có ${state.chapters.length.toLocaleString()} chương).</p>`;
+          if (btn) { btn.disabled = true; btn.textContent = 'Xóa 0 chương'; }
+          return [];
+        }
+        const matched = nums.map(n => ({ num: n, ch: state.chapters[n - 1] })).filter(x => x.ch);
+        const transCount = matched.filter(x => x.ch.status === 'translated').length;
+        const warn = transCount > 0 ? `<p class="text-amber-600 dark:text-amber-400 font-semibold">Lưu ý: có ${transCount} chương đã dịch.</p>` : '';
+        const rows = matched.slice(0, 20).map(({ num, ch }) => {
+          const title = escapeHtml((ch.translatedTitle && ch.translatedTitle.trim()) ? ch.translatedTitle.trim() : ch.title);
+          return `<div class="flex items-center justify-between gap-2 text-[11px]"><span class="truncate"><strong class="font-mono text-rose-500">#${num}</strong> ${title}</span><span class="text-slate-400 shrink-0">${ch.paragraphs.length} đoạn</span></div>`;
+        }).join('');
+        const more = matched.length > 20 ? `<p class="text-[11px] text-slate-400">... và ${matched.length - 20} chương nữa.</p>` : '';
+        if (box) box.innerHTML = `<p class="font-semibold text-slate-700 dark:text-slate-200">Khớp ${matched.length} chương:</p>${warn}<div class="space-y-1 pt-1">${rows}${more}</div>`;
+        if (btn) { btn.disabled = false; btn.textContent = `Xóa ${matched.length} chương`; }
+        return matched.map(x => x.ch.id);
+      }
+
+      function appendIndicesToBulkDeleteInput(newNums) {
+        const inp = document.getElementById('bulkDeleteRangeInput');
+        if (!inp) return;
+        const cur = parseChapterIndexExpression(inp.value, state.chapters.length);
+        inp.value = formatIndexListAsRanges([...cur, ...newNums]);
+        updateBulkDeletePreview();
+      }
+
+      document.getElementById('btnOpenBulkDeleteChapters').addEventListener('click', () => {
+        if (!state.chapters.length) {
+          showToast('Dự án chưa có chương nào để xóa.', 'info');
+          return;
+        }
+        const inp = document.getElementById('bulkDeleteRangeInput');
+        if (inp) {
+          const selNums = (state.selectedChapterIds || [])
+            .map(id => state.chapters.findIndex(c => c.id === id) + 1)
+            .filter(n => n > 0);
+          inp.value = selNums.length ? formatIndexListAsRanges(selNums) : '';
+        }
+        updateBulkDeletePreview();
+        openModal('modalBulkDeleteChapters');
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+      });
+
+      document.getElementById('bulkDeleteRangeInput').addEventListener('input', updateBulkDeletePreview);
+      document.getElementById('btnBulkPickFirst').addEventListener('click', () => {
+        if (state.chapters.length >= 1) appendIndicesToBulkDeleteInput([1]);
+      });
+      document.getElementById('btnBulkPickLast').addEventListener('click', () => {
+        if (state.chapters.length >= 1) appendIndicesToBulkDeleteInput([state.chapters.length]);
+      });
+      document.getElementById('btnBulkPickShort').addEventListener('click', () => {
+        const shortNums = state.chapters
+          .map((ch, idx) => (ch.paragraphs.length < 10 ? idx + 1 : 0))
+          .filter(Boolean);
+        if (!shortNums.length) {
+          showToast('Không có chương nào dưới 10 đoạn.', 'info');
+          return;
+        }
+        appendIndicesToBulkDeleteInput(shortNums);
+      });
+      document.getElementById('btnBulkPickSelected').addEventListener('click', () => {
+        const selNums = (state.selectedChapterIds || [])
+          .map(id => state.chapters.findIndex(c => c.id === id) + 1)
+          .filter(n => n > 0);
+        if (!selNums.length) {
+          showToast('Chưa có chương nào đang được tích chọn.', 'info');
+          return;
+        }
+        appendIndicesToBulkDeleteInput(selNums);
+      });
+      document.getElementById('btnBulkPickClear').addEventListener('click', () => {
+        const inp = document.getElementById('bulkDeleteRangeInput');
+        if (inp) inp.value = '';
+        updateBulkDeletePreview();
+      });
+      document.getElementById('btnConfirmBulkDeleteChapters').addEventListener('click', () => {
+        const ids = updateBulkDeletePreview();
+        if (ids.length) requestDeleteChaptersConfirm(ids);
       });
 
       document.getElementById('btnTranslateBatch').addEventListener('click', () => {
@@ -13659,6 +14129,26 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       }, true);
 
       paraList.addEventListener('click', e => {
+        const accCheck = e.target.closest('[data-acc-check]');
+        if (accCheck) {
+          e.stopPropagation();
+          const id = accCheck.dataset.accCheck;
+          if (accCheck.checked) {
+            if (!state.selectedChapterIds.includes(id)) state.selectedChapterIds.push(id);
+          } else {
+            state.selectedChapterIds = state.selectedChapterIds.filter(x => x !== id);
+          }
+          saveProject();
+          renderChapterSidebar();
+          renderTranslateWorkspace();
+          return;
+        }
+        const accDel = e.target.closest('[data-acc-delete]');
+        if (accDel) {
+          e.stopPropagation();
+          requestDeleteChaptersConfirm([accDel.dataset.accDelete]);
+          return;
+        }
         const toggle = e.target.closest('[data-acc-toggle]');
         if (toggle) {
           toggleTranslateChapterAccordion(toggle.dataset.accToggle);
@@ -15599,11 +16089,12 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         if (!file) return;
         const label = document.getElementById('termExtractFileLabel');
         try {
-          termExtractSourceText = await file.text();
+          const decoded = await decodeFileTextSmart(file, 'auto');
+          termExtractSourceText = decoded.text;
           termExtractSourceName = file.name.replace(/\.[^.]+$/, '');
           const mb = (file.size / (1024 * 1024)).toFixed(2);
-          if (label) label.textContent = `${file.name} (${mb} MB)`;
-          showToast(`Đã nạp file "${file.name}" (${mb} MB). Nhấn "Bắt đầu lọc".`, 'success');
+          if (label) label.textContent = `${file.name} (${mb} MB · ${decoded.encoding})`;
+          showToast(`Đã nạp file "${file.name}" (${mb} MB · ${decoded.encoding}). Nhấn "Bắt đầu lọc".`, 'success');
         } catch (err) {
           showToast(`Lỗi đọc file: ${err.message}`, 'error');
         }
@@ -16943,6 +17434,8 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         importPendingFileName = '';
         importFullRawText = '';
         importRawExpanded = false;
+        importPendingFileObj = null;
+        lastImportDetectedEncoding = '';
         document.getElementById('fileImportInput').value = '';
         document.getElementById('importFileName').textContent = '';
         syncImportRawTextarea();
@@ -16950,16 +17443,38 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
 
       document.getElementById('importStoryTitle').addEventListener('input', e => { e.target.dataset.auto = '0'; });
 
+      let importPendingFileObj = null;
+
+      async function reloadPendingImportFileWithEncoding() {
+        if (!importPendingFileObj) return;
+        const encSel = document.getElementById('importEncodingSelect');
+        const enc = encSel ? encSel.value : 'auto';
+        lastImportDetectedEncoding = '';
+        const text = await extractTextFromFile(importPendingFileObj, enc);
+        importFullRawText = text;
+        importPendingFileName = importPendingFileObj.name;
+        importRawExpanded = false;
+        syncImportRawTextarea();
+        const encTag = lastImportDetectedEncoding ? ` · ${lastImportDetectedEncoding}` : '';
+        document.getElementById('importFileName').textContent = `Đã nạp: ${importPendingFileObj.name} (${text.length.toLocaleString()} ký tự${encTag})`;
+      }
+
+      document.getElementById('importEncodingSelect').addEventListener('change', async () => {
+        if (!importPendingFileObj) return;
+        try {
+          await reloadPendingImportFileWithEncoding();
+          showToast(`Đã giải mã lại theo bảng mã ${lastImportDetectedEncoding || document.getElementById('importEncodingSelect').value}.`, 'info');
+        } catch (err) {
+          showToast(err.message || 'Không thể giải mã tệp.', 'error');
+        }
+      });
+
       document.getElementById('fileImportInput').addEventListener('change', async e => {
         const file = e.target.files?.[0];
         if (!file) return;
         try {
-          const text = await extractTextFromFile(file);
-          importFullRawText = text;
-          importPendingFileName = file.name;
-          importRawExpanded = false;
-          syncImportRawTextarea();
-          document.getElementById('importFileName').textContent = `Đã nạp: ${file.name} (${text.length.toLocaleString()} ký tự)`;
+          importPendingFileObj = file;
+          await reloadPendingImportFileWithEncoding();
           // Gợi ý tên truyện từ tên file (chỉ khi người dùng chưa tự gõ)
           const titleEl = document.getElementById('importStoryTitle');
           if (titleEl && (!titleEl.value.trim() || titleEl.dataset.auto === '1')) {
