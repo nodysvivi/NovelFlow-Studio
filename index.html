@@ -7501,22 +7501,42 @@ QUY TẮC BẮT BUỘC:
       const MAX_ROUNDS = 2;
       const CHUNK = 12;
       const modelName = getApiProfile('fix').model;
-      outer:
-      for (let round = 1; round <= MAX_ROUNDS && items.length; round++) {
-        for (let i = 0; i < items.length; i += CHUNK) {
-          const chunk = items.slice(i, i + CHUNK);
-          setLoading(true, `Tự sửa chữ Hán còn sót (lượt ${round}/${MAX_ROUNDS})...`,
-            `Đoạn ${Math.min(i + CHUNK, items.length)}/${items.length} · model: ${modelName}`);
-          try {
-            const { systemInstruction, userContent } = buildCjkFixPayload(chunk);
-            const res = await callLLM(systemInstruction, userContent, () => ({ fixes: [] }), { profile: 'cjkfix', signal: opts.signal });
-            applyCjkFixes(chunk, res);
-          } catch (err) {
-            result.error = (err && err.message) || 'Lỗi không xác định';
-            break outer;
+      const cjkTask = createTask(`Tự sửa chữ Hán còn sót (lượt 1/${MAX_ROUNDS})...`, `0/${items.length} đoạn · model: ${modelName}`);
+      const onParentAbort = () => cjkTask.cancel();
+      if (opts.signal) {
+        if (opts.signal.aborted) cjkTask.cancel();
+        else opts.signal.addEventListener('abort', onParentAbort, { once: true });
+      }
+      try {
+        outer:
+        for (let round = 1; round <= MAX_ROUNDS && items.length; round++) {
+          for (let i = 0; i < items.length; i += CHUNK) {
+            if (cjkTask.isCancelled()) break outer;
+            const chunk = items.slice(i, i + CHUNK);
+            cjkTask.update(
+              `Tự sửa chữ Hán còn sót (lượt ${round}/${MAX_ROUNDS})...`,
+              `Đoạn ${Math.min(i + CHUNK, items.length)}/${items.length} · model: ${modelName}`
+            );
+            try {
+              const { systemInstruction, userContent } = buildCjkFixPayload(chunk);
+              const res = await callLLM(systemInstruction, userContent, () => ({ fixes: [] }), {
+                profile: 'cjkfix',
+                taskId: cjkTask.id,
+                signal: cjkTask.signal
+              });
+              applyCjkFixes(chunk, res);
+            } catch (err) {
+              result.error = (err && err.message) || 'Lỗi không xác định';
+              break outer;
+            }
           }
+          items = collectCjkLeftovers(idSet);
         }
-        items = collectCjkLeftovers(idSet);
+      } finally {
+        if (opts.signal) {
+          try { opts.signal.removeEventListener('abort', onParentAbort); } catch (_) {}
+        }
+        cjkTask.finish();
       }
       items = collectCjkLeftovers(idSet);
       result.remaining = items.length;
@@ -11986,8 +12006,8 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         if (_titleTranslateAttemptedFor === orig) return false;
         _titleTranslateAttemptedFor = orig;
       }
+      const titleTask = createTask('Đang dịch tên truyện...', orig);
       try {
-        setLoading(true, 'Đang dịch tên truyện...', orig);
         const lang = sm.targetLang || 'Tiếng Việt';
         const systemInstruction =
           `Bạn là dịch giả tiểu thuyết mạng chuyên nghiệp. Hãy dịch TÊN TRUYỆN sang ${lang}.\n` +
@@ -11995,7 +12015,11 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           `- Viết hoa chữ cái đầu mỗi từ chính. Không thêm ngoặc, chú thích hay giải thích.\n` +
           `Chỉ trả về JSON thuần: {"title":"<tên đã dịch>"}`;
         const userContent = JSON.stringify({ original_title: orig, genre: sm.genre || undefined });
-        const res = await callLLM(systemInstruction, userContent, () => ({ title: '' }), { profile: 'prompt' });
+        const res = await callLLM(systemInstruction, userContent, () => ({ title: '' }), {
+          profile: 'prompt',
+          taskId: titleTask.id,
+          signal: titleTask.signal
+        });
         const t = String((res && typeof res === 'object' ? res.title : res) || '').trim().replace(/^["“「]+|["”」]+$/g, '').slice(0, 120);
         if (!t || CJK_TEST_RE.test(t)) {
           if (opts.manual) showToast('Model không trả về tên hợp lệ, hãy thử lại hoặc nhập tay.', 'warn');
@@ -12010,7 +12034,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         if (opts.manual) showToast(`Không dịch được tên truyện: ${String((err && err.message) || err).slice(0, 80)}`, 'warn');
         return false;
       } finally {
-        if (opts.manual) setLoading(false);
+        titleTask.finish();
       }
     }
 
