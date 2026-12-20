@@ -1118,10 +1118,13 @@
 
           <!-- Translation Parameters Settings -->
           <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 space-y-3.5">
-            <h2 class="font-bold text-base flex items-center gap-2">
-              <i data-lucide="sliders" class="w-4 h-4 text-indigo-500"></i>
-              Cài đặt thông số dịch thuật
-            </h2>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="font-bold text-base flex items-center gap-2">
+                <i data-lucide="sliders" class="w-4 h-4 text-indigo-500"></i>
+                Cài đặt thông số dịch thuật
+              </h2>
+              <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">Lưu toàn cục · Tự động lưu</span>
+            </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
@@ -2599,8 +2602,73 @@ CÁCH GHI MỖI MỤC:
 - Ví dụ SAI: "Một câu chuyện cuốn hút về hành trình đầy gian nan của chàng trai trẻ giữa thế giới huyền bí."
 - Ví dụ ĐÚNG: "Nhân vật chính: Lâm Mặc, đệ tử ngoại môn Thanh Huyền Tông. Bối cảnh: thế giới tu tiên, tông môn phân cấp. Hệ thống: luyện khí, trúc cơ, kim đan."`;
 
+    const STORAGE_KEY_TRANSLATION_SETTINGS = 'novelflow_translation_settings_v1';
+    const GLOBAL_TRANSLATION_SETTING_KEYS = [
+      'batchSize',
+      'contextWindow',
+      'callDelaySec',
+      'batchCallDelaySec',
+      'autoAddGlossary',
+      'autoFixCjk',
+      'autoUpdateSummary',
+      'includePrevChapterTail',
+      'enableDialogueSpeaker',
+      'useCornerQuotes',
+      'hideInactiveGlossary',
+      'glossaryInactiveWindow',
+      'autoBackupEnabled',
+      'autoBackupInterval',
+      'characterDisplayMode',
+      'minCharacterMentions',
+      'autoCharacterNotePass',
+      'noteMinChapters',
+      'noteMaxPerRun'
+    ];
+
+    function extractGlobalTranslationSettings(obj) {
+      const out = {};
+      if (!obj || typeof obj !== 'object') return out;
+      for (const k of GLOBAL_TRANSLATION_SETTING_KEYS) {
+        if (obj[k] !== undefined) out[k] = obj[k];
+      }
+      return out;
+    }
+
+    function loadGlobalTranslationSettings(allowLegacyPrefsFallback = true) {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_TRANSLATION_SETTINGS);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') return extractGlobalTranslationSettings(parsed);
+        }
+        if (allowLegacyPrefsFallback) {
+          const legacyRaw = localStorage.getItem('novelflow_prefs_v1');
+          if (legacyRaw) {
+            const legacyParsed = JSON.parse(legacyRaw);
+            if (legacyParsed && typeof legacyParsed === 'object') return extractGlobalTranslationSettings(legacyParsed);
+          }
+        }
+      } catch (e) {}
+      return {};
+    }
+
+    function saveGlobalTranslationSettings(srcObj = state) {
+      try {
+        const data = extractGlobalTranslationSettings(srcObj);
+        localStorage.setItem(STORAGE_KEY_TRANSLATION_SETTINGS, JSON.stringify(data));
+      } catch (e) {}
+    }
+
+    function hasStoredGlobalTranslationSettings() {
+      try {
+        return !!localStorage.getItem(STORAGE_KEY_TRANSLATION_SETTINGS);
+      } catch (e) {
+        return false;
+      }
+    }
+
     function createEmptyState() {
-      return {
+      const defaults = {
         storyMeta: {
           title: '',          // tên chuẩn (tiếng Việt), dùng làm tên file
           originalTitle: '',  // tên gốc (tiếng Trung), nếu có thì tự dịch khi bắt đầu dịch
@@ -2663,6 +2731,7 @@ CÁCH GHI MỖI MỤC:
         rejectedGlossarySuggestions: [],
         chapters: []
       };
+      return { ...defaults, ...loadGlobalTranslationSettings(true) };
     }
 
     const DEFAULT_API_CONFIG = {
@@ -2934,9 +3003,11 @@ CÁCH GHI MỖI MỤC:
     function mergeLoadedProject(saved) {
       const base = createEmptyState();
       if (!saved || typeof saved !== 'object') return base;
+      const globalTransSettings = loadGlobalTranslationSettings(true);
       return {
         ...base,
         ...saved,
+        ...globalTransSettings,
         storyMeta: { ...base.storyMeta, ...(saved.storyMeta || {}) },
         readerPrefs: { ...base.readerPrefs, ...(saved.readerPrefs || {}) },
         glossary: Array.isArray(saved.glossary) ? saved.glossary : [],
@@ -17089,7 +17160,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
 
 
 
-      document.getElementById('btnSaveTranslationSettings').addEventListener('click', () => {
+      function syncAndSaveAllTranslationSettings(showSavedToast = false) {
         state.batchSize = Math.max(1, Math.min(20, Number(document.getElementById('settingBatchSize').value) || 3));
         state.contextWindow = Math.max(0, Number(document.getElementById('settingContextWindow').value) || 0);
         state.callDelaySec = Math.max(0, Number(document.getElementById('settingCallDelaySec').value) || 0);
@@ -17115,21 +17186,50 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         const noteMaxRunEl = document.getElementById('settingNoteMaxPerRun');
         if (noteMaxRunEl) state.noteMaxPerRun = Math.max(1, Math.min(30, Number(noteMaxRunEl.value) || 12));
         _readerLastBodySig = '';
+        saveGlobalTranslationSettings(state);
         saveProject();
         renderAll();
-        showToast(`Đã lưu cài đặt dịch thuật (${state.batchSize} chương/lượt, ngữ cảnh ${state.contextWindow} chương)!`, 'success');
+        if (showSavedToast) {
+          showToast(`Đã lưu toàn cục cài đặt dịch thuật (${state.batchSize} chương/lượt, ngữ cảnh ${state.contextWindow} chương)!`, 'success');
+        }
+      }
+
+      document.getElementById('btnSaveTranslationSettings').addEventListener('click', () => {
+        syncAndSaveAllTranslationSettings(true);
+      });
+
+      [
+        'settingBatchSize',
+        'settingContextWindow',
+        'settingCallDelaySec',
+        'settingBatchCallDelaySec',
+        'settingAutoAddGlossary',
+        'settingAutoFixCjk',
+        'settingAutoUpdateSummary',
+        'settingIncludePrevChapterTail',
+        'settingEnableDialogueSpeaker',
+        'settingAutoCharacterNotePass',
+        'settingNoteMinChapters',
+        'settingNoteMaxPerRun'
+      ].forEach(id => {
+        document.getElementById(id)?.addEventListener('change', () => {
+          syncAndSaveAllTranslationSettings(false);
+          showToast('Đã tự động lưu toàn cục thông số dịch thuật.', 'info');
+        });
       });
 
       document.getElementById('settingUseCornerQuotes').addEventListener('change', e => {
         state.useCornerQuotes = e.target.checked;
         _readerLastBodySig = '';
+        saveGlobalTranslationSettings(state);
         saveProject();
         if (activeTabName === 'reader') renderReaderTab();
-        showToast(state.useCornerQuotes ? 'Đã bật ngoặc thoại 「」 (áp dụng cả trong prompt dịch & hiển thị).' : 'Đã tắt ngoặc thoại 「」.', 'info');
+        showToast(state.useCornerQuotes ? 'Đã bật ngoặc thoại 「」 (áp dụng toàn cục cho prompt dịch & hiển thị).' : 'Đã tắt ngoặc thoại 「」.', 'info');
       });
 
       document.getElementById('settingHideInactiveGlossary').addEventListener('change', e => {
         state.hideInactiveGlossary = e.target.checked;
+        saveGlobalTranslationSettings(state);
         saveProject();
         renderGlossaryTable();
         showToast(state.hideInactiveGlossary ? `Đã bật lọc Glossary theo ${state.glossaryInactiveWindow || 20} chương tiếp theo.` : 'Đã tắt tự động ẩn Glossary.', 'info');
@@ -17138,6 +17238,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       document.getElementById('settingGlossaryInactiveWindow').addEventListener('change', e => {
         state.glossaryInactiveWindow = Math.max(1, Math.min(500, Number(e.target.value) || 20));
         e.target.value = state.glossaryInactiveWindow;
+        saveGlobalTranslationSettings(state);
         saveProject();
         if (state.hideInactiveGlossary) renderGlossaryTable();
         showToast(`Đã cập nhật phạm vi lọc Glossary: ${state.glossaryInactiveWindow} chương tiếp theo.`, 'info');
@@ -17145,6 +17246,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
 
       document.getElementById('settingAutoBackupEnabled').addEventListener('change', e => {
         state.autoBackupEnabled = e.target.checked;
+        saveGlobalTranslationSettings(state);
         saveProject();
         showToast(state.autoBackupEnabled ? `Đã bật tự động sao lưu vào IndexedDB sau mỗi ${state.autoBackupInterval || 10} chương.` : 'Đã tắt tự động sao lưu.', 'info');
       });
@@ -17152,6 +17254,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       document.getElementById('settingAutoBackupInterval').addEventListener('change', e => {
         state.autoBackupInterval = Math.max(1, Math.min(500, Number(e.target.value) || 10));
         e.target.value = state.autoBackupInterval;
+        saveGlobalTranslationSettings(state);
         saveProject();
         showToast(`Đã cập nhật chu kỳ tự động sao lưu: ${state.autoBackupInterval} chương.`, 'info');
       });
@@ -17159,6 +17262,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       document.getElementById('settingCharacterDisplayMode')?.addEventListener('change', e => {
         state.characterDisplayMode = e.target.value === 'short' ? 'short' : 'full';
         _readerLastBodySig = '';
+        saveGlobalTranslationSettings(state);
         saveProject();
         if (activeTabName === 'reader') renderReaderTab();
         showToast(state.characterDisplayMode === 'short'
@@ -17170,6 +17274,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         state.minCharacterMentions = Math.max(1, Math.min(50, Number(e.target.value) || 1));
         e.target.value = state.minCharacterMentions;
         _chapterDetectedCharsCache.clear();
+        saveGlobalTranslationSettings(state);
         saveProject();
         showToast(`Đã cập nhật ngưỡng nhận diện nhân vật: tối thiểu ${state.minCharacterMentions} lần nhắc/chương.`, 'info');
       });
@@ -17178,6 +17283,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         state.hideInactiveGlossary = e.target.checked;
         const setCb = document.getElementById('settingHideInactiveGlossary');
         if (setCb) setCb.checked = state.hideInactiveGlossary;
+        saveGlobalTranslationSettings(state);
         saveProject();
         renderGlossaryTable();
       });
@@ -17187,6 +17293,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           state.hideInactiveGlossary = false;
           const setCb = document.getElementById('settingHideInactiveGlossary');
           if (setCb) setCb.checked = false;
+          saveGlobalTranslationSettings(state);
           saveProject();
           renderGlossaryTable();
         }
@@ -18011,6 +18118,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           glossary: state.glossary.length,
           pronounRules: state.pronounRules.length
         });
+        if (!hasStoredGlobalTranslationSettings()) saveGlobalTranslationSettings(state);
         renderAll();
         scheduleAiTextMigrationBackground(_activeProjectId);
       } else {
