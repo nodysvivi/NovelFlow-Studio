@@ -1393,6 +1393,64 @@
   </div>
 
   <!-- MODAL: XÓA CHƯƠNG HÀNG LOẠT THEO KHOẢNG / ĐIỀU KIỆN -->
+  <!-- MODAL: CHỌN KHOẢNG CHƯƠNG DỊCH LÔ LIÊN TỤC -->
+  <div id="modalAutoBatchRange" class="fixed inset-0 z-[60] hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 space-y-4 max-h-[90vh] flex flex-col shadow-2xl">
+      <div class="flex items-center justify-between gap-2 shrink-0">
+        <h3 class="font-bold text-sm sm:text-base flex items-center gap-2 text-emerald-600 dark:text-emerald-400">
+          <i data-lucide="fast-forward" class="w-4 h-4"></i>
+          <span>Dịch lô liên tục — Chọn khoảng chương</span>
+        </h3>
+        <button type="button" data-close-modal="modalAutoBatchRange" class="p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3 overflow-y-auto flex-1 pr-0.5">
+        <div class="grid grid-cols-2 gap-2">
+          <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/60 cursor-pointer has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-500/10 transition">
+            <input id="autoBatchModeRange" type="radio" name="autoBatchRangeMode" value="range" checked class="text-emerald-600 focus:ring-emerald-500" />
+            <span class="text-xs font-semibold">Theo khoảng chương</span>
+          </label>
+          <label class="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/60 cursor-pointer has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-500/10 transition">
+            <input id="autoBatchModeAll" type="radio" name="autoBatchRangeMode" value="all" class="text-emerald-600 focus:ring-emerald-500" />
+            <span class="text-xs font-semibold">Toàn bộ chưa dịch</span>
+          </label>
+        </div>
+
+        <div id="autoBatchRangeInputsWrap" class="space-y-2.5">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label for="autoBatchStartInput" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Từ chương (#)</label>
+              <input id="autoBatchStartInput" type="number" min="1" value="1" class="w-full text-xs sm:text-sm font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="autoBatchEndInput" class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Đến chương (#)</label>
+              <input id="autoBatchEndInput" type="number" min="1" value="100" class="w-full text-xs sm:text-sm font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" data-autobatch-span="50" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition">+50 chương</button>
+            <button type="button" data-autobatch-span="100" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/20 border border-emerald-500/30 transition">+100 chương</button>
+            <button type="button" data-autobatch-span="200" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition">+200 chương</button>
+            <button type="button" data-autobatch-span="500" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition">+500 chương</button>
+            <button id="btnAutoBatchResetLatest" type="button" class="px-2.5 py-1 rounded-lg text-[11px] font-medium text-indigo-600 dark:text-indigo-400 hover:bg-indigo-500/10 transition">Từ chương mới nhất</button>
+          </div>
+        </div>
+
+        <div id="autoBatchRangePreview" class="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/60 p-3 text-xs space-y-1">
+          <p class="text-slate-400">Đang tính phạm vi dịch...</p>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200 dark:border-slate-800 shrink-0">
+        <button type="button" data-close-modal="modalAutoBatchRange" class="px-3.5 py-2 rounded-lg text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800">Hủy</button>
+        <button id="btnConfirmAutoBatchRange" type="button" class="px-4 py-2 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white">Bắt đầu dịch</button>
+      </div>
+    </div>
+  </div>
+
   <div id="modalBulkDeleteChapters" class="fixed inset-0 z-[60] hidden bg-slate-950/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
     <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-5 space-y-4 max-h-[90vh] flex flex-col shadow-2xl">
       <div class="flex items-center justify-between gap-2 shrink-0">
@@ -9225,7 +9283,13 @@ QUY TẮC BẮT BUỘC:
       const retryDelaysMs = Array.isArray(opts.retryDelaysMs) ? opts.retryDelaysMs : [3000, 8000];
       const maxSplitDepth = typeof opts.maxSplitDepth === 'number' ? opts.maxSplitDepth : 2;
 
+      const allowedIdSet = opts.allowedChapterIds
+        ? (opts.allowedChapterIds instanceof Set ? opts.allowedChapterIds : new Set(opts.allowedChapterIds))
+        : null;
+      const rangeLabel = opts.rangeLabel ? String(opts.rangeLabel) : '';
+
       const getRemainingPool = (failedInSessionSet) => state.chapters.filter(c => {
+        if (allowedIdSet && !allowedIdSet.has(c.id)) return false;
         if (failedInSessionSet.has(c.id)) return false;
         if (onlyFailed) return c.status === 'failed';
         return c.status !== 'translated';
@@ -9233,7 +9297,12 @@ QUY TẮC BẮT BUỘC:
 
       const initialRemaining = getRemainingPool(new Set());
       if (!initialRemaining.length) {
-        showToast(onlyFailed ? 'Không có chương lỗi nào cần dịch lại.' : 'Tất cả các chương đều đã được dịch!', 'info');
+        showToast(
+          onlyFailed
+            ? 'Không có chương lỗi nào cần dịch lại.'
+            : (rangeLabel ? `Khoảng ${rangeLabel} không còn chương nào chưa dịch!` : 'Tất cả các chương đều đã được dịch!'),
+          'info'
+        );
         return { translatedCount: 0, failedIds: [], aborted: false };
       }
 
@@ -9242,7 +9311,9 @@ QUY TẮC BẮT BUỘC:
       let sessionTranslatedCount = 0;
 
       const autoTask = createTask(
-        onlyFailed ? `Dịch lại ${initialRemaining.length} chương lỗi` : `Dịch tự động (${isSingle ? 'đơn' : 'lô ' + stepSize})`,
+        onlyFailed
+          ? `Dịch lại ${initialRemaining.length} chương lỗi`
+          : (rangeLabel ? `Dịch lô liên tục (${rangeLabel})` : `Dịch tự động (${isSingle ? 'đơn' : 'lô ' + stepSize})`),
         `Còn ${initialRemaining.length} chương`,
         () => { stopAutoTranslateFlag = true; }
       );
@@ -9360,7 +9431,12 @@ QUY TẮC BẮT BUỘC:
         } else if (failedArr.length > 0) {
           showToast(`Hoàn tất phiên dịch: xong ${sessionTranslatedCount} chương, ${failedArr.length} chương lỗi (xem danh sách để dịch lại).`, 'warn');
         } else {
-          showToast(`Hoàn tất dịch tự động toàn bộ (${sessionTranslatedCount} chương)!`, 'success');
+          showToast(
+            rangeLabel
+              ? `Hoàn tất dịch lô ${rangeLabel} (${sessionTranslatedCount} chương)!`
+              : `Hoàn tất dịch tự động toàn bộ (${sessionTranslatedCount} chương)!`,
+            'success'
+          );
         }
         return {
           translatedCount: sessionTranslatedCount,
@@ -13999,7 +14075,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         renderSettingsTab();
       });
 
-      document.getElementById('btnTranslateAllAuto').addEventListener('click', () => runAutoTranslateAll('batch'));
+      document.getElementById('btnTranslateAllAuto').addEventListener('click', () => openAutoBatchRangeModal());
       document.getElementById('taskManagerFab').addEventListener('click', () => {
         const panel = document.getElementById('taskManagerPanel');
         if (!panel) return;
@@ -14330,7 +14406,141 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         runBatchTranslation(slice);
       });
 
-      document.getElementById('btnTranslateBatchContinuous').addEventListener('click', () => runAutoTranslateAll('batch'));
+      function getDefaultAutoBatchStartOneBased() {
+        const total = state.chapters.length;
+        if (!total) return 1;
+        let lastTranslatedIdx = -1;
+        for (let i = total - 1; i >= 0; i--) {
+          if (state.chapters[i] && state.chapters[i].status === 'translated') {
+            lastTranslatedIdx = i;
+            break;
+          }
+        }
+        if (lastTranslatedIdx >= 0 && lastTranslatedIdx + 1 < total) {
+          return lastTranslatedIdx + 2; // 1-based: chương ngay sau chương đã dịch mới nhất
+        }
+        const firstUntranslatedIdx = state.chapters.findIndex(c => c.status !== 'translated');
+        return firstUntranslatedIdx >= 0 ? (firstUntranslatedIdx + 1) : 1;
+      }
+
+      function computeAutoBatchSelection() {
+        const total = state.chapters.length;
+        const isAll = !!document.getElementById('autoBatchModeAll')?.checked;
+        if (!total) return { isAll, start: 1, end: 1, chapters: [], rangeLabel: '' };
+        if (isAll) {
+          const untranslated = state.chapters.filter(c => c.status !== 'translated');
+          return { isAll: true, start: 1, end: total, chapters: untranslated, rangeLabel: '' };
+        }
+        const startEl = document.getElementById('autoBatchStartInput');
+        const endEl = document.getElementById('autoBatchEndInput');
+        let s = Math.max(1, Math.min(total, Math.floor(Number(startEl?.value) || 1)));
+        let e = Math.max(1, Math.min(total, Math.floor(Number(endEl?.value) || s)));
+        if (e < s) { const tmp = s; s = e; e = tmp; }
+        const slice = state.chapters.slice(s - 1, e);
+        const untranslated = slice.filter(c => c.status !== 'translated');
+        return { isAll: false, start: s, end: e, totalInSpan: slice.length, chapters: untranslated, rangeLabel: `#${s}–#${e}` };
+      }
+
+      function updateAutoBatchRangePreview() {
+        const previewEl = document.getElementById('autoBatchRangePreview');
+        const confirmBtn = document.getElementById('btnConfirmAutoBatchRange');
+        const wrapEl = document.getElementById('autoBatchRangeInputsWrap');
+        const isAll = !!document.getElementById('autoBatchModeAll')?.checked;
+        if (wrapEl) {
+          wrapEl.classList.toggle('opacity-40', isAll);
+          wrapEl.classList.toggle('pointer-events-none', isAll);
+        }
+        const sel = computeAutoBatchSelection();
+        const batchSize = Math.max(1, Number(state.batchSize) || 3);
+        const estCalls = Math.ceil(sel.chapters.length / batchSize);
+        if (confirmBtn) {
+          confirmBtn.disabled = sel.chapters.length === 0;
+          confirmBtn.textContent = sel.chapters.length > 0
+            ? (sel.isAll ? `Dịch toàn bộ (${sel.chapters.length} chương)` : `Dịch ${sel.chapters.length} chương (${sel.rangeLabel})`)
+            : 'Không có chương chưa dịch';
+        }
+        if (!previewEl) return;
+        if (!sel.chapters.length) {
+          previewEl.innerHTML = `<p class="text-amber-600 dark:text-amber-400 font-medium">${sel.isAll ? 'Tất cả các chương trong dự án đều đã được dịch.' : `Khoảng ${sel.rangeLabel} không có chương nào chưa dịch.`}</p>`;
+          return;
+        }
+        const firstCh = sel.chapters[0];
+        const lastCh = sel.chapters[sel.chapters.length - 1];
+        const firstIdx = state.chapters.indexOf(firstCh) + 1;
+        const lastIdx = state.chapters.indexOf(lastCh) + 1;
+        const skippedCount = sel.isAll ? 0 : Math.max(0, (sel.totalInSpan || 0) - sel.chapters.length);
+        previewEl.innerHTML = `
+          <div class="flex items-center justify-between gap-2 font-semibold text-slate-700 dark:text-slate-200">
+            <span>Sẽ dịch: <span class="text-emerald-600 dark:text-emerald-400">${sel.chapters.length.toLocaleString()} chương</span>${skippedCount ? ` <span class="text-[11px] font-normal text-slate-400">(bỏ qua ${skippedCount} chương đã dịch)</span>` : ''}</span>
+            <span class="text-[11px] font-mono text-slate-400">~${estCalls} lượt (${batchSize}c/lượt)</span>
+          </div>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Bắt đầu: #${firstIdx} · ${escapeHtml(firstCh.translatedTitle || firstCh.title || '')}</p>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">Kết thúc: #${lastIdx} · ${escapeHtml(lastCh.translatedTitle || lastCh.title || '')}</p>
+        `;
+      }
+
+      function setAutoBatchRangeToLatest(span = 100) {
+        const total = state.chapters.length;
+        const start = getDefaultAutoBatchStartOneBased();
+        const end = Math.min(total, start + Math.max(1, span) - 1);
+        const startEl = document.getElementById('autoBatchStartInput');
+        const endEl = document.getElementById('autoBatchEndInput');
+        if (startEl) { startEl.min = 1; startEl.max = Math.max(1, total); startEl.value = start; }
+        if (endEl) { endEl.min = 1; endEl.max = Math.max(1, total); endEl.value = Math.max(start, end); }
+        const rangeRadio = document.getElementById('autoBatchModeRange');
+        if (rangeRadio) rangeRadio.checked = true;
+        updateAutoBatchRangePreview();
+      }
+
+      function openAutoBatchRangeModal() {
+        const total = state.chapters.length;
+        if (!total) {
+          showToast('Chưa có chương nào để dịch.', 'warn');
+          return;
+        }
+        const remainingAll = state.chapters.filter(c => c.status !== 'translated');
+        if (!remainingAll.length) {
+          showToast('Tất cả các chương đều đã được dịch!', 'info');
+          return;
+        }
+        setAutoBatchRangeToLatest(100);
+        openModal('modalAutoBatchRange');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      document.getElementById('btnTranslateBatchContinuous').addEventListener('click', () => openAutoBatchRangeModal());
+      document.getElementById('autoBatchModeRange')?.addEventListener('change', updateAutoBatchRangePreview);
+      document.getElementById('autoBatchModeAll')?.addEventListener('change', updateAutoBatchRangePreview);
+      document.getElementById('autoBatchStartInput')?.addEventListener('input', updateAutoBatchRangePreview);
+      document.getElementById('autoBatchEndInput')?.addEventListener('input', updateAutoBatchRangePreview);
+      document.getElementById('btnAutoBatchResetLatest')?.addEventListener('click', () => setAutoBatchRangeToLatest(100));
+      document.querySelectorAll('[data-autobatch-span]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const span = Math.max(1, Number(btn.getAttribute('data-autobatch-span')) || 100);
+          const total = state.chapters.length;
+          const startEl = document.getElementById('autoBatchStartInput');
+          const endEl = document.getElementById('autoBatchEndInput');
+          const start = Math.max(1, Math.min(total, Math.floor(Number(startEl?.value) || getDefaultAutoBatchStartOneBased())));
+          if (startEl) startEl.value = start;
+          if (endEl) endEl.value = Math.min(total, start + span - 1);
+          const rangeRadio = document.getElementById('autoBatchModeRange');
+          if (rangeRadio) rangeRadio.checked = true;
+          updateAutoBatchRangePreview();
+        });
+      });
+      document.getElementById('btnConfirmAutoBatchRange')?.addEventListener('click', () => {
+        const sel = computeAutoBatchSelection();
+        if (!sel.chapters.length) return;
+        closeModal('modalAutoBatchRange');
+        if (sel.isAll) {
+          runAutoTranslateAll('batch');
+        } else {
+          runAutoTranslateAll('batch', {
+            allowedChapterIds: new Set(sel.chapters.map(c => c.id)),
+            rangeLabel: sel.rangeLabel
+          });
+        }
+      });
       document.getElementById('btnTranslateSingleContinuous').addEventListener('click', () => runAutoTranslateAll('single'));
 
       // Payload inspector
