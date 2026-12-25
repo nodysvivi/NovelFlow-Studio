@@ -1181,6 +1181,14 @@
                 <input id="settingIncludePrevChapterTail" type="checkbox" checked class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500 w-4 h-4 shrink-0" />
               </label>
 
+              <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800">
+                <div>
+                  <p class="text-xs font-semibold">Số chương trước gửi kèm toàn bộ bản dịch</p>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400">0 = tắt. Chương đã gửi toàn bộ sẽ không gửi tóm tắt nữa. Tốn thêm nhiều token.</p>
+                </div>
+                <input id="settingPrevFullChapterCount" type="number" min="0" max="20" value="0" class="w-20 text-xs font-mono text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 shrink-0" />
+              </label>
+
               <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 cursor-pointer">
                 <div>
                   <p class="text-xs font-semibold">Gắn người nói cho thoại <span class="text-[10px] font-medium text-amber-600 dark:text-amber-400">(tốn thêm token đầu ra)</span></p>
@@ -2670,6 +2678,7 @@ CÁCH GHI MỖI MỤC:
       'autoFixCjk',
       'autoUpdateSummary',
       'includePrevChapterTail',
+      'prevFullChapterCount',
       'enableDialogueSpeaker',
       'useCornerQuotes',
       'hideInactiveGlossary',
@@ -2748,6 +2757,7 @@ CÁCH GHI MỖI MỤC:
         autoFixCjk: true,
         autoUpdateSummary: true,
         includePrevChapterTail: true,
+        prevFullChapterCount: 0,
         enableDialogueSpeaker: false,
         useCornerQuotes: false,
         hideInactiveGlossary: false,
@@ -3504,6 +3514,8 @@ CÁCH GHI MỖI MỤC:
         mixNum(ch.characters.length);
         for (const c of ch.characters) mixStr(c);
       }
+      mixNum(ch.charactersByAI ? 1 : 0);
+      for (const c of (ch.mentionedCharacters || [])) mixStr(c);
       const ps = Array.isArray(ch.paragraphs) ? ch.paragraphs : [];
       mixNum(ps.length);
       for (let i = 0; i < ps.length; i++) {
@@ -3676,6 +3688,7 @@ CÁCH GHI MỖI MỤC:
           autoFixCjk: state.autoFixCjk,
           autoUpdateSummary: state.autoUpdateSummary,
           includePrevChapterTail: state.includePrevChapterTail,
+          prevFullChapterCount: state.prevFullChapterCount,
           enableDialogueSpeaker: state.enableDialogueSpeaker,
           useCornerQuotes: state.useCornerQuotes,
           hideInactiveGlossary: state.hideInactiveGlossary,
@@ -3993,6 +4006,8 @@ CÁCH GHI MỖI MỤC:
         ch.summary = nextSummary;
         ch.pinned = nextPinned;
         ch.characters = nextChars;
+        ch.mentionedCharacters = match && Array.isArray(match.mentionedCharacters) ? [...match.mentionedCharacters] : [];
+        ch.charactersByAI = Boolean(match && match.charactersByAI);
         if (match && !ch.translatedTitle && match.translatedTitle) {
           ch.translatedTitle = match.translatedTitle;
         }
@@ -4921,7 +4936,31 @@ CÁCH GHI MỖI MỤC:
       return { active, hiddenCount, windowSize, anchorIdx: safeAnchor, endIdx };
     }
 
-    const CHARACTER_LIST_RULE = 'ONLY named characters with proper names/nicknames NOT already listed in known_characters of this chapter. DO NOT repeat any character from known_characters; use exact names from known_characters/Glossary when referring to them in the translation. STRICTLY EXCLUDE unnamed/generic mobs, roles, or descriptions (e.g., "gã đầu bếp mập", "người hầu gái tầng ba", "tên lính", "người đàn ông", "cô gái", "đám đông"). Capitalize the first letter.';
+    const CHARACTER_RULE_BASE = 'List only specific named characters (proper name or nickname), using the exact names in known_characters/Glossary when available. known_characters is only a spelling reference detected by text matching: it may contain false positives (e.g. a card or place name). Exclude unnamed/generic roles and names that are only part of an item, card or place name. Each character goes into one list only.';
+    const APPEARING_RULE = `Characters who are actually present or act/speak in this chapter's scenes (including remembered scenes only if shown as a full scene). ${CHARACTER_RULE_BASE}`;
+    const MENTIONED_RULE = `Characters who are only talked about, thought about or referred to, but not present. ${CHARACTER_RULE_BASE}`;
+
+    // Ưu tiên phân loại của AI; phản hồi không có hai trường này thì giữ cách dò tự động cũ
+    function applyChapterCharacters(ch, res, charIndex) {
+      if (Array.isArray(res?.appearing_characters)) {
+        const appearing = mergeChapterCharacters([], sanitizeChapterCharacters(res.appearing_characters, { index: charIndex }), charIndex);
+        const seen = new Set(appearing.map(n => n.toLowerCase()));
+        ch.characters = appearing;
+        ch.mentionedCharacters = mergeChapterCharacters([], sanitizeChapterCharacters(res.mentioned_characters, { index: charIndex }), charIndex)
+          .filter(n => !seen.has(n.toLowerCase()));
+        ch.charactersByAI = true;
+        return true;
+      }
+      if (ch.charactersByAI) return false;
+      const known = detectKnownCharactersInChapter(ch, { index: charIndex }).map(d => d.canonical);
+      const extra = [
+        ...(Array.isArray(res?.extra_characters) ? res.extra_characters : []),
+        ...(Array.isArray(res?.characters) ? res.characters : [])
+      ];
+      if (!known.length && !extra.length) return false;
+      ch.characters = mergeChapterCharacters(known, sanitizeChapterCharacters(extra, { index: charIndex }), charIndex);
+      return true;
+    }
 
     const CANONICAL_TITLE_TOKENS = new Set([
       'ngài', 'ông', 'bà', 'cô', 'chú', 'bác', 'anh', 'chị', 'tiểu', 'lão', 'đại',
@@ -5374,7 +5413,7 @@ CÁCH GHI MỖI MỤC:
 
     function buildBatchSummaryPayload(chapters) {
       const charIndex = buildCanonicalCharacterIndex();
-      const systemInstruction = `${state.corePrompt.trim()}\n\nSummarize each novel chapter concisely in the target language for rolling translation context (2-4 factual sentences capturing plot progression, key characters, locations, items, and unresolved hooks) and list ONLY extra named characters appearing in each chapter (${CHARACTER_LIST_RULE}). Return ONLY JSON matching the schema.`;
+      const systemInstruction = `${state.corePrompt.trim()}\n\nSummarize each novel chapter concisely in the target language for rolling translation context (2-4 factual sentences capturing plot progression, key characters, locations, items, and unresolved hooks) and classify the named characters of each chapter into appearing_characters and mentioned_characters. Return ONLY JSON matching the schema.`;
       const userPayload = {
         task: 'BATCH_CHAPTER_CONTEXT_SUMMARIZATION',
         target_language: state.storyMeta.targetLang || 'Tiếng Việt',
@@ -5397,7 +5436,8 @@ CÁCH GHI MỖI MỤC:
               chapter_id: 'string (must match input)',
               translated_title: 'string (concise chapter title in target language)',
               summary: 'string (2-4 concise sentences in target language)',
-              extra_characters: [`string (${CHARACTER_LIST_RULE})`]
+              appearing_characters: [`string (${APPEARING_RULE})`],
+              mentioned_characters: [`string (${MENTIONED_RULE})`]
             }
           ]
         }
@@ -5556,10 +5596,26 @@ CÁCH GHI MỖI MỤC:
       };
     }
 
+    // Các chương liền trước đã dịch đủ, gửi nguyên bản dịch để nối giọng văn/xưng hô
+    function getPreviousFullChapters(firstTargetIdx) {
+      const count = Math.max(0, Number(state.prevFullChapterCount) || 0);
+      if (!count || !(firstTargetIdx > 0)) return [];
+      return state.chapters.slice(Math.max(0, firstTargetIdx - count), firstTargetIdx)
+        .filter(c => Array.isArray(c.paragraphs) && c.paragraphs.length
+          && c.paragraphs.every(p => !String(p.source || '').trim() || String(p.text || '').trim()))
+        .map(c => ({
+          chapter_id: c.id,
+          title: c.translatedTitle || c.title,
+          translated_text: c.paragraphs.map(p => String(p.text || '').trim()).filter(Boolean).join('\n')
+        }));
+    }
+
     function buildBatchTranslationPayload(chapterIds) {
       const targetChapters = state.chapters.filter(c => chapterIds.includes(c.id));
-      const summaries = getRelevantDynamicSummaries(chapterIds);
       const firstTargetIdx = state.chapters.findIndex(c => chapterIds.includes(c.id));
+      const previousFullChapters = getPreviousFullChapters(firstTargetIdx);
+      const fullIds = new Set(previousFullChapters.map(c => c.chapter_id));
+      const summaries = getRelevantDynamicSummaries(chapterIds).filter(c => !fullIds.has(c.chapter_id));
       const anchorForGlossary = firstTargetIdx >= 0 ? firstTargetIdx : 0;
       const glossaryForPayload = state.hideInactiveGlossary
         ? getFilteredActiveGlossary(anchorForGlossary, targetChapters).active
@@ -5577,7 +5633,8 @@ CÁCH GHI MỖI MỤC:
       const glossaryCaseRule = glossaryForPayload.length
         ? `\n\n[GLOSSARY CAPITALIZATION RULE]\nTuân thủ đúng từ ngữ trong bảng Glossary, nhưng LINH HOẠT viết hoa/viết thường theo chính tả Tiếng Việt đối với các mục KHÔNG phải tên riêng (sinh vật, chủng loài, cấp bậc, vật phẩm, khái niệm chung): viết thường khi đứng giữa câu (VD: "con lục sồ long", "ma lực", "tổ rồng"), chỉ viết hoa đầu câu hoặc khi là danh từ riêng thật sự (Nhân vật, Địa danh riêng, Thế lực/Tổ chức, danh hiệu/chiêu thức đặc hữu). Không viết hoa chữ cái đầu từng từ một cách máy móc ở giữa câu.`
         : '';
-      const systemInstruction = `${state.corePrompt.trim()}\n\n[STORY TRANSLATION DIRECTIVES]\n${state.storyPrompt.trim()}${glossaryCaseRule}${cornerQuoteRule}${pronounLockRule}`;
+      const narrationRule = `${previousFullChapters.length ? '\n\n[PREVIOUS CHAPTERS RULE]\nprevious_full_chapters là bản dịch đã xong, CHỈ để tham khảo giọng văn, đại từ và cách gọi tên. KHÔNG dịch lại, KHÔNG đưa vào kết quả.' : ''}\n\n[INNER MONOLOGUE RULE]\nĐộc thoại nội tâm trực tiếp tự xưng theo bối cảnh và khí chất nhân vật: hiện đại hoặc phương Tây thường dùng \"mình\" hoặc \"tôi\"; tiên hiệp, huyền huyễn, cổ trang thường dùng \"ta\" (hoặc \"lão phu\", \"bản tọa\"... khi nguyên tác thể hiện thân phận, giọng ngạo mạn). Story Prompt có quy định khác thì theo Story Prompt.`;
+      const systemInstruction = `${state.corePrompt.trim()}\n\n[STORY TRANSLATION DIRECTIVES]\n${state.storyPrompt.trim()}${glossaryCaseRule}${cornerQuoteRule}${pronounLockRule}${narrationRule}`;
 
       const paragraphSchemaItem = wantSpeaker
         ? { id: 'string (must match input)', translated: 'string', speaker: 'string (chỉ điền TÊN ĐẦY ĐỦ nhân vật đang nói nếu đoạn có lời thoại; bỏ qua hoặc để trống nếu là đoạn tường thuật)' }
@@ -5650,6 +5707,7 @@ CÁCH GHI MỖI MỤC:
           }))
         } : {}),
         dynamic_context_summaries: summaries,
+        ...(previousFullChapters.length ? { previous_full_chapters: previousFullChapters } : {}),
         ...(previousChapterTail ? { previous_chapter_tail: previousChapterTail } : {}),
         chapters_to_translate: targetChapters.map(ch => ({
           chapter_id: ch.id,
@@ -5667,7 +5725,8 @@ CÁCH GHI MỖI MỤC:
               chapter_id: 'string (must match input)',
               translated_title: 'string',
               paragraphs: [paragraphSchemaItem],
-              extra_characters: [`string (${CHARACTER_LIST_RULE})`],
+              appearing_characters: [`string (${APPEARING_RULE})`],
+              mentioned_characters: [`string (${MENTIONED_RULE})`],
               summary: 'string (2-4 concise sentences in target language for dynamic context)',
               suggested_new_terms: [{ source: 'string', target: 'string', category: 'string', gender: 'string (tùy chọn: nam/nữ nếu là Nhân vật và rõ giới tính)', note: 'string' }],
               glossary_updates: [{ source: 'string (khớp source trong glossary đầu vào)', category: 'string (chỉ điền nếu phân loại cũ sai hoặc đang là Thuật ngữ chung)', note: 'string (Nếu mục này — nhất là Nhân vật và các tên trong glossary_note_requests — chưa có ghi chú và chương này cho đủ thông tin, điền 1 câu ngắn ≤ 15 từ: vai trò/quan hệ/loài/hình thái. Chỉ ghi lại mục đã có ghi chú khi có biến cố làm ghi chú cũ sai. KHÔNG đổi target.)' }],
@@ -7275,18 +7334,7 @@ QUY TẮC BẮT BUỘC:
       const ch = state.chapters.find(c => c.id === resCh.chapter_id);
       if (!ch) return { applied: false, newTerms: 0, missingCount: 0 };
       if (resCh.translated_title) ch.translatedTitle = resCh.translated_title;
-      {
-        const charIndex = buildCanonicalCharacterIndex();
-        const knownCanonicals = detectKnownCharactersInChapter(ch, { index: charIndex }).map(d => d.canonical);
-        const aiRawExtra = [
-          ...(Array.isArray(resCh.extra_characters) ? resCh.extra_characters : []),
-          ...(Array.isArray(resCh.characters) ? resCh.characters : [])
-        ];
-        if (knownCanonicals.length > 0 || Array.isArray(resCh.extra_characters) || Array.isArray(resCh.characters)) {
-          const sanitizedExtra = sanitizeChapterCharacters(aiRawExtra, { index: charIndex });
-          ch.characters = mergeChapterCharacters(knownCanonicals, sanitizedExtra, charIndex);
-        }
-      }
+      applyChapterCharacters(ch, resCh, buildCanonicalCharacterIndex());
       if (resCh.summary && (state.autoUpdateSummary !== false || !ch.summary)) ch.summary = resCh.summary;
       markChapterDirty(ch.id);
 
@@ -9455,7 +9503,7 @@ QUY TẮC BẮT BUỘC:
       const charIndex = buildCanonicalCharacterIndex();
       const detectedKnown = detectKnownCharactersInChapter(ch, { index: charIndex });
       const text = ch.paragraphs.map(p => (p.text && p.text.trim()) ? p.text : p.source).join('\n');
-      const systemInstruction = `${state.corePrompt.trim()}\n\nExtract ONLY extra named characters appearing in this chapter (${CHARACTER_LIST_RULE}). Return ONLY JSON: {"extra_characters": ["Name 1", "Name 2"]}.`;
+      const systemInstruction = `${state.corePrompt.trim()}\n\nClassify the named characters of this chapter. appearing_characters: ${APPEARING_RULE} mentioned_characters: ${MENTIONED_RULE} Return ONLY JSON: {"appearing_characters": [], "mentioned_characters": []}.`;
       const userContent = JSON.stringify({
         task: 'EXTRACT_CHAPTER_CHARACTERS',
         title: ch.translatedTitle || ch.title,
@@ -9470,18 +9518,12 @@ QUY TẮC BẮT BUỘC:
       setLoading(true, 'Đang trích xuất nhân vật xuất hiện...', ch.translatedTitle || ch.title);
       try {
         const result = await callLLM(systemInstruction, userContent, () => ({
-          extra_characters: []
+          appearing_characters: detectedKnown.map(d => d.canonical),
+          mentioned_characters: []
         }), { profile: 'translate' });
-        const aiRaw = [
-          ...(Array.isArray(result?.extra_characters) ? result.extra_characters : []),
-          ...(Array.isArray(result?.characters) ? result.characters : [])
-        ];
-        const chars = mergeChapterCharacters(
-          detectedKnown.map(d => d.canonical),
-          sanitizeChapterCharacters(aiRaw, { index: charIndex }),
-          charIndex
-        );
-        ch.characters = chars;
+        if (!Array.isArray(result?.appearing_characters)) throw new Error('AI không trả về danh sách nhân vật.');
+        applyChapterCharacters(ch, result, charIndex);
+        const chars = ch.characters;
         markChapterDirty(ch.id);
         saveProject();
         renderReaderTab();
@@ -11259,18 +11301,7 @@ QUY TẮC DỊCH THUẬT NGỮ BẮT BUỘC (CÂN BẰNG HÁN-VIỆT & THUẦN V
                 if (item.translated_title && !ch.translatedTitle) {
                   ch.translatedTitle = String(item.translated_title).trim();
                 }
-                {
-                  const charIndex = buildCanonicalCharacterIndex();
-                  const knownCanon = detectKnownCharactersInChapter(ch, { index: charIndex }).map(d => d.canonical);
-                  const rawExtra = [
-                    ...(Array.isArray(item.extra_characters) ? item.extra_characters : []),
-                    ...(Array.isArray(item.characters) ? item.characters : [])
-                  ];
-                  if (knownCanon.length || rawExtra.length) {
-                    ch.characters = mergeChapterCharacters(knownCanon, sanitizeChapterCharacters(rawExtra, { index: charIndex }), charIndex);
-                    markChapterDirty(ch.id);
-                  }
-                }
+                if (applyChapterCharacters(ch, item, buildCanonicalCharacterIndex())) markChapterDirty(ch.id);
               }
               saveProject();
               renderAll();
@@ -12727,7 +12758,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         const t = p.text || '';
         h = ((h * 31) + t.length + (p.modified ? 7 : 0) + (t.charCodeAt(0) || 0) + (t.charCodeAt(t.length - 1) || 0)) | 0;
       }
-      const chars = Array.isArray(ch.characters) ? ch.characters.join(',') : '';
+      const chars = [ch.characters, ch.mentionedCharacters].map(l => Array.isArray(l) ? l.join(',') : '').join('|') + (ch.charactersByAI ? '|ai' : '');
       const charDisp = state.characterDisplayMode === 'short' ? 'short' : 'full';
       return `${ch.id}|${ch.status || ''}|${ch.translatedTitle || ''}|${ch.title || ''}|${chars}|${charDisp}|${showOriginal ? 1 : 0}|${dialogueEnabled ? 1 : 0}|${h}`;
     }
@@ -12950,6 +12981,18 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
                     : '<span class="text-[11px] opacity-50">—</span>');
             })()}
           </div>
+          ${(() => {
+            const charIndex = buildCanonicalCharacterIndex();
+            const dispMode = state.characterDisplayMode === 'short' ? 'short' : 'full';
+            const mentioned = sanitizeChapterCharacters(ch.mentionedCharacters, { index: charIndex });
+            const list = mentioned.length
+              ? `<div class="flex items-center justify-center flex-wrap gap-1.5 font-sans"><span class="text-[11px] opacity-75">Nhân vật được nhắc tới:</span>${mentioned.map(name => `<span class="reader-char-badge px-2.5 py-0.5 rounded-full text-[11px] opacity-70" title="${escapeHtml(name)}">${escapeHtml(charIndex.formatDisplay(name, dispMode))}</span>`).join('')}</div>`
+              : '';
+            const redo = hasTranslation && !ch.charactersByAI && (ch.characters || []).length
+              ? `<button data-backfill-chars="${ch.id}" type="button" class="reader-backfill-btn px-2.5 py-0.5 rounded-full text-[11px] font-semibold transition font-sans">↻ AI phân loại nhân vật</button>`
+              : '';
+            return list + redo;
+          })()}
         </header>`;
 
       const quoteState = { curly: false, guillemet: false, straight: false, corner: 0, doubleCorner: 0, book: 0, lenticular: 0, square: 0 };
@@ -13869,6 +13912,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       document.getElementById('settingAutoFixCjk').checked = state.autoFixCjk !== false;
       document.getElementById('settingAutoUpdateSummary').checked = state.autoUpdateSummary !== false;
       document.getElementById('settingIncludePrevChapterTail').checked = state.includePrevChapterTail !== false;
+      document.getElementById('settingPrevFullChapterCount').value = state.prevFullChapterCount ?? 0;
       document.getElementById('settingEnableDialogueSpeaker').checked = !!state.enableDialogueSpeaker;
       document.getElementById('settingUseCornerQuotes').checked = !!state.useCornerQuotes;
       document.getElementById('settingHideInactiveGlossary').checked = !!state.hideInactiveGlossary;
@@ -16901,7 +16945,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
             const prevChars = Array.isArray(ch.characters) ? [...ch.characters] : [];
             const knownCanonicals = detectKnownCharactersInChapter(ch, { index: charIndex }).map(d => d.canonical);
             const normalizedOld = sanitizeChapterCharacters(prevChars, { index: charIndex });
-            const nextChars = mergeChapterCharacters(knownCanonicals, normalizedOld, charIndex);
+            const nextChars = mergeChapterCharacters(ch.charactersByAI ? [] : knownCanonicals, normalizedOld, charIndex);
 
             const isDiff = prevChars.length !== nextChars.length ||
               prevChars.some((v, idx) => v !== nextChars[idx]);
@@ -17403,6 +17447,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         state.autoFixCjk = document.getElementById('settingAutoFixCjk').checked;
         state.autoUpdateSummary = document.getElementById('settingAutoUpdateSummary').checked;
         state.includePrevChapterTail = document.getElementById('settingIncludePrevChapterTail').checked;
+        state.prevFullChapterCount = Math.max(0, Math.min(20, Number(document.getElementById('settingPrevFullChapterCount').value) || 0));
         state.enableDialogueSpeaker = document.getElementById('settingEnableDialogueSpeaker').checked;
         state.useCornerQuotes = document.getElementById('settingUseCornerQuotes').checked;
         state.hideInactiveGlossary = document.getElementById('settingHideInactiveGlossary').checked;
@@ -17441,6 +17486,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         'settingAutoFixCjk',
         'settingAutoUpdateSummary',
         'settingIncludePrevChapterTail',
+        'settingPrevFullChapterCount',
         'settingEnableDialogueSpeaker',
         'settingAutoCharacterNotePass',
         'settingNoteMinChapters',
@@ -17677,6 +17723,8 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
               if (typeof inCh.translatedTitle === 'string') targetCh.translatedTitle = inCh.translatedTitle;
               if (typeof inCh.summary === 'string') targetCh.summary = inCh.summary;
               if (Array.isArray(inCh.characters)) targetCh.characters = sanitizeChapterCharacters(inCh.characters);
+              if (Array.isArray(inCh.mentionedCharacters)) targetCh.mentionedCharacters = sanitizeChapterCharacters(inCh.mentionedCharacters);
+              if (inCh.charactersByAI) targetCh.charactersByAI = true;
               if (inCh.status) targetCh.status = inCh.status;
               if (typeof inCh.pinned === 'boolean') targetCh.pinned = inCh.pinned;
 
