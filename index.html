@@ -9065,22 +9065,26 @@ QUY TẮC BẮT BUỘC:
       // Có tên gốc mà chưa có tên chuẩn -> dịch tên truyện trước (chỉ 1 lần, không làm hỏng luồng dịch nếu lỗi)
       await ensureStoryTitleTranslated();
 
-      const BATCH_MAX_TOKENS_THRESHOLD = 60000;
+      const BATCH_MAX_TOKENS_THRESHOLD = 48000;
       const { systemInstruction, userContent } = buildBatchTranslationPayload(chapterIds);
-      const estimatedPayloadTokens = estimateTokens(String(systemInstruction || '') + '\n' + String(userContent || ''));
+      // Chỉ tính bản gốc của lô: chữ Hán/Nhật/Hàn ≈ 1 token, phần còn lại theo estimateTokens
+      const rawText = state.chapters.filter(c => chapterIds.includes(c.id))
+        .flatMap(c => (c.paragraphs || []).map(p => String(p.source || ''))).join('\n');
+      const cjkCount = (rawText.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af\uf900-\ufaff\u3000-\u303f\uff00-\uffef]/g) || []).length;
+      const estimatedRawTokens = cjkCount + estimateTokens('x'.repeat(rawText.length - cjkCount));
 
       const ownTask = opts.parentTask ? null : createTask(`Dịch lô ${chapterIds.length} chương`, 'Đang kết nối AI...');
       const taskRef = opts.parentTask || ownTask;
 
-      // Ngưỡng 60k token: nếu lô > 1 chương vượt 60.000 token -> tự động chia đôi, dịch tuần tự để lượt sau lấy toàn bộ ngữ cảnh lượt trước
-      if (chapterIds.length > 1 && estimatedPayloadTokens > BATCH_MAX_TOKENS_THRESHOLD) {
+      // Ngưỡng 48k token: nếu bản gốc của lô > 1 chương vượt 48.000 token -> tự động chia đôi, dịch tuần tự để lượt sau lấy toàn bộ ngữ cảnh lượt trước
+      if (chapterIds.length > 1 && estimatedRawTokens > BATCH_MAX_TOKENS_THRESHOLD) {
         const mid = Math.ceil(chapterIds.length / 2);
         const leftIds = chapterIds.slice(0, mid);
         const rightIds = chapterIds.slice(mid);
-        nfLog('warn', 'TRANSLATE', `Lô ${chapterIds.length} chương ước tính ~${estimatedPayloadTokens.toLocaleString()} token (> ${BATCH_MAX_TOKENS_THRESHOLD.toLocaleString()}) → tự động chia đôi thành ${leftIds.length} + ${rightIds.length} chương, dịch tuần tự`);
+        nfLog('warn', 'TRANSLATE', `Raw của lô ${chapterIds.length} chương ước tính ~${estimatedRawTokens.toLocaleString()} token (> ${BATCH_MAX_TOKENS_THRESHOLD.toLocaleString()}) → tự động chia đôi thành ${leftIds.length} + ${rightIds.length} chương, dịch tuần tự`);
         taskRef.update(
-          `Chia đôi lô vượt 60k tok (${leftIds.length} + ${rightIds.length} chương)`,
-          `Lô ~${estimatedPayloadTokens.toLocaleString()} token · Dịch phần 1 trước...`
+          `Chia đôi lô vượt 48k tok (${leftIds.length} + ${rightIds.length} chương)`,
+          `Raw ~${estimatedRawTokens.toLocaleString()} token · Dịch phần 1 trước...`
         );
         try {
           const leftRes = await runBatchTranslation(leftIds, {
@@ -9107,7 +9111,7 @@ QUY TẮC BẮT BUỘC:
           const mergedMissing = [...(leftRes.missingBatchIds || []), ...(rightRes.missingBatchIds || [])];
           const allOk = Boolean(leftRes.ok && rightRes.ok);
           if (!opts.silentSuccessToast && mergedApplied.length > 0) {
-            showToast(`Đã dịch xong ${mergedApplied.length} chương (tự chia đôi do > 60k token)!`, 'success');
+            showToast(`Đã dịch xong ${mergedApplied.length} chương (tự chia đôi do raw > 48k token)!`, 'success');
           }
           if (opts.returnDetail) {
             return {
