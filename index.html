@@ -1355,7 +1355,7 @@
             <option value="custom">Tùy chỉnh Regex</option>
             <option value="single">Giữ nguyên thành 1 chương</option>
           </select>
-          <label class="flex items-center gap-2 text-xs cursor-pointer mt-1"><input id="chkDropNotices" type="checkbox" checked /><span>Kiểu "Số + tiêu đề": bỏ thông báo của tác giả (xin nghỉ, xin phiếu...)</span></label>
+          <label class="flex items-center gap-2 text-xs cursor-pointer mt-1"><input id="chkDropNotices" type="checkbox" checked /><span>Bỏ lời tác giả (xin nghỉ, cầu phiếu, cầu đặt mua...)</span></label>
           <div id="splitPreview" class="hidden mt-2 rounded-lg border border-slate-200 dark:border-slate-700 p-2 text-xs space-y-1"></div>
         </div>
         <div>
@@ -11776,7 +11776,25 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       return res.text;
     }
 
+    // Lọc lời tác giả cho mọi mẫu tách: bỏ mục thông báo, dòng cầu phiếu và đuôi "(求订阅!)" trong tiêu đề
+    function stripAuthorNotes(chapters) {
+      const noticeTitle = /请假|上架感言|完本感言|求.{0,6}票|抽奖|加更(情况|规则|统计|计划)/;
+      const numbered = /^\s*(\d{1,4}(?![\d月万])|第\s*[0-9零一二三四五六七八九十百千两〇]+\s*[章节话回])/;
+      const plea = /(求.{0,4}(月票|推荐票|订阅|追读|收藏)|^\s*(ps|p\.s)\s*[:：].*票)/i;
+      const tail = /\s*[(（][^()（）]*求[^()（）]*(票|订阅|追读)[^()（）]*[)）]\s*$/;
+      return chapters.filter(c => numbered.test(c.title) || !noticeTitle.test(c.title)).map(c => ({
+        ...c,
+        title: c.title.replace(tail, '') || c.title,
+        paragraphs: c.paragraphs.filter(p => !(p.source.length < 40 && plea.test(p.source) && !/[“”「」]/.test(p.source)))
+      })).filter(c => c.paragraphs.length);
+    }
+
     function splitRawTextIntoChapters(rawText, regexStr, mode) {
+      const list = splitRawTextBase(rawText, regexStr, mode);
+      return document.getElementById('chkDropNotices')?.checked ? stripAuthorNotes(list) : list;
+    }
+
+    function splitRawTextBase(rawText, regexStr, mode) {
       let cleaned = rawText.replace(/\r\n/g, '\n').trim();
       // Kiểu "1 Tên chương": thân bài thụt lề, dòng không thụt lề mà không có số là thông báo của tác giả
       if (mode === 'num' && document.getElementById('chkDropNotices')?.checked) {
@@ -18229,7 +18247,6 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         }
         const mode = select.value;
         // Chỉ hiện các tùy chọn liên quan tới mẫu đang chọn
-        document.getElementById('chkDropNotices').parentElement.style.display = mode === 'num' ? '' : 'none';
         input.parentElement.style.display = mode === 'custom' ? '' : 'none';
         box.textContent = '';
         box.classList.toggle('hidden', !raw.trim());
