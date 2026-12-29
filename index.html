@@ -7991,7 +7991,8 @@ QUY TẮC BẮT BUỘC:
       const speakerPronouns = [];
       const quoteStyleCounts = { curly: 0, ascii: 0, doubleCorner: 0 };
       const pronounRulesList = Array.isArray(opts.pronounRules) ? opts.pronounRules : ((state && Array.isArray(state.pronounRules)) ? state.pronounRules : []);
-      const COMMON_SELF_PRONOUNS = ['tôi', 'ta', 'mình', 'em', 'anh', 'chị', 'con', 'cháu', 'tớ', 'mỗ', 'lão', 'bản tọa', 'bổn tọa', 'tiểu nhân', 'tại hạ', 'thần', 'thiếp', 'trẫm'];
+      // Chỉ bắt đại từ gần như chắc chắn là ngôi một; mình/em/anh/con/thần/lão... quá nhập nhằng
+      const COMMON_SELF_PRONOUNS = ['tôi', 'ta', 'tớ', 'mỗ', 'bản tọa', 'bổn tọa', 'tại hạ', 'trẫm', 'thiếp'];
 
       // Chuẩn bị chỉ mục glossary theo ký tự đầu để quét nhanh O(N)
       const validGlossary = [];
@@ -8030,6 +8031,9 @@ QUY TẮC BẮT BUỘC:
           bucket.push({ entry, matchSource: s });
         }
       }
+
+      const allSources = validGlossary.flatMap(e => e.sources);
+      const longerSources = new Map(allSources.map(a => [a, allSources.filter(b => b.length > a.length && b.includes(a))]));
 
       let scannedParagraphs = 0;
       let multiParaDialoguesValid = 0;
@@ -8106,9 +8110,12 @@ QUY TẮC BẮT BUỘC:
           if (qs.hasDoubleCorner) quoteStyleCounts.doubleCorner++;
 
           const mismatchedStyles = [];
-          if (settings.singleQuoteStyle !== 'curly' && qs.hasCurly) mismatchedStyles.push('‘ ’');
+          // Khi dùng ngoặc 「」: 『』 là ngoặc lồng đúng chuẩn; ‘ ’ chỉ sai khi nằm trong lời thoại 「」
+          const corner = Boolean(state && state.useCornerQuotes);
+          const curlyInDialogue = corner && /「[^」]*‘[^’」]*’[^」]*」/.test(txt);
+          if (corner ? curlyInDialogue : (settings.singleQuoteStyle !== 'curly' && qs.hasCurly)) mismatchedStyles.push('‘ ’');
           if (settings.singleQuoteStyle !== 'ascii' && qs.hasAscii) mismatchedStyles.push("' '");
-          if (settings.singleQuoteStyle !== 'doubleCorner' && qs.hasDoubleCorner) mismatchedStyles.push('『 』');
+          if (!corner && settings.singleQuoteStyle !== 'doubleCorner' && qs.hasDoubleCorner) mismatchedStyles.push('『 』');
 
           if (mismatchedStyles.length > 0) {
             singleQuotes.push({
@@ -8166,7 +8173,8 @@ QUY TẮC BẮT BUỘC:
             if (matchingRules.length > 0) {
               // Tách phần lời thoại trong ngoặc nếu có, nếu không xét toàn đoạn
               const dlgMatches = txt.match(/「[^」]*」|“[^”]*”|"[^"]*"/g);
-              const dlgText = (dlgMatches && dlgMatches.length ? dlgMatches.join(' ') : txt).toLowerCase();
+              const dlgText = (dlgMatches && dlgMatches.length ? dlgMatches.join(' ') : txt).toLowerCase().normalize('NFC')
+                .replace(/(chúng|bọn|người|ông|anh|cô|chị|hắn|gã|lão) (ta|tôi|mình)(?![\p{L}])/gu, ' ');
               const allowedSelfSet = new Set();
               for (const r of matchingRules) {
                 for (const tok of String(r.self || '').toLowerCase().split(/[\/,;]+/)) {
@@ -8230,10 +8238,17 @@ QUY TẮC BẮT BUỘC:
                 const { entry, matchSource } = bucket[bi];
                 if (seenEntries.has(entry.id)) continue;
                 if (!src.includes(matchSource)) continue;
+                // Bỏ qua khi từ này chỉ nằm bên trong một thuật ngữ gốc dài hơn (斯派 trong 斯派洛)
+                let rest = src;
+                for (const longer of longerSources.get(matchSource) || []) rest = rest.split(longer).join('\u0000');
+                if (!rest.includes(matchSource)) continue;
                 seenEntries.add(entry.id);
                 entry.occurrences++;
                 if (txtLower === null) txtLower = txt.toLowerCase();
-                if (txtLower.includes(entry.targetLower)) {
+                // Tên nhân vật: chấp nhận gọi bằng một phần tên (Dannister thay cho Dannister Gustav)
+                const nameHit = /nhân vật/i.test(entry.category)
+                  && entry.target.split(/\s+/).some(w => /^\p{Lu}/u.test(w) && w.length >= 3 && txt.includes(w));
+                if (nameHit || txtLower.includes(entry.targetLower)) {
                   entry.matched++;
                 } else {
                   const gIssueType = `glossary::${entry.source}`;
@@ -8411,7 +8426,12 @@ QUY TẮC BẮT BUỘC:
         for (const p of (ch.paragraphs || [])) {
           if (!p || !p.text) continue;
           const qs = detectSingleQuoteStyles(p.text);
-          const needsNorm =
+          // Khi dùng 「」: chỉ đổi ngoặc đơn nằm trong lời thoại thành 『』, không đụng 『』 đúng chuẩn
+          const corner = Boolean(state.useCornerQuotes);
+          const cornerNext = corner
+            ? p.text.replace(/「[^「」]*」/g, seg => normalizeSingleQuotesInText(seg, 'doubleCorner'))
+            : p.text;
+          const needsNorm = corner ? cornerNext !== p.text :
             (targetStyle !== 'curly' && qs.hasCurly) ||
             (targetStyle !== 'ascii' && qs.hasAscii) ||
             (targetStyle !== 'doubleCorner' && qs.hasDoubleCorner);
@@ -8424,7 +8444,7 @@ QUY TẮC BẮT BUỘC:
             skippedIgnored++;
             continue;
           }
-          const next = normalizeSingleQuotesInText(p.text, targetStyle);
+          const next = corner ? cornerNext : normalizeSingleQuotesInText(p.text, targetStyle);
           if (next !== p.text) {
             setParagraphAiTranslation(p, next);
             changed++;
