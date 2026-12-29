@@ -1357,7 +1357,7 @@
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Biểu thức Regex</label>
-          <input id="splitRegexInput" type="text" value="^[^\S\r\n]*(?:(?:【[^】\r\n]{1,20}】|\[[^\]\r\n]{1,20}\]|(?:正文卷?|VIP卷|免费卷|公众卷|作品相关|外传|番外|前传|后传)|第[0-9０-９零一二三四五六七八九十百千万两〇]+[卷部篇辑](?:[^\S\r\n]+\S{1,20})?)[^\S\r\n]+)?(?:第[^\S\r\n]*[0-9０-９零一二三四五六七八九十百千万两〇壹贰叁肆伍陆柒捌玖拾佰仟萬]+[^\S\r\n]*(?:[章卷节话篇]|回(?!合))|(?:序章|序幕|楔子|引子|前言|番外|外传|尾声|终章|后记|感言)(?=$|[\s:：\-—·、。，【\[（(])).*$" class="w-full text-xs font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-2" />
+          <input id="splitRegexInput" type="text" value="^[^\S\r\n]*(?:(?:【[^】\r\n]{1,20}】|\[[^\]\r\n]{1,20}\]|(?:正文卷?|VIP卷|免费卷|公众卷|作品相关|外传|番外|前传|后传)|第[0-9０-９零一二三四五六七八九十百千万两〇]+[卷部篇辑](?:[^\S\r\n]+\S{1,20})?)[^\S\r\n]+)?(?:第[^\S\r\n]*[0-9０-９零一二三四五六七八九十百千万两〇壹贰叁肆伍陆柒捌玖拾佰仟萬]+[^\S\r\n]*(?:[章卷节话篇]|回(?!合))|(?:序章|序幕|楔子|引子|前言|番外|外传|尾声|终章|后记|感言)(?=$|[0-9０-９\s:：\-—·、。，【\[（(])).*$" class="w-full text-xs font-mono bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-2" />
         </div>
       </div>
 
@@ -8640,6 +8640,86 @@ QUY TẮC BẮT BUỘC:
       }, 60);
     }
 
+    // ===== Thay cụm thuật ngữ bằng code (không gọi AI) =====
+    function replacePhraseInText(text, phrases, target) {
+      const esc = phrases.map(w => w.normalize('NFC').replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+        .sort((a, b) => b.length - a.length).join('|');
+      const re = new RegExp(`(?<![\\p{L}\\p{N}])(?:${esc})(?![\\p{L}\\p{N}])`, 'giu');
+      return String(text || '').normalize('NFC').replace(re, m => {
+        if (m === target) return m;
+        // Giữ chữ hoa đầu câu khi bản chuẩn viết thường
+        return /^\p{Lu}/u.test(m) ? target.charAt(0).toUpperCase() + target.slice(1) : target;
+      });
+    }
+
+    // jobs: [{ ch, p }]. Xem trước, xác nhận rồi mới ghi; bỏ qua đoạn sửa tay
+    function confirmAndReplacePhrases(jobs, phrases, target) {
+      const changes = [];
+      let manual = 0;
+      for (const { ch, p } of jobs) {
+        if (!String(p.text || '').trim()) continue;
+        const next = replacePhraseInText(p.text, phrases, target);
+        if (next === String(p.text).normalize('NFC')) continue;
+        if (p.modified) { manual++; continue; }
+        changes.push({ ch, p, next });
+      }
+      if (!changes.length) {
+        showToast(`Không có đoạn nào chứa "${phrases.join(' | ')}"${manual ? ` (${manual} đoạn sửa tay được giữ nguyên)` : ''}.`, 'info');
+        return 0;
+      }
+      const preview = changes.slice(0, 3).map(c => {
+        const at = Math.max(0, c.next.indexOf(target) >= 0 ? c.next.indexOf(target) - 30 : 0);
+        return `• ${c.p.text.slice(at, at + 80)}\n  → ${c.next.slice(at, at + 80)}`;
+      }).join('\n');
+      if (!confirm(`Thay "${phrases.join(' | ')}" → "${target}" trong ${changes.length} đoạn?${manual ? `\n(giữ nguyên ${manual} đoạn sửa tay)` : ''}\n\n${preview}`)) return 0;
+      for (const c of changes) {
+        setParagraphAiTranslation(c.p, c.next);
+        markChapterDirty(c.ch.id);
+      }
+      saveProject();
+      showToast(`Đã thay ${changes.length} đoạn (không gọi AI).`, 'success');
+      return changes.length;
+    }
+
+    function offerReplaceAfterTargetChange(item, oldTarget) {
+      const before = String(oldTarget || '').trim();
+      const after = String(item?.target || '').trim();
+      if (!before || !after || before === after) return 0;
+      const sources = getGlossarySources(item);
+      const jobs = [];
+      for (const ch of state.chapters) {
+        for (const p of (ch.paragraphs || [])) {
+          if (p.text && sources.some(src => String(p.source || '').includes(src))) jobs.push({ ch, p });
+        }
+      }
+      if (!jobs.some(j => replacePhraseInText(j.p.text, [before], after) !== j.p.text.normalize('NFC'))) return 0;
+      return confirmAndReplacePhrases(jobs, [before], after);
+    }
+
+    function runQaPhraseReplace(termSource) {
+      const report = _qaLastReport;
+      const term = report && report.glossaryAll.find(g => g.source === termSource);
+      if (!term) return 0;
+      const item = state.glossary.find(g => getGlossarySources(g).includes(term.source));
+      const input = prompt(`Cụm đang dùng trong bản dịch, cần đổi thành "${term.target}"\n(nhiều cụm cách nhau bằng dấu |)`, (item?.wrongForms || []).join(' | '));
+      if (!input) return 0;
+      const phrases = input.split('|').map(w => w.trim()).filter(w => w && w !== term.target);
+      if (!phrases.length) return 0;
+      const jobs = [];
+      for (const v of term.violations) {
+        if (v.ignored) continue;
+        const ch = state.chapters.find(c => c.id === v.chId);
+        const p = ch && (ch.paragraphs || []).find(x => x.id === v.paraId);
+        if (p) jobs.push({ ch, p });
+      }
+      const n = confirmAndReplacePhrases(jobs, phrases, term.target);
+      if (n && item) {
+        item.wrongForms = Array.from(new Set([...(item.wrongForms || []), ...phrases]));
+        saveProject();
+      }
+      return n;
+    }
+
     function renderQaModal() {
       const report = runQaScan({ scope: _qaScope });
       _qaLastReport = report;
@@ -8855,6 +8935,7 @@ QUY TẮC BẮT BUỘC:
                     <button type="button" data-qa-toggle-term="${escapeHtml(g.source)}" class="px-2.5 py-1 rounded-lg text-[11px] font-medium border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
                       ${isExpanded ? 'Thu gọn' : `Xem ${visibleViolations.length} đoạn`}
                     </button>
+                    <button type="button" data-qa-replace-term="${escapeHtml(g.source)}" ${autoFixableCount === 0 ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-teal-600 hover:bg-teal-500 text-white disabled:opacity-50">Thay cụm (không AI)</button>
                     <button type="button" data-qa-fix-term="${escapeHtml(g.source)}" ${autoFixableCount === 0 ? 'disabled' : ''} class="px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-violet-600 hover:bg-violet-500 disabled:opacity-40 text-white transition">
                       Sửa lại các đoạn vi phạm
                     </button>
@@ -11722,6 +11803,8 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           if (!line) return false;
           // Tránh nhận nhầm câu văn dài trong thân bài (vd: đoạn thoại/tự sự kết thúc bằng dấu chấm)
           if (line.length > 80 && /[。！？…”』][)）\s()]*$/.test(line)) return false;
+          // Câu văn mở đầu bằng "第X卷...，" không phải tiêu đề chương
+          if (/^第[^章节话篇回\r\n]{1,9}卷[^章\r\n]*[，。：]/.test(line)) return false;
           // Tránh nhận nhầm lời tác giả / câu tự sự bắt đầu bằng "第X章" dính liền thân câu không có khoảng trắng/dấu ngăn (vd: "第四章还是会上传的晚一点...。()", "第一百章了，...")
           const noSepMatch = line.match(/^第[^\S\r\n]*[0-9０-９零一二三四五六七八九十百千万两〇壹贰叁肆伍陆柒捌玖拾佰仟萬]+[^\S\r\n]*[章卷节话篇回]([^\s:：\-—·、，。！？【\[（(\r\n].*)$/);
           if (noSepMatch) {
@@ -15025,6 +15108,14 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           renderQaModal();
           return;
         }
+        const replaceBtn = e.target.closest('[data-qa-replace-term]');
+        if (replaceBtn) {
+          if (runQaPhraseReplace(replaceBtn.dataset.qaReplaceTerm)) {
+            _qaLastReport = runQaScan({ scope: _qaLastReport.scope });
+            renderQaModal();
+          }
+          return;
+        }
         const fixBtn = e.target.closest('[data-qa-fix-term]');
         if (fixBtn) {
           const term = fixBtn.dataset.qaFixTerm;
@@ -16168,6 +16259,10 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       });
 
       const gBody = document.getElementById('glossaryTableBody');
+      gBody.addEventListener('focusin', e => {
+        const el = e.target.closest('[data-g-field="target"]');
+        if (el) el.dataset.oldTarget = el.value;
+      });
       gBody.addEventListener('input', e => {
         const el = e.target.closest('[data-g-id]');
         if (!el) return;
@@ -16224,6 +16319,11 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
           }
           item[field] = el.value;
           scheduleSaveProject(400);
+          if (field === 'target') {
+            const oldTarget = el.dataset.oldTarget;
+            el.dataset.oldTarget = el.value;
+            offerReplaceAfterTargetChange(item, oldTarget);
+          }
           if (field === 'category') {
             if (item.category !== 'Nhân vật') delete item.gender;
             renderGlossaryTable();
@@ -16964,7 +17064,9 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         }
         const existing = state.glossary.find(g => g.source.trim() === source);
         if (existing) {
+          const oldTarget = existing.target;
           existing.target = target;
+          offerReplaceAfterTargetChange(existing, oldTarget);
           showToast(`Đã cập nhật "${source} = ${target}".`, 'success');
         } else {
           state.glossary.unshift({
@@ -18059,7 +18161,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
 
       // Import file handling
       const presetRegexes = {
-        zh: '^[^\\S\\r\\n]*(?:(?:【[^】\\r\\n]{1,20}】|\\[[^\\]\\r\\n]{1,20}\\]|(?:正文卷?|VIP卷|免费卷|公众卷|作品相关|外传|番外|前传|后传)|第[0-9０-９零一二三四五六七八九十百千万两〇]+[卷部篇辑](?:[^\\S\\r\\n]+\\S{1,20})?)[^\\S\\r\\n]+)?(?:第[^\\S\\r\\n]*[0-9０-９零一二三四五六七八九十百千万两〇壹贰叁肆伍陆柒捌玖拾佰仟萬]+[^\\S\\r\\n]*(?:[章卷节话篇]|回(?!合))|(?:序章|序幕|楔子|引子|前言|番外|外传|尾声|终章|后记|感言)(?=$|[\\s:：\\-—·、。，【\\[（(])).*$',
+        zh: '^[^\\S\\r\\n]*(?:(?:【[^】\\r\\n]{1,20}】|\\[[^\\]\\r\\n]{1,20}\\]|(?:正文卷?|VIP卷|免费卷|公众卷|作品相关|外传|番外|前传|后传)|第[0-9０-９零一二三四五六七八九十百千万两〇]+[卷部篇辑](?:[^\\S\\r\\n]+\\S{1,20})?)[^\\S\\r\\n]+)?(?:第[^\\S\\r\\n]*[0-9０-９零一二三四五六七八九十百千万两〇壹贰叁肆伍陆柒捌玖拾佰仟萬]+[^\\S\\r\\n]*(?:[章卷节话篇]|回(?!合))|(?:序章|序幕|楔子|引子|前言|番外|外传|尾声|终章|后记|感言)(?=$|[0-9０-９\\s:：\\-—·、。，【\\[（(])).*$',
         vi: '^[^\\S\\r\\n]*(?:(?:Chương|Hồi|Phần|Tiết)[^\\S\\r\\n]+[0-9IVXLCDM]+|(?:Lời mở đầu|Mở đầu|Văn án|Tựa|Ngoại truyện|Phiên ngoại|Vĩ thanh|Lời kết|Hậu ký)\\b).*$',
         en: '^[^\\S\\r\\n]*(?:(?:Chapter|Part|Episode|Act)[^\\S\\r\\n]+[0-9IVXLCDM]+|(?:Prologue|Epilogue|Interlude|Prelude|Afterword|Extra|Side Story)\\b).*$',
         unnumbered: '^[^\\S\\r\\n]*(?:#{1,3}[^\\S\\r\\n]+\\S.*|(?:={3,}|-{3,}|\\*{3,})[^\\S\\r\\n]*)$',
