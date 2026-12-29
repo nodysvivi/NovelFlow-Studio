@@ -1351,9 +1351,11 @@
             <option value="vi">Tiếng Việt (Chương X / Mở đầu / Ngoại truyện...)</option>
             <option value="en">Tiếng Anh (Chapter X / Prologue / Extra...)</option>
             <option value="unnumbered">Không đánh số (Tiêu đề # / Ngăn cách ===, ***)</option>
+            <option value="num">Số + tiêu đề (vd: 1 Tên chương)</option>
             <option value="custom">Tùy chỉnh Regex</option>
             <option value="single">Giữ nguyên thành 1 chương</option>
           </select>
+          <label class="flex items-center gap-2 text-xs cursor-pointer mt-1"><input id="chkDropNotices" type="checkbox" checked /><span>Kiểu "Số + tiêu đề": bỏ thông báo của tác giả (xin nghỉ, xin phiếu...)</span></label>
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Biểu thức Regex</label>
@@ -11774,7 +11776,21 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
     }
 
     function splitRawTextIntoChapters(rawText, regexStr, mode) {
-      const cleaned = rawText.replace(/\r\n/g, '\n').trim();
+      let cleaned = rawText.replace(/\r\n/g, '\n').trim();
+      // Kiểu "1 Tên chương": thân bài thụt lề, dòng không thụt lề mà không có số là thông báo của tác giả
+      if (mode === 'num' && document.getElementById('chkDropNotices')?.checked) {
+        const head = new RegExp(regexStr, 'i');
+        const lines = cleaned.split('\n');
+        const indented = lines.filter(l => /^[ \t\u3000]+\S/.test(l)).length;
+        if (indented > lines.filter(l => l.trim()).length / 2) {
+          let skip = false;
+          cleaned = lines.filter(l => {
+            if (head.test(l)) skip = false;
+            else if (/^[^\s\-=*]/.test(l)) skip = true;
+            return !skip;
+          }).join('\n').trim();
+        }
+      }
       if (!cleaned) return [];
 
       if (mode === 'single') {
@@ -18165,6 +18181,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         vi: '^[^\\S\\r\\n]*(?:(?:Chương|Hồi|Phần|Tiết)[^\\S\\r\\n]+[0-9IVXLCDM]+|(?:Lời mở đầu|Mở đầu|Văn án|Tựa|Ngoại truyện|Phiên ngoại|Vĩ thanh|Lời kết|Hậu ký)\\b).*$',
         en: '^[^\\S\\r\\n]*(?:(?:Chapter|Part|Episode|Act)[^\\S\\r\\n]+[0-9IVXLCDM]+|(?:Prologue|Epilogue|Interlude|Prelude|Afterword|Extra|Side Story)\\b).*$',
         unnumbered: '^[^\\S\\r\\n]*(?:#{1,3}[^\\S\\r\\n]+\\S.*|(?:={3,}|-{3,}|\\*{3,})[^\\S\\r\\n]*)$',
+        num: '^\\d{1,4}(?![\\d月万]).*$',
         custom: '',
         single: ''
       };
