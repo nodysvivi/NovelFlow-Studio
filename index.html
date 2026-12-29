@@ -18204,52 +18204,49 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         clearTimeout(splitPreviewTimer);
         splitPreviewTimer = setTimeout(renderSplitPreview, 400);
       }
+      let splitPickedFor = '';
       function renderSplitPreview() {
         const box = document.getElementById('splitPreview');
-        const raw = importFullRawText || document.getElementById('pasteRawInput').value;
-        box.textContent = '';
-        box.classList.toggle('hidden', !raw.trim());
-        if (!raw.trim()) return;
         const select = document.getElementById('splitPresetSelect');
-        const current = select.value;
-        const line = (text, tag = 'div', cls = '') => {
-          const el = document.createElement(tag);
-          el.textContent = text;
-          el.className = cls;
-          box.appendChild(el);
-          return el;
-        };
-        const stat = mode => {
-          const regex = mode === 'custom' || mode === current ? document.getElementById('splitRegexInput').value : presetRegexes[mode];
-          if (!regex && mode !== 'single') return null;
+        const input = document.getElementById('splitRegexInput');
+        const raw = importFullRawText || document.getElementById('pasteRawInput').value;
+        const stat = (mode, regex) => {
           try {
             const list = splitRawTextIntoChapters(raw, regex, mode);
             const max = list.reduce((m, c) => Math.max(m, c.paragraphs.length), 0);
-            const failed = list.length === 1 && /Chưa khớp/.test(list[0].title);
-            return { mode, list, max, failed };
+            const total = list.reduce((n, c) => n + c.paragraphs.length, 0);
+            return { mode, list, max, total, failed: list.length === 1 && /Chưa khớp/.test(list[0].title) };
           } catch (e) { return null; }
         };
-        const modes = ['zh', 'vi', 'en', 'num', 'unnumbered'];
-        if (current === 'custom' || current === 'single') modes.push(current);
-        const all = modes.map(stat).filter(Boolean);
-        // Gợi ý: mẫu có chương dài nhất là nhỏ nhất, bỏ mẫu cắt quá vụn
-        const good = all.filter(r => !r.failed && r.list.length > 1 && r.list.reduce((n, c) => n + c.paragraphs.length, 0) / r.list.length >= 8);
-        const best = good.sort((a, b) => a.max - b.max)[0];
-        line('Xem trước (bấm để chọn mẫu):', 'div', 'font-bold');
-        for (const r of all) {
-          const name = [...select.options].find(o => o.value === r.mode).textContent;
-          const info = r.failed ? 'không khớp' : `${r.list.length.toLocaleString()} chương, dài nhất ${r.max.toLocaleString()} đoạn`;
-          const btn = line(`${r.mode === current ? '● ' : '○ '}${name}: ${info}${best && r.mode === best.mode ? '  ★ gợi ý' : ''}`, 'button', 'block w-full text-left py-1');
-          btn.type = 'button';
-          btn.onclick = () => { select.value = r.mode; select.dispatchEvent(new Event('change')); };
+        // Văn bản mới: tự chọn sẵn mẫu hợp nhất, người dùng vẫn đổi được
+        const key = raw.length + ':' + raw.slice(0, 200);
+        if (raw.trim() && key !== splitPickedFor) {
+          splitPickedFor = key;
+          const best = ['zh', 'vi', 'en', 'num'].map(m => stat(m, presetRegexes[m]))
+            .filter(r => r && !r.failed && r.list.length > 1 && r.total / r.list.length >= 8)
+            .sort((a, b) => a.max - b.max)[0];
+          if (best) { select.value = best.mode; input.value = presetRegexes[best.mode]; }
         }
-        const cur = all.find(r => r.mode === current);
-        if (cur && !cur.failed) {
-          const t = cur.list.map(c => c.title);
-          line('Đầu: ' + t.slice(0, 3).join(' | '), 'div', 'opacity-70');
-          line('Cuối: ' + t.slice(-3).join(' | '), 'div', 'opacity-70');
-          if (cur.max > 1500) line('⚠ Có chương dài bất thường, có thể mẫu tách bị sót tiêu đề.', 'div', 'text-rose-500');
-        }
+        const mode = select.value;
+        // Chỉ hiện các tùy chọn liên quan tới mẫu đang chọn
+        document.getElementById('chkDropNotices').parentElement.style.display = mode === 'num' ? '' : 'none';
+        input.parentElement.style.display = mode === 'custom' ? '' : 'none';
+        box.textContent = '';
+        box.classList.toggle('hidden', !raw.trim());
+        if (!raw.trim()) return;
+        const r = stat(mode, input.value);
+        const line = (text, cls = '') => {
+          const el = document.createElement('div');
+          el.textContent = text;
+          el.className = cls;
+          box.appendChild(el);
+        };
+        if (!r || r.failed) { line('Mẫu này không tách được. Hãy chọn mẫu khác.', 'text-rose-500'); return; }
+        line(`Kết quả: ${r.list.length.toLocaleString()} chương (dài nhất ${r.max.toLocaleString()} đoạn)`, 'font-bold');
+        const t = r.list.map(c => c.title);
+        line('Đầu: ' + t.slice(0, 3).join(' | '), 'opacity-70');
+        line('Cuối: ' + t.slice(-3).join(' | '), 'opacity-70');
+        if (r.max > 1500) line('⚠ Có chương dài bất thường, hãy thử mẫu khác.', 'text-rose-500');
       }
       ['splitPresetSelect', 'chkDropNotices'].forEach(id => document.getElementById(id).addEventListener('change', scheduleSplitPreview));
       ['splitRegexInput', 'pasteRawInput'].forEach(id => document.getElementById(id).addEventListener('input', scheduleSplitPreview));
