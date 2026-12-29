@@ -1356,6 +1356,7 @@
             <option value="single">Giữ nguyên thành 1 chương</option>
           </select>
           <label class="flex items-center gap-2 text-xs cursor-pointer mt-1"><input id="chkDropNotices" type="checkbox" checked /><span>Kiểu "Số + tiêu đề": bỏ thông báo của tác giả (xin nghỉ, xin phiếu...)</span></label>
+          <div id="splitPreview" class="hidden mt-2 rounded-lg border border-slate-200 dark:border-slate-700 p-2 text-xs space-y-1"></div>
         </div>
         <div>
           <label class="block text-xs font-medium text-slate-500 dark:text-slate-400 mb-1">Biểu thức Regex</label>
@@ -18198,7 +18199,63 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       let importPendingFileName = ''; // tên file đang chọn trong modal nhập
       let importRawExpanded = false;
 
+      let splitPreviewTimer = 0;
+      function scheduleSplitPreview() {
+        clearTimeout(splitPreviewTimer);
+        splitPreviewTimer = setTimeout(renderSplitPreview, 400);
+      }
+      function renderSplitPreview() {
+        const box = document.getElementById('splitPreview');
+        const raw = importFullRawText || document.getElementById('pasteRawInput').value;
+        box.textContent = '';
+        box.classList.toggle('hidden', !raw.trim());
+        if (!raw.trim()) return;
+        const select = document.getElementById('splitPresetSelect');
+        const current = select.value;
+        const line = (text, tag = 'div', cls = '') => {
+          const el = document.createElement(tag);
+          el.textContent = text;
+          el.className = cls;
+          box.appendChild(el);
+          return el;
+        };
+        const stat = mode => {
+          const regex = mode === 'custom' || mode === current ? document.getElementById('splitRegexInput').value : presetRegexes[mode];
+          if (!regex && mode !== 'single') return null;
+          try {
+            const list = splitRawTextIntoChapters(raw, regex, mode);
+            const max = list.reduce((m, c) => Math.max(m, c.paragraphs.length), 0);
+            const failed = list.length === 1 && /Chưa khớp/.test(list[0].title);
+            return { mode, list, max, failed };
+          } catch (e) { return null; }
+        };
+        const modes = ['zh', 'vi', 'en', 'num', 'unnumbered'];
+        if (current === 'custom' || current === 'single') modes.push(current);
+        const all = modes.map(stat).filter(Boolean);
+        // Gợi ý: mẫu có chương dài nhất là nhỏ nhất, bỏ mẫu cắt quá vụn
+        const good = all.filter(r => !r.failed && r.list.length > 1 && r.list.reduce((n, c) => n + c.paragraphs.length, 0) / r.list.length >= 8);
+        const best = good.sort((a, b) => a.max - b.max)[0];
+        line('Xem trước (bấm để chọn mẫu):', 'div', 'font-bold');
+        for (const r of all) {
+          const name = [...select.options].find(o => o.value === r.mode).textContent;
+          const info = r.failed ? 'không khớp' : `${r.list.length.toLocaleString()} chương, dài nhất ${r.max.toLocaleString()} đoạn`;
+          const btn = line(`${r.mode === current ? '● ' : '○ '}${name}: ${info}${best && r.mode === best.mode ? '  ★ gợi ý' : ''}`, 'button', 'block w-full text-left py-1');
+          btn.type = 'button';
+          btn.onclick = () => { select.value = r.mode; select.dispatchEvent(new Event('change')); };
+        }
+        const cur = all.find(r => r.mode === current);
+        if (cur && !cur.failed) {
+          const t = cur.list.map(c => c.title);
+          line('Đầu: ' + t.slice(0, 3).join(' | '), 'div', 'opacity-70');
+          line('Cuối: ' + t.slice(-3).join(' | '), 'div', 'opacity-70');
+          if (cur.max > 1500) line('⚠ Có chương dài bất thường, có thể mẫu tách bị sót tiêu đề.', 'div', 'text-rose-500');
+        }
+      }
+      ['splitPresetSelect', 'chkDropNotices'].forEach(id => document.getElementById(id).addEventListener('change', scheduleSplitPreview));
+      ['splitRegexInput', 'pasteRawInput'].forEach(id => document.getElementById(id).addEventListener('input', scheduleSplitPreview));
+
       function syncImportRawTextarea() {
+        scheduleSplitPreview();
         const ta = document.getElementById('pasteRawInput');
         const btnExpand = document.getElementById('btnToggleExpandRawImport');
         const btnClear = document.getElementById('btnClearRawImport');
