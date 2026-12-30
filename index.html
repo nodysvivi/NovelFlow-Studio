@@ -485,6 +485,11 @@
 
       <!-- TAB 2: GLOSSARY MANAGER -->
       <section id="tab-glossary" class="tab-panel hidden space-y-4">
+        <details id="aiGlossaryLog" class="rounded-xl border border-slate-200 dark:border-slate-700 p-3 text-xs" ontoggle="renderAiGlossaryLog()">
+          <summary class="font-bold cursor-pointer">Nhật ký AI sửa Glossary</summary>
+          <label class="flex items-center gap-2 my-2"><input id="chkAiGlossaryEdit" type="checkbox" checked onchange="state.storyMeta.aiGlossaryEdit = this.checked; saveProject();" /><span>Cho AI sửa, xóa, gộp mục sai khi dịch</span></label>
+          <div id="aiGlossaryLogList"></div>
+        </details>
         <!-- Sub-tab Switcher: Thuật ngữ | Khóa xưng hô -->
         <div class="flex items-center gap-2 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-1.5">
           <button id="btnGlossarySubTerms" type="button" class="flex-1 py-2 px-3 rounded-xl text-xs sm:text-sm font-semibold bg-indigo-600 text-white shadow-sm flex items-center justify-center gap-2 transition">
@@ -2316,6 +2321,7 @@ Primary_Goal: Dịch mượt mà, thuần Việt về ngữ pháp S-V-O nhưng g
 # DIRECTIVES & CONSTRAINTS
 [NEGATIVE_CONSTRAINTS]
 - CẤM xưng "con" ở mọi bối cảnh không phải hiện đại thường ngày, cấm như mày/tao, không có ngoại lệ (kể cả nói với cha mẹ); dùng "ta".
+- CẤM gọi nhân vật ở ngôi thứ ba là "ả" hoặc "gã" khi bối cảnh không phải hiện đại thường ngày. Nữ dùng "nàng" (lớn tuổi: "bà ta"); nam dùng "hắn" (lớn tuổi: "lão").
 - NO "con, bạn" trong mọi hoàn cảnh.
 - NO "Mày/Tao" trong mọi hoàn cảnh → thay "Tôi-Cậu"/"Cô/Cậu" tùy văn cảnh.
 - NO '*' in output formatting. NO omission. Strict 1:1 translation.
@@ -2365,6 +2371,7 @@ Primary_Goal: Giữ đúng không khí Tây phương trung cổ, tuyệt đối 
 # DIRECTIVES & CONSTRAINTS
 [NEGATIVE_CONSTRAINTS]
 - CẤM xưng "con" ở mọi bối cảnh không phải hiện đại thường ngày, cấm như mày/tao, không có ngoại lệ (kể cả nói với cha mẹ); dùng "ta".
+- CẤM gọi nhân vật ở ngôi thứ ba là "ả" hoặc "gã" khi bối cảnh không phải hiện đại thường ngày. Nữ dùng "nàng" (lớn tuổi: "bà ta"); nam dùng "hắn" (lớn tuổi: "lão").
 - NO English words trong văn xuôi (trừ tên riêng Tây phương đã phục dựng).
 - NO thuật ngữ Tiên hiệp/tu chân (cấm "linh khí", "đan điền", "cảnh giới"...).
 - NO pronoun "con" trong mọi hoàn cảnh.
@@ -2422,6 +2429,7 @@ Primary_Goal: Dịch trơn tru như fan translate chuyên nghiệp. Nhân vật/
 
 [NEGATIVE_CONSTRAINTS]
 - CẤM xưng "con" ở mọi bối cảnh không phải hiện đại thường ngày, cấm như mày/tao, không có ngoại lệ (kể cả nói với cha mẹ); dùng "ta".
+- CẤM gọi nhân vật ở ngôi thứ ba là "ả" hoặc "gã" khi bối cảnh không phải hiện đại thường ngày. Nữ dùng "nàng" (lớn tuổi: "bà ta"); nam dùng "hắn" (lớn tuổi: "lão").
 - CẤM dịch hậu tố Nhật thành anh/chị/em/cậu/ngài khi gọi nhân vật thế giới Nhật.
 - CẤM Hán Việt hóa tên/địa danh/chiêu thức Nhật nổi tiếng (dùng romaji).
 - CẤM thêm hậu tố khi raw gọi trống không. Không có chỉ dấu thì không thêm.
@@ -2459,6 +2467,7 @@ Primary_Goal: Dịch giữ lại âm hưởng ngữ pháp đặc thù của truy
 
 [NEGATIVE_CONSTRAINTS]
 - CẤM xưng "con" ở mọi bối cảnh không phải hiện đại thường ngày, cấm như mày/tao, không có ngoại lệ (kể cả nói với cha mẹ); dùng "ta".
+- CẤM gọi nhân vật ở ngôi thứ ba là "ả" hoặc "gã" khi bối cảnh không phải hiện đại thường ngày. Nữ dùng "nàng" (lớn tuổi: "bà ta"); nam dùng "hắn" (lớn tuổi: "lão").
 - NO English words allowed (0% tolerance).
 - NO usage of pronouns: "con", "ngài", "ông", "bà", "anh", "em", "cô", "chú", "mày", "tao" in any context.
 - NO "sát na" to describe time passed (Use: nháy mắt, chớp mắt).
@@ -2555,6 +2564,7 @@ Primary_Goal: Dịch giữ lại âm hưởng ngữ pháp đặc thù của truy
 
 [NEGATIVE_CONSTRAINTS]
 - CẤM xưng "con" ở mọi bối cảnh không phải hiện đại thường ngày, cấm như mày/tao, không có ngoại lệ (kể cả nói với cha mẹ); dùng "ta".
+- CẤM gọi nhân vật ở ngôi thứ ba là "ả" hoặc "gã" khi bối cảnh không phải hiện đại thường ngày. Nữ dùng "nàng" (lớn tuổi: "bà ta"); nam dùng "hắn" (lớn tuổi: "lão").
 - NO English words allowed (0% tolerance), TRỪ tên riêng và khái niệm viết dạng Latin (LOGIC_BLOCK_5).
 - NO usage of pronouns: "con", "ngài", "ông", "bà", "anh", "em", "cô", "chú", "mày", "tao" in any context.
 - NO "sát na" to describe time passed (Use: nháy mắt, chớp mắt).
@@ -2648,9 +2658,11 @@ CÁCH GHI MỖI MỤC:
 - note: tối đa 15 từ, khách quan, nêu vai trò/nghĩa trong truyện; không cảm xúc, không bình luận, không tiết lộ diễn biến.
 
 QUY TẮC BẮT BUỘC VỀ 者:
-- 者 trong danh xưng / chức nghiệp / chủng loại LUÔN dịch thành hậu tố "Giả" (堕血者 -> Đọa Huyết Giả, 弑亲者 -> Sát Thân Giả, 缄默者 -> Trầm Mặc Giả), KHÔNG dùng "Kẻ ...", kể cả khi mang nghĩa xấu; phần đứng trước cũng dùng Hán Việt. Không áp dụng khi 者 không tạo danh xưng (或者, 记者, 患者 dịch theo nghĩa thường).`;
+- 者 trong danh xưng / chức nghiệp / chủng loại LUÔN dịch thành hậu tố "Giả" (堕血者 -> Đọa Huyết Giả, 弑亲者 -> Sát Thân Giả, 缄默者 -> Trầm Mặc Giả), KHÔNG dùng "Kẻ ...", kể cả khi mang nghĩa xấu; phần đứng trước cũng dùng Hán Việt. Không áp dụng khi 者 không tạo danh xưng (或者, 记者, 患者 dịch theo nghĩa thường).
+TÊN ĐẦY ĐỦ: nhân vật có cả tên và họ thì bắt buộc có một mục category Nhân vật có source là họ tên đúng như bản gốc viết, có thể có dấu nối, viết liền hoặc cách nhau (斯凡妮·摩尔, 斯凡妮摩尔, họ đứng trước tên); nếu bản gốc không bao giờ viết cạnh nhau thì ghi 名·姓 (斯凡妮·摩尔 -> Svanie Moore); mục tên đơn (斯凡妮 -> Svanie) cũng là Nhân vật. Họ chỉ là mục riêng (Thế lực) khi dùng để chỉ cả gia tộc.`;
 
-    const GLOSSARY_RULES_SHORT = `Chỉ đề xuất suggested_new_terms cho: tên riêng (nhân vật kể cả tên Tây phiên Latin, địa danh, tổ chức/thế lực, thần linh, chủng tộc/sinh vật có tên); cấp bậc/hệ thống sức mạnh; kỹ năng/phép thuật/nghi thức/công pháp; vật phẩm/pháp bảo có tên; thuật ngữ do tác giả tự đặt; và từ thường nhưng mang nghĩa riêng cố định trong thế giới truyện. KHÔNG đề xuất: từ vựng thông thường dùng đúng nghĩa thường ngày, quan hệ họ hàng/xưng hô/chức danh phổ thông, thành ngữ, câu hoàn chỉnh, cụm mô tả dùng một lần, mục đã có trong glossary. source = nguyên văn gốc ngắn gọn; target theo quy ước của System Prompt: CHỈ viết hoa chữ cái đầu cho tên riêng thật sự (nhân vật, địa danh riêng, tổ chức, danh hiệu/chiêu thức đặc hữu), còn danh từ chung (sinh vật, cấp bậc, vật phẩm, khái niệm chung) thì CHỈ viết hoa chữ cái đầu tiên của cụm (Sentence case, VD: Sồ long, Ma lực); category thuộc 8 loại đã nêu; note tối đa 15 từ, khách quan. BẮT BUỘC: 者 trong danh xưng / chức nghiệp / chủng loại LUÔN dịch thành hậu tố "Giả" (堕血者 -> Đọa Huyết Giả, 弑亲者 -> Sát Thân Giả, 缄默者 -> Trầm Mặc Giả), KHÔNG dùng "Kẻ ...", kể cả khi mang nghĩa xấu; phần đứng trước cũng dùng Hán Việt. Không áp dụng khi 者 không tạo danh xưng (或者, 记者, 患者 dịch theo nghĩa thường).`;
+    const GLOSSARY_RULES_SHORT = `Chỉ đề xuất suggested_new_terms cho: tên riêng (nhân vật kể cả tên Tây phiên Latin, địa danh, tổ chức/thế lực, thần linh, chủng tộc/sinh vật có tên); cấp bậc/hệ thống sức mạnh; kỹ năng/phép thuật/nghi thức/công pháp; vật phẩm/pháp bảo có tên; thuật ngữ do tác giả tự đặt; và từ thường nhưng mang nghĩa riêng cố định trong thế giới truyện. KHÔNG đề xuất: từ vựng thông thường dùng đúng nghĩa thường ngày, quan hệ họ hàng/xưng hô/chức danh phổ thông, thành ngữ, câu hoàn chỉnh, cụm mô tả dùng một lần, mục đã có trong glossary. source = nguyên văn gốc ngắn gọn; target theo quy ước của System Prompt: CHỈ viết hoa chữ cái đầu cho tên riêng thật sự (nhân vật, địa danh riêng, tổ chức, danh hiệu/chiêu thức đặc hữu), còn danh từ chung (sinh vật, cấp bậc, vật phẩm, khái niệm chung) thì CHỈ viết hoa chữ cái đầu tiên của cụm (Sentence case, VD: Sồ long, Ma lực); category thuộc 8 loại đã nêu; note tối đa 15 từ, khách quan. BẮT BUỘC: 者 trong danh xưng / chức nghiệp / chủng loại LUÔN dịch thành hậu tố "Giả" (堕血者 -> Đọa Huyết Giả, 弑亲者 -> Sát Thân Giả, 缄默者 -> Trầm Mặc Giả), KHÔNG dùng "Kẻ ...", kể cả khi mang nghĩa xấu; phần đứng trước cũng dùng Hán Việt. Không áp dụng khi 者 không tạo danh xưng (或者, 记者, 患者 dịch theo nghĩa thường).
+TÊN ĐẦY ĐỦ: nhân vật có cả tên và họ thì bắt buộc có một mục category Nhân vật có source là họ tên đúng như bản gốc viết, có thể có dấu nối, viết liền hoặc cách nhau (斯凡妮·摩尔, 斯凡妮摩尔, họ đứng trước tên); nếu bản gốc không bao giờ viết cạnh nhau thì ghi 名·姓 (斯凡妮·摩尔 -> Svanie Moore); mục tên đơn (斯凡妮 -> Svanie) cũng là Nhân vật. Họ chỉ là mục riêng (Thế lực) khi dùng để chỉ cả gia tộc.`;
 
     // Loại bỏ mục rõ ràng không phải thuật ngữ (câu, cụm quá dài) trước khi đưa vào Glossary
     // Chặn cụm đo lường/số lượng thuần túy (VD: 十多米, 数百米, 几十个, 十几天, 上百人...)
@@ -5728,6 +5740,7 @@ QUY TẮC BẮT BUỘC VỀ 者:
         story_genre: state.storyMeta.genre || undefined,
         story_premise: state.storyMeta.premise || undefined,
         suggested_new_terms_rules: GLOSSARY_RULES_SHORT,
+        glossary_fixes_rules: state.storyMeta.aiGlossaryEdit === false ? 'Không dùng glossary_fixes.' : 'Mặc định để glossary_fixes rỗng. Chỉ dùng khi chắc chắn mục glossary đầu vào SAI: edit = bản dịch sai nghĩa hoặc trái quy tắc; delete = mục là từ thường gây nhiễu (không áp dụng cho Nhân vật); merge = hai mục cùng một đối tượng, chỉ khác cách viết gốc và cùng bản dịch; link_full = mục tên đơn của nhân vật đã biết họ mà chưa có mục họ tên đầy đủ. Không sửa chỉ vì thích cách khác. Không dùng merge để gộp tên đơn vào họ tên đầy đủ. Tối đa 3 mục mỗi chương.',
         glossary: (() => {
           const charIdx = buildCanonicalCharacterIndex(state.glossary);
           let emptyCharCount = 0;
@@ -5813,6 +5826,7 @@ QUY TẮC BẮT BUỘC VỀ 者:
               summary: 'string (2-4 concise sentences in target language for dynamic context)',
               suggested_new_terms: [{ source: 'string', target: 'string', category: 'string', gender: 'string (tùy chọn: nam/nữ nếu là Nhân vật và rõ giới tính)', note: 'string' }],
               glossary_updates: [{ source: 'string (khớp source trong glossary đầu vào)', category: 'string (chỉ điền nếu phân loại cũ sai hoặc đang là Thuật ngữ chung)', note: 'string (Nếu mục này — nhất là Nhân vật và các tên trong glossary_note_requests — chưa có ghi chú và chương này cho đủ thông tin, điền 1 câu ngắn ≤ 15 từ: vai trò/quan hệ/loài/hình thái. Chỉ ghi lại mục đã có ghi chú khi có biến cố làm ghi chú cũ sai. KHÔNG đổi target.)' }],
+              glossary_fixes: [{ action: 'string: edit | delete | link_full | merge', source: 'string (khớp source trong glossary đầu vào)', new_target: 'string (edit: bản dịch đúng; link_full: họ tên đầy đủ tiếng đích)', full_source: 'string (link_full: họ tên đúng như bản gốc viết, có hoặc không có dấu ·)', into_source: 'string (merge: source của mục được giữ lại)', reason: 'string (bắt buộc, ngắn)' }],
               ...(state.autoAddPronouns ? {
                 suggested_new_pronouns: [{ from: 'string (TÊN ĐẦY ĐỦ chuẩn theo Glossary của speaker)', to: 'string (TÊN ĐẦY ĐỦ chuẩn theo Glossary của listener)', self: 'string (tự xưng, VD: tôi, ta)', address: 'string (BẮT BUỘC có đại từ chung; nếu có danh xưng ghi dạng "đại từ chung / danh xưng", VD: "cô / tiểu thư Louisa", "ngài / Giáo sĩ Augus", "huynh / Lâm sư huynh", "ngài / Lão tổ")', note: 'string (chức danh/biệt danh nhận diện, VD: "Lão giáo sĩ / Giáo sĩ", "Chưởng môn / Sư tôn")' }]
               } : {})
@@ -5897,7 +5911,7 @@ QUY TẮC BẮT BUỘC VỀ 者:
       // Tùy chỉnh: tạo cả 3 trường, System Prompt phải theo cấu trúc của các prompt mẫu (không có bảng mapping)
       const examples = ['acg', 'khoa-huyen'].map(id => getPromptTemplate(id)).filter(Boolean)
         .map(t => ({ name: t.name, prompt: t.text }));
-      const systemInstruction = `${state.corePrompt.trim()}\n\n[STORY PROFILE + SYSTEM PROMPT GENERATION]\nPhân tích đoạn trích truyện và điền 3 trường bằng ${lang}: "genre", "premise", "system_prompt".\n\n${PROFILE_STYLE_RULES}\n\n"system_prompt": System Prompt điều hướng dịch cho truyện này, viết theo ĐÚNG cấu trúc của các prompt mẫu trong "structure_examples":\n- Mở đầu "# SYSTEM CONFIGURATION" gồm Role, Target_Language, Style (nếu cần), Primary_Goal; sau đó "# DIRECTIVES & CONSTRAINTS".\n- "[NEGATIVE_CONSTRAINTS]": danh sách CẤM/NO cụ thể (nếu bối cảnh KHÔNG phải hiện đại thường ngày thì BẮT BUỘC cấm xưng \"con\" như cấm \"mày/tao\", không có ngoại lệ, dùng \"ta\"; đại từ cấm, từ cấm, thuật ngữ lệch thể loại, "NO '*'", "NO omission - dịch đủ, không tóm tắt").\n- Các khối đánh số "[LOGIC_BLOCK_n: TÊN]", mỗi khối một chủ đề (giao thức xưng hô, phân tầng từ vựng Hán Việt/thuần Việt, giao thức số đếm, tên riêng...). Chỉ giữ khối phù hợp với thể loại và dữ liệu đoạn trích.\n- Mỗi quy tắc ngắn, dạng mệnh lệnh, kèm ví dụ ngắn (A -> B) khi cần. Không văn hoa.\n- KHÔNG tạo bảng MAPPING_DICTIONARY hay danh sách từ điển thuật ngữ (đã có Glossary riêng). KHÔNG liệt kê tên nhân vật/địa danh cụ thể của truyện.\n- KHÔNG nhắc đến JSON hay định dạng đầu ra (đã có ở lớp prompt khác); KHÔNG có câu kiểu "chỉ xuất văn bản dịch thuần", "không ghi chú/giải thích" (xung đột với định dạng đầu ra của app). KHÔNG lặp lại nội dung "premise".\n- Chọn quy tắc dựa trên đoạn trích: ngôi kể và cách xưng hô thực tế, mức độ cổ phong/hiện đại, bối cảnh (Trung/Nhật/Tây phương), hệ thống sức mạnh. Không suy đoán điều đoạn trích không cho thấy.\n- Độ dài khoảng 1.500-3.500 ký tự.\n"structure_examples" chỉ để mô phỏng cấu trúc và độ chi tiết; KHÔNG sao chép quy tắc nếu không phù hợp với truyện này.\n\nNếu user_genre / user_premise đã có nội dung thì giữ đúng thông tin và chỉnh lại cho đúng các quy tắc trên. Chỉ trả về JSON thuần theo schema.`;
+      const systemInstruction = `${state.corePrompt.trim()}\n\n[STORY PROFILE + SYSTEM PROMPT GENERATION]\nPhân tích đoạn trích truyện và điền 3 trường bằng ${lang}: "genre", "premise", "system_prompt".\n\n${PROFILE_STYLE_RULES}\n\n"system_prompt": System Prompt điều hướng dịch cho truyện này, viết theo ĐÚNG cấu trúc của các prompt mẫu trong "structure_examples":\n- Mở đầu "# SYSTEM CONFIGURATION" gồm Role, Target_Language, Style (nếu cần), Primary_Goal; sau đó "# DIRECTIVES & CONSTRAINTS".\n- "[NEGATIVE_CONSTRAINTS]": danh sách CẤM/NO cụ thể (bối cảnh không phải hiện đại thường ngày thì cấm cả \"ả\"/\"gã\", nữ dùng \"nàng\" hoặc \"bà ta\" nếu lớn tuổi; nếu bối cảnh KHÔNG phải hiện đại thường ngày thì BẮT BUỘC cấm xưng \"con\" như cấm \"mày/tao\", không có ngoại lệ, dùng \"ta\"; đại từ cấm, từ cấm, thuật ngữ lệch thể loại, "NO '*'", "NO omission - dịch đủ, không tóm tắt").\n- Các khối đánh số "[LOGIC_BLOCK_n: TÊN]", mỗi khối một chủ đề (giao thức xưng hô, phân tầng từ vựng Hán Việt/thuần Việt, giao thức số đếm, tên riêng...). Chỉ giữ khối phù hợp với thể loại và dữ liệu đoạn trích.\n- Mỗi quy tắc ngắn, dạng mệnh lệnh, kèm ví dụ ngắn (A -> B) khi cần. Không văn hoa.\n- KHÔNG tạo bảng MAPPING_DICTIONARY hay danh sách từ điển thuật ngữ (đã có Glossary riêng). KHÔNG liệt kê tên nhân vật/địa danh cụ thể của truyện.\n- KHÔNG nhắc đến JSON hay định dạng đầu ra (đã có ở lớp prompt khác); KHÔNG có câu kiểu "chỉ xuất văn bản dịch thuần", "không ghi chú/giải thích" (xung đột với định dạng đầu ra của app). KHÔNG lặp lại nội dung "premise".\n- Chọn quy tắc dựa trên đoạn trích: ngôi kể và cách xưng hô thực tế, mức độ cổ phong/hiện đại, bối cảnh (Trung/Nhật/Tây phương), hệ thống sức mạnh. Không suy đoán điều đoạn trích không cho thấy.\n- Độ dài khoảng 1.500-3.500 ký tự.\n"structure_examples" chỉ để mô phỏng cấu trúc và độ chi tiết; KHÔNG sao chép quy tắc nếu không phù hợp với truyện này.\n\nNếu user_genre / user_premise đã có nội dung thì giữ đúng thông tin và chỉnh lại cho đúng các quy tắc trên. Chỉ trả về JSON thuần theo schema.`;
       const userPayload = {
         task: 'GENERATE_STORY_PROFILE_AND_SYSTEM_PROMPT',
         target_language: lang,
@@ -6476,6 +6490,85 @@ QUY TẮC BẮT BUỘC:
           showToast(`Pass tạo ghi chú nhân vật gặp lỗi (bản dịch vẫn an toàn): ${err?.message || 'Lỗi AI'}`, 'warn');
         }
         return { updated: [], skipped: [], aborted, error: err };
+      }
+    }
+
+    // --- AI sửa Glossary: có rào chắn + nhật ký khôi phục (lưu trong storyMeta để đi theo file dự án) ---
+    function applyAiGlossaryFixes(fixes) {
+      if (state.storyMeta.aiGlossaryEdit === false || !Array.isArray(fixes)) return;
+      const log = state.storyMeta.glossaryAiLog || (state.storyMeta.glossaryAiLog = []);
+      const find = src => state.glossary.find(g => g.source === String(src || '').trim());
+      const copy = g => JSON.parse(JSON.stringify(g));
+      for (const f of fixes.slice(0, 3)) {
+        const g = find(f?.source);
+        const reason = String(f?.reason || '').trim();
+        if (!g || !reason || g.aiLocked) continue;
+        // Mỗi mục AI chỉ được sửa một lần, tránh đổi qua đổi lại
+        if (log.some(e => e.source === g.source)) continue;
+        const target = String(f.new_target || '').trim();
+        const entry = { id: 'ai_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), action: f.action, source: g.source, reason, before: [copy(g)], added: [], time: new Date().toLocaleString() };
+        if (f.action === 'edit' && target && target !== g.target && target.length <= 60 && !/[\u3400-\u9fff]/.test(target)) {
+          g.target = target;
+        } else if (f.action === 'delete' && g.category !== 'Nhân vật') {
+          state.glossary = state.glossary.filter(x => x !== g);
+        } else if (f.action === 'merge') {
+          const into = find(f.into_source);
+          if (!into || into === g || into.aiLocked || into.category !== g.category || into.target.trim().toLowerCase() !== g.target.trim().toLowerCase()) continue;
+          entry.before.push(copy(into));
+          setGlossaryAliases(into, [...getGlossaryAliases(into), ...getGlossarySources(g)]);
+          state.glossary = state.glossary.filter(x => x !== g);
+        } else if (f.action === 'link_full') {
+          const full = String(f.full_source || '').trim();
+          if (g.category !== 'Nhân vật' || !full.includes(g.source) || full === g.source || !target.startsWith(g.target + ' ') || find(full)) continue;
+          const id = 'g_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+          state.glossary.push({ id, source: full, target, category: 'Nhân vật', ...(g.gender ? { gender: g.gender } : {}), note: g.note || '' });
+          entry.added.push(id);
+        } else continue;
+        entry.after = target;
+        log.push(entry);
+      }
+      invalidateGlossaryOccCache();
+      renderAiGlossaryLog();
+    }
+
+    function restoreAiGlossaryFix(entryId) {
+      const log = state.storyMeta.glossaryAiLog || [];
+      const e = log.find(x => x.id === entryId);
+      if (!e || e.restored) return;
+      state.glossary = state.glossary.filter(g => !e.added.includes(g.id));
+      for (const old of e.before) {
+        const at = state.glossary.findIndex(g => g.id === old.id);
+        const back = { ...old, aiLocked: true };
+        if (at >= 0) state.glossary[at] = back; else state.glossary.push(back);
+      }
+      e.restored = true;
+      invalidateGlossaryOccCache();
+      saveProject();
+      renderGlossaryTable();
+      renderAiGlossaryLog();
+    }
+
+    function renderAiGlossaryLog() {
+      const box = document.getElementById('aiGlossaryLogList');
+      if (!box) return;
+      document.getElementById('chkAiGlossaryEdit').checked = state.storyMeta.aiGlossaryEdit !== false;
+      const log = state.storyMeta.glossaryAiLog || [];
+      box.textContent = log.length ? '' : 'AI chưa sửa mục nào.';
+      const names = { edit: 'Sửa', delete: 'Xóa', merge: 'Gộp', link_full: 'Thêm họ tên' };
+      for (const e of log.slice().reverse().slice(0, 100)) {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2 border-t border-slate-200 dark:border-slate-700 py-1';
+        const text = document.createElement('span');
+        text.className = 'flex-1';
+        text.textContent = `${names[e.action] || e.action}: ${e.source} (${e.before[0].target}${e.after ? ' → ' + e.after : ''}). ${e.reason}`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'px-2 py-1 rounded border border-slate-300 dark:border-slate-600';
+        btn.textContent = e.restored ? 'Đã khôi phục' : 'Khôi phục';
+        btn.disabled = !!e.restored;
+        btn.onclick = () => restoreAiGlossaryFix(e.id);
+        row.append(text, btn);
+        box.appendChild(row);
       }
     }
 
@@ -7475,6 +7568,7 @@ QUY TẮC BẮT BUỘC:
       }
 
       let newTerms = 0;
+      applyAiGlossaryFixes(resCh.glossary_fixes);
       if (state.autoAddGlossary !== false && Array.isArray(resCh.suggested_new_terms)) {
         for (const term of resCh.suggested_new_terms) {
           if (!isAcceptableGlossaryTerm(term.source, term.target)) continue;
