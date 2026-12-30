@@ -2315,7 +2315,7 @@ Primary_Goal: Dịch mượt mà, thuần Việt về ngữ pháp S-V-O nhưng g
 
 # DIRECTIVES & CONSTRAINTS
 [NEGATIVE_CONSTRAINTS]
-- CẤM xưng "con" ở mọi bối cảnh không phải hiện đại thường ngày, cấm như mày/tao (ngoại lệ duy nhất: con nói với cha mẹ ruột).
+- CẤM xưng "con" ở mọi bối cảnh không phải hiện đại thường ngày, cấm như mày/tao, không có ngoại lệ (kể cả nói với cha mẹ); dùng "ta".
 - NO "con, bạn" trong mọi hoàn cảnh.
 - NO "Mày/Tao" trong mọi hoàn cảnh → thay "Tôi-Cậu"/"Cô/Cậu" tùy văn cảnh.
 - NO '*' in output formatting. NO omission. Strict 1:1 translation.
@@ -2364,7 +2364,7 @@ Primary_Goal: Giữ đúng không khí Tây phương trung cổ, tuyệt đối 
 
 # DIRECTIVES & CONSTRAINTS
 [NEGATIVE_CONSTRAINTS]
-- CẤM xưng "con" khi bối cảnh không phải hiện đại thường ngày, cấm như mày/tao (ngoại lệ duy nhất: con nói với cha mẹ ruột).
+- CẤM xưng "con" ở mọi bối cảnh không phải hiện đại thường ngày, cấm như mày/tao, không có ngoại lệ (kể cả nói với cha mẹ); dùng "ta".
 - NO English words trong văn xuôi (trừ tên riêng Tây phương đã phục dựng).
 - NO thuật ngữ Tiên hiệp/tu chân (cấm "linh khí", "đan điền", "cảnh giới"...).
 - NO pronoun "con" trong mọi hoàn cảnh.
@@ -2421,7 +2421,7 @@ Target_Language: Vietnamese (hiện đại, tự nhiên, S-V-O chuẩn Việt, g
 Primary_Goal: Dịch trơn tru như fan translate chuyên nghiệp. Nhân vật/thế giới gốc Nhật: KHÔNG Việt hóa/Hán Việt hóa xưng hô và tên riêng; khôi phục hậu tố Nhật và tên theo Hepburn. Nhân vật gốc Hoa (kể cả chính xuyên không): giữ xưng hô Hán Việt/Trung Quốc.
 
 [NEGATIVE_CONSTRAINTS]
-- CẤM xưng "con" ở mọi bối cảnh không phải hiện đại thường ngày, cấm như mày/tao (ngoại lệ duy nhất: con nói với cha mẹ ruột).
+- CẤM xưng "con" ở mọi bối cảnh không phải hiện đại thường ngày, cấm như mày/tao, không có ngoại lệ (kể cả nói với cha mẹ); dùng "ta".
 - CẤM dịch hậu tố Nhật thành anh/chị/em/cậu/ngài khi gọi nhân vật thế giới Nhật.
 - CẤM Hán Việt hóa tên/địa danh/chiêu thức Nhật nổi tiếng (dùng romaji).
 - CẤM thêm hậu tố khi raw gọi trống không. Không có chỉ dấu thì không thêm.
@@ -2458,7 +2458,7 @@ Primary_Goal: Dịch giữ lại âm hưởng ngữ pháp đặc thù của truy
 # DIRECTIVES & CONSTRAINTS
 
 [NEGATIVE_CONSTRAINTS]
-- CẤM xưng "con" ở mọi bối cảnh không phải hiện đại thường ngày, cấm như mày/tao (ngoại lệ duy nhất: con nói với cha mẹ ruột).
+- CẤM xưng "con" ở mọi bối cảnh không phải hiện đại thường ngày, cấm như mày/tao, không có ngoại lệ (kể cả nói với cha mẹ); dùng "ta".
 - NO English words allowed (0% tolerance).
 - NO usage of pronouns: "con", "ngài", "ông", "bà", "anh", "em", "cô", "chú", "mày", "tao" in any context.
 - NO "sát na" to describe time passed (Use: nháy mắt, chớp mắt).
@@ -2554,7 +2554,7 @@ Primary_Goal: Dịch giữ lại âm hưởng ngữ pháp đặc thù của truy
 # DIRECTIVES & CONSTRAINTS
 
 [NEGATIVE_CONSTRAINTS]
-- CẤM xưng "con" ở mọi bối cảnh không phải hiện đại thường ngày, cấm như mày/tao (ngoại lệ duy nhất: con nói với cha mẹ ruột).
+- CẤM xưng "con" ở mọi bối cảnh không phải hiện đại thường ngày, cấm như mày/tao, không có ngoại lệ (kể cả nói với cha mẹ); dùng "ta".
 - NO English words allowed (0% tolerance), TRỪ tên riêng và khái niệm viết dạng Latin (LOGIC_BLOCK_5).
 - NO usage of pronouns: "con", "ngài", "ông", "bà", "anh", "em", "cô", "chú", "mày", "tao" in any context.
 - NO "sát na" to describe time passed (Use: nháy mắt, chớp mắt).
@@ -5894,7 +5894,7 @@ CÁCH GHI MỖI MỤC:
       // Tùy chỉnh: tạo cả 3 trường, System Prompt phải theo cấu trúc của các prompt mẫu (không có bảng mapping)
       const examples = ['acg', 'khoa-huyen'].map(id => getPromptTemplate(id)).filter(Boolean)
         .map(t => ({ name: t.name, prompt: t.text }));
-      const systemInstruction = `${state.corePrompt.trim()}\n\n[STORY PROFILE + SYSTEM PROMPT GENERATION]\nPhân tích đoạn trích truyện và điền 3 trường bằng ${lang}: "genre", "premise", "system_prompt".\n\n${PROFILE_STYLE_RULES}\n\n"system_prompt": System Prompt điều hướng dịch cho truyện này, viết theo ĐÚNG cấu trúc của các prompt mẫu trong "structure_examples":\n- Mở đầu "# SYSTEM CONFIGURATION" gồm Role, Target_Language, Style (nếu cần), Primary_Goal; sau đó "# DIRECTIVES & CONSTRAINTS".\n- "[NEGATIVE_CONSTRAINTS]": danh sách CẤM/NO cụ thể (nếu bối cảnh KHÔNG phải hiện đại thường ngày thì BẮT BUỘC cấm xưng \"con\" như cấm \"mày/tao\", chỉ trừ con nói với cha mẹ ruột; đại từ cấm, từ cấm, thuật ngữ lệch thể loại, "NO '*'", "NO omission - dịch đủ, không tóm tắt").\n- Các khối đánh số "[LOGIC_BLOCK_n: TÊN]", mỗi khối một chủ đề (giao thức xưng hô, phân tầng từ vựng Hán Việt/thuần Việt, giao thức số đếm, tên riêng...). Chỉ giữ khối phù hợp với thể loại và dữ liệu đoạn trích.\n- Mỗi quy tắc ngắn, dạng mệnh lệnh, kèm ví dụ ngắn (A -> B) khi cần. Không văn hoa.\n- KHÔNG tạo bảng MAPPING_DICTIONARY hay danh sách từ điển thuật ngữ (đã có Glossary riêng). KHÔNG liệt kê tên nhân vật/địa danh cụ thể của truyện.\n- KHÔNG nhắc đến JSON hay định dạng đầu ra (đã có ở lớp prompt khác); KHÔNG có câu kiểu "chỉ xuất văn bản dịch thuần", "không ghi chú/giải thích" (xung đột với định dạng đầu ra của app). KHÔNG lặp lại nội dung "premise".\n- Chọn quy tắc dựa trên đoạn trích: ngôi kể và cách xưng hô thực tế, mức độ cổ phong/hiện đại, bối cảnh (Trung/Nhật/Tây phương), hệ thống sức mạnh. Không suy đoán điều đoạn trích không cho thấy.\n- Độ dài khoảng 1.500-3.500 ký tự.\n"structure_examples" chỉ để mô phỏng cấu trúc và độ chi tiết; KHÔNG sao chép quy tắc nếu không phù hợp với truyện này.\n\nNếu user_genre / user_premise đã có nội dung thì giữ đúng thông tin và chỉnh lại cho đúng các quy tắc trên. Chỉ trả về JSON thuần theo schema.`;
+      const systemInstruction = `${state.corePrompt.trim()}\n\n[STORY PROFILE + SYSTEM PROMPT GENERATION]\nPhân tích đoạn trích truyện và điền 3 trường bằng ${lang}: "genre", "premise", "system_prompt".\n\n${PROFILE_STYLE_RULES}\n\n"system_prompt": System Prompt điều hướng dịch cho truyện này, viết theo ĐÚNG cấu trúc của các prompt mẫu trong "structure_examples":\n- Mở đầu "# SYSTEM CONFIGURATION" gồm Role, Target_Language, Style (nếu cần), Primary_Goal; sau đó "# DIRECTIVES & CONSTRAINTS".\n- "[NEGATIVE_CONSTRAINTS]": danh sách CẤM/NO cụ thể (nếu bối cảnh KHÔNG phải hiện đại thường ngày thì BẮT BUỘC cấm xưng \"con\" như cấm \"mày/tao\", không có ngoại lệ, dùng \"ta\"; đại từ cấm, từ cấm, thuật ngữ lệch thể loại, "NO '*'", "NO omission - dịch đủ, không tóm tắt").\n- Các khối đánh số "[LOGIC_BLOCK_n: TÊN]", mỗi khối một chủ đề (giao thức xưng hô, phân tầng từ vựng Hán Việt/thuần Việt, giao thức số đếm, tên riêng...). Chỉ giữ khối phù hợp với thể loại và dữ liệu đoạn trích.\n- Mỗi quy tắc ngắn, dạng mệnh lệnh, kèm ví dụ ngắn (A -> B) khi cần. Không văn hoa.\n- KHÔNG tạo bảng MAPPING_DICTIONARY hay danh sách từ điển thuật ngữ (đã có Glossary riêng). KHÔNG liệt kê tên nhân vật/địa danh cụ thể của truyện.\n- KHÔNG nhắc đến JSON hay định dạng đầu ra (đã có ở lớp prompt khác); KHÔNG có câu kiểu "chỉ xuất văn bản dịch thuần", "không ghi chú/giải thích" (xung đột với định dạng đầu ra của app). KHÔNG lặp lại nội dung "premise".\n- Chọn quy tắc dựa trên đoạn trích: ngôi kể và cách xưng hô thực tế, mức độ cổ phong/hiện đại, bối cảnh (Trung/Nhật/Tây phương), hệ thống sức mạnh. Không suy đoán điều đoạn trích không cho thấy.\n- Độ dài khoảng 1.500-3.500 ký tự.\n"structure_examples" chỉ để mô phỏng cấu trúc và độ chi tiết; KHÔNG sao chép quy tắc nếu không phù hợp với truyện này.\n\nNếu user_genre / user_premise đã có nội dung thì giữ đúng thông tin và chỉnh lại cho đúng các quy tắc trên. Chỉ trả về JSON thuần theo schema.`;
       const userPayload = {
         task: 'GENERATE_STORY_PROFILE_AND_SYSTEM_PROMPT',
         target_language: lang,
@@ -13544,7 +13544,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
                 {
                   from: 'string (tên nhân vật nói)',
                   to: 'string (tên nhân vật nghe)',
-                  self: 'string (cách from tự xưng, VD: tôi, ta; không dùng con trừ khi nói với cha mẹ hoặc bối cảnh hiện đại thường ngày)',
+                  self: 'string (cách from tự xưng, VD: tôi, ta; chỉ dùng con khi bối cảnh là hiện đại thường ngày)',
                   address: 'string (BẮT BUỘC có đại từ chung; nếu có danh xưng ghi dạng "đại từ chung / danh xưng", VD: "cô / tiểu thư Louisa", "ngài / Giáo sĩ Augus", "huynh / Lâm sư huynh", "nàng / Tô tiên tử")',
                   note: 'string (ngắn gọn: chức danh/biệt danh hoặc ngữ cảnh, VD: "Lão giáo sĩ / Giáo sĩ")'
                 }
