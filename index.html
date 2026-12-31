@@ -2990,7 +2990,8 @@ TÊN ĐẦY ĐỦ: nhân vật có cả tên và họ thì bắt buộc có mộ
       if (!confirm(`Hoàn tác toàn bộ dự án về mốc sao lưu lúc ${timeStr} (${rec.translatedCount}/${rec.totalChapters} chương đã dịch)?\n\nApp sẽ tự tạo 1 mốc sao lưu cho trạng thái hiện tại trước khi khôi phục.`)) {
         return;
       }
-      setLoading(true, 'Đang hoàn tác dự án từ IndexedDB...', timeStr);
+      setLoading(true, 'Đang hoàn tác dự án từ IndexedDB...', `Mốc ${timeStr} · xử lý trong máy, không gọi AI`);
+      { const t = activeTasks.get('legacy_default_task'); if (t) { t.local = true; renderTaskManager(); } }
       await nextFrame();
       try {
         await createProjectSnapshotInIDB('Trước khi hoàn tác', _activeProjectId);
@@ -4637,6 +4638,7 @@ TÊN ĐẦY ĐỦ: nhân vật có cả tên và họ thì bắt buộc có mộ
         const pctVal = hasPct ? Math.max(0, Math.min(100, Math.round(t.pct))) : null;
         const streamHint = getTaskStreamHintText(t);
         const safeId = escapeHtml(t.id);
+        if (t.local) return `<div data-task-card="${safeId}" class="p-2.5 rounded-xl border border-slate-200 dark:border-slate-800"><p data-task-title class="text-xs font-semibold">${escapeHtml(t.title)}</p><p data-task-subtitle class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(t.subtitle || '')}</p></div>`;
         return `
           <div data-task-card="${safeId}" class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/80 border ${t.expanded ? 'border-indigo-500/60' : 'border-slate-200 dark:border-slate-800'} space-y-1.5 transition">
             <div class="flex items-start justify-between gap-2">
@@ -5466,7 +5468,7 @@ TÊN ĐẦY ĐỦ: nhân vật có cả tên và họ thì bắt buộc có mộ
           summaries: [
             {
               chapter_id: 'string (must match input)',
-              translated_title: 'string (concise chapter title in target language)',
+              translated_title: 'string (concise chapter title in target language; BẮT BUỘC giữ số chương của tên gốc, không được bỏ (第386章 云隐观 -> Chương 386: Vân Ẩn Quan; 第三章 -> Chương 3; "12 标题" -> "12 Tiêu đề"))',
               summary: 'string (2-4 concise sentences in target language)',
               appearing_characters: [`string (${APPEARING_RULE})`],
               mentioned_characters: [`string (${MENTIONED_RULE})`]
@@ -5819,7 +5821,7 @@ TÊN ĐẦY ĐỦ: nhân vật có cả tên và họ thì bắt buộc có mộ
           chapters: [
             {
               chapter_id: 'string (must match input)',
-              translated_title: 'string',
+              translated_title: 'string (chapter title in target language; BẮT BUỘC giữ số chương của tên gốc, không được bỏ (第386章 云隐观 -> Chương 386: Vân Ẩn Quan; 第三章 -> Chương 3; "12 标题" -> "12 Tiêu đề"))',
               paragraphs: [paragraphSchemaItem],
               appearing_characters: [`string (${APPEARING_RULE})`],
               mentioned_characters: [`string (${MENTIONED_RULE})`],
@@ -7506,10 +7508,29 @@ QUY TẮC BẮT BUỘC:
       }
     }
 
+    // Tên dịch phải giữ số chương của tên gốc (第386章 -> "Chương 386: ...")
+    function keepChapterNumber(ch, title) {
+      const t = String(title || '').trim();
+      const src = String(ch?.title || '');
+      const m = src.match(/^\s*第\s*([0-9零〇一二两三四五六七八九十百千]+)\s*章/) || src.match(/^\s*(\d{1,4})[\s、.．]/);
+      if (!t || !m) return t;
+      let n = Number(m[1]);
+      if (!Number.isFinite(n)) {
+        const d = { 零: 0, 〇: 0, 一: 1, 二: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 };
+        const u = { 十: 10, 百: 100, 千: 1000 };
+        let total = 0, cur = 0;
+        for (const c of m[1]) { if (c in d) cur = d[c]; else { total += (cur || 1) * u[c]; cur = 0; } }
+        n = total + cur;
+      }
+      // Giữ nguyên tên AI dịch; chỉ thêm khi tên dịch không có số chương
+      if (/(?:Chương|第)\s*[0-9零〇一二两三四五六七八九十百千]+/i.test(t) || new RegExp('(^|\\D)' + n + '(\\D|$)').test(t)) return t;
+      return /^\s*第/.test(src) ? `Chương ${n}: ${t}` : `${n} ${t}`;
+    }
+
     function applySingleTranslatedChapter(resCh, opts = {}) {
       const ch = state.chapters.find(c => c.id === resCh.chapter_id);
       if (!ch) return { applied: false, newTerms: 0, missingCount: 0 };
-      if (resCh.translated_title) ch.translatedTitle = resCh.translated_title;
+      if (resCh.translated_title) ch.translatedTitle = keepChapterNumber(ch, resCh.translated_title);
       applyChapterCharacters(ch, resCh, buildCanonicalCharacterIndex());
       if (resCh.summary && (state.autoUpdateSummary !== false || !ch.summary)) ch.summary = resCh.summary;
       markChapterDirty(ch.id);
@@ -9963,7 +9984,7 @@ QUY TẮC BẮT BUỘC:
               if (!ch) continue;
               if (editChapters && typeof patch.translated_title === 'string' && patch.translated_title.trim() && patch.translated_title !== ch.translatedTitle) {
                 const prevTitle = ch.translatedTitle || ch.title || '';
-                ch.translatedTitle = patch.translated_title.trim();
+                ch.translatedTitle = keepChapterNumber(ch, patch.translated_title);
                 updatedChaptersSet.add(ch.id);
                 const log = ensureChLog(ch);
                 log.titleChange = { from: prevTitle, to: ch.translatedTitle };
@@ -11581,7 +11602,7 @@ QUY TẮC DỊCH THUẬT NGỮ BẮT BUỘC (CÂN BẰNG HÁN-VIỆT & THUẦN V
                   summarizedTotal++;
                 }
                 if (item.translated_title && !ch.translatedTitle) {
-                  ch.translatedTitle = String(item.translated_title).trim();
+                  ch.translatedTitle = keepChapterNumber(ch, item.translated_title);
                 }
                 if (applyChapterCharacters(ch, item, buildCanonicalCharacterIndex())) markChapterDirty(ch.id);
               }
@@ -12516,6 +12537,12 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
     let activeTabName = 'translate';
 
     function renderAll() {
+      // Gắn lại số chương cho các tên đã dịch trước đây, không cần nhập lại file
+      for (const ch of state.chapters) {
+        if (!ch.translatedTitle) continue;
+        const fixed = keepChapterNumber(ch, ch.translatedTitle);
+        if (fixed !== ch.translatedTitle) { ch.translatedTitle = fixed; markChapterDirty(ch.id); }
+      }
       renderHeaderBadges();
       renderChapterSidebar();
       if (activeTabName === 'translate') renderTranslateWorkspace();
@@ -16083,7 +16110,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
                 if (!job) continue;
                 let changed = false;
                 if (typeof r.translatedTitle === 'string' && r.translatedTitle.trim() && r.translatedTitle.trim() !== (job.ch.translatedTitle || '').trim()) {
-                  job.ch.translatedTitle = r.translatedTitle.trim();
+                  job.ch.translatedTitle = keepChapterNumber(job.ch, r.translatedTitle);
                   changed = true;
                 }
                 if (typeof r.summary === 'string' && r.summary.trim() && r.summary.trim() !== (job.ch.summary || '').trim()) {
