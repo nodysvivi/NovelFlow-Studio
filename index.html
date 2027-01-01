@@ -1609,6 +1609,9 @@
           <p id="folderBackupStatus" class="text-[11px] text-slate-500 dark:text-slate-400"></p>
           <div class="grid grid-cols-1 gap-2 text-xs font-semibold">
             <button type="button" class="py-2 rounded-lg border border-emerald-500/50" onclick="chooseBackupFolder()">Chọn thư mục / cấp lại quyền</button>
+            <label class="flex items-center justify-between gap-2">Số bản giữ lại mỗi truyện (1–10)
+              <input id="folderBackupKeep" type="number" min="1" max="10" value="3" onchange="setBackupKeep(this.value)" class="w-16 py-1 px-2 rounded-lg border border-slate-300 dark:border-slate-700 bg-transparent">
+            </label>
             <button type="button" class="py-2 rounded-lg border border-slate-300 dark:border-slate-700" onclick="backupAllProjectsToFolder()">Sao lưu tất cả truyện ngay</button>
             <button type="button" class="py-2 rounded-lg border border-slate-300 dark:border-slate-700" onclick="restoreProjectsFromFolder()">Khôi phục truyện từ thư mục</button>
           </div>
@@ -3035,7 +3038,7 @@ TÊN ĐẦY ĐỦ: nhân vật có cả tên và họ thì bắt buộc có mộ
       }
       const stamp = dateTimeStampCompact(rec.createdAt || Date.now());
       const tCount = Number.isFinite(rec.translatedCount) ? rec.translatedCount : getTranslatedChapterStats().count;
-      downloadFile(storyFileName('json', `NovelFlow - Backup (${tCount}c) - ${stamp}.json`, `Backup (${tCount}c) - ${stamp}`), rec.snapshot, 'application/json');
+      downloadFile(storyFileName('json', `NovelFlow - Backup (${tCount}ch) - ${stamp}.json`, `Backup (${tCount}ch) - ${stamp}`), rec.snapshot, 'application/json');
       showToast('Đã tải file bản sao lưu .json!', 'success');
     }
 
@@ -3642,7 +3645,20 @@ TÊN ĐẦY ĐỦ: nhân vật có cả tên và họ thì bắt buộc có mộ
     // Chỉ ghi metadata + những chương thực sự thay đổi của dự án đang mở (thay vì clone toàn bộ ~50MB mỗi lần lưu).
     // --- Sao lưu ra thư mục thật trên máy (File System Access), không mất khi xóa dữ liệu trình duyệt ---
     let _backupDir = null, _folderTimer = null, _folderNote = '';
-    const _folderRotated = new Set();
+    const _folderSession = new Map(); // tên truyện -> file đã ghi trong phiên này
+    const BACKUP_NAME = /^\[Backup_(\d+)\] \[\d\d-\d\d\] \[\d\dh\d\dm\d\ds\] (.*) \(\d+ch\)\.json$/;
+
+    function getBackupKeep() {
+      let n = 3;
+      try { n = parseInt(localStorage.getItem('novelflow_backup_keep'), 10) || 3; } catch (e) {}
+      return Math.min(10, Math.max(1, n));
+    }
+    function setBackupKeep(value) {
+      const n = Math.min(10, Math.max(1, parseInt(value, 10) || 3));
+      try { localStorage.setItem('novelflow_backup_keep', n); } catch (e) {}
+      const el = document.getElementById('folderBackupKeep');
+      if (el) el.value = n;
+    }
 
     function folderDb(mode, run) {
       return new Promise((resolve, reject) => {
@@ -3672,6 +3688,7 @@ TÊN ĐẦY ĐỦ: nhân vật có cả tên và họ thì bắt buộc có mộ
     }
 
     async function initFolderBackup() {
+      setBackupKeep(getBackupKeep());
       try {
         _backupDir = await folderDb('readonly', st => st.get('dir')) || null;
         if (!_backupDir) return setFolderStatus('Chưa chọn thư mục.');
@@ -3702,22 +3719,68 @@ TÊN ĐẦY ĐỦ: nhân vật có cả tên và họ thì bắt buộc có mộ
       return twin ? `${title} (${pid.slice(-4)})` : title;
     }
 
+    // Các bản sao lưu trong thư mục, mới nhất đứng đầu
+    async function listFolderBackups(dir) {
+      const list = [];
+      for await (const h of dir.values()) {
+        const m = h.kind === 'file' && h.name.match(BACKUP_NAME);
+        if (m) list.push({ handle: h, name: h.name, slot: Number(m[1]), base: m[2], dir, time: (await h.getFile()).lastModified });
+      }
+      return list.sort((x, y) => y.time - x.time);
+    }
+
+    // Trả về true nếu phải chép lại nội dung (trình duyệt không đổi tên trực tiếp được)
+    async function renameBackup(dir, file, newName) {
+      if (newName !== file.name && file.handle.move) {
+        try { await file.handle.move(newName); return false; } catch (e) {}
+      }
+      const old = await file.handle.getFile();
+      const out = await (await dir.getFileHandle(newName, { create: true })).createWritable();
+      await out.write(old);
+      await out.close();
+      if (newName !== file.name) await dir.removeEntry(file.name);
+      return true;
+    }
+
     async function writeProjectToFolder(data, pid) {
       // Không ghi đè bản sao lưu bằng một dự án rỗng
       if (!data || !Array.isArray(data.chapters) || !data.chapters.length) return false;
-      const base = folderFileName(data, pid);
-      // Lần ghi đầu của mỗi phiên: giữ lại bản trước đó
-      if (!_folderRotated.has(base)) {
-        try {
-          const old = await (await _backupDir.getFileHandle(base + '.json')).getFile();
-          const w = await (await _backupDir.getFileHandle(base + '.truoc.json', { create: true })).createWritable();
-          await w.write(old); await w.close();
-        } catch (e) { if (e?.name !== 'NotFoundError') throw e; }
-        _folderRotated.add(base);
+      let base = folderFileName(data, pid);
+      // Tên file trên Android tối đa 255 byte
+      while (new TextEncoder().encode(base).length > 190) base = base.slice(0, -1);
+      base = base.replace(/[. ]+$/, '') || 'Truyen';
+      const dir = await _backupDir.getDirectoryHandle(base, { create: true });
+      const json = JSON.stringify(buildCompactProjectExportPayload(data));
+      const mine = (await listFolderBackups(dir)).filter(f => f.base === base);
+      // Nội dung không đổi so với bản mới nhất thì bỏ qua
+      if (mine.length && await (await mine[0].handle.getFile()).text() === json) return 'same';
+
+      // Số càng cao càng mới. Trong một phiên, bản mới thay bản đã ghi trước đó của phiên
+      const keep = getBackupKeep();
+      const own = mine.find(f => f.name === _folderSession.get(base));
+      const older = mine.filter(f => f !== own).reverse(); // cũ nhất đứng đầu
+      const kept = keep > 1 ? older.slice(-(keep - 1)) : [];
+      // Đầy thì bỏ bản cũ nhất rồi dồn số xuống
+      if (keep > 1) for (const f of older) if (!kept.includes(f)) await dir.removeEntry(f.name);
+      let rewrite = false;
+      for (let i = 0; i < kept.length; i++) {
+        const newName = kept[i].name.replace(/^\[Backup_\d+\]/, `[Backup_${i + 1}]`);
+        // Đã chép một bản thì chép tiếp các bản sau, để ngày sửa file vẫn đúng thứ tự
+        if (newName !== kept[i].name || rewrite) rewrite = await renameBackup(dir, kept[i], newName) || rewrite;
       }
-      const out = await (await _backupDir.getFileHandle(base + '.json', { create: true })).createWritable();
-      await out.write(JSON.stringify(buildCompactProjectExportPayload(data)));
+      const slot = kept.length + 1;
+
+      const d = new Date(), p = n => String(n).padStart(2, '0');
+      const done = data.chapters.filter(c => c.status === 'translated').length;
+      const name = `[Backup_${slot}] [${p(d.getMonth() + 1)}-${p(d.getDate())}] [${p(d.getHours())}h${p(d.getMinutes())}m${p(d.getSeconds())}s] ${base} (${done}ch).json`;
+      const out = await (await dir.getFileHandle(name, { create: true })).createWritable();
+      await out.write(json);
       await out.close();
+      _folderSession.set(base, name);
+
+      // Chỉ xóa bản bị thay sau khi đã ghi xong bản mới
+      const replaced = keep > 1 ? (own ? [own] : []) : mine;
+      for (const f of replaced) if (f.name !== name) await dir.removeEntry(f.name);
       return true;
     }
 
@@ -3725,7 +3788,9 @@ TÊN ĐẦY ĐỦ: nhân vật có cả tên và họ thì bắt buộc có mộ
     function backupCurrentToFolder() {
       _folderQueue = _folderQueue.then(async () => {
         if (!(await folderReady())) return;
-        if (await writeProjectToFolder(state, _activeProjectId)) setFolderStatus(`Đã sao lưu vào "${_backupDir.name}" lúc ${new Date().toLocaleTimeString()}.`);
+        const result = await writeProjectToFolder(state, _activeProjectId);
+        if (result === 'same') setFolderStatus(`Không có thay đổi, bỏ qua sao lưu (${new Date().toLocaleTimeString()}).`);
+        else if (result) setFolderStatus(`Đã sao lưu vào "${_backupDir.name}" lúc ${new Date().toLocaleTimeString()}.`);
       }).catch(e => setFolderStatus('Sao lưu ra thư mục bị lỗi: ' + (e?.message || e)));
       return _folderQueue;
     }
@@ -3747,7 +3812,7 @@ TÊN ĐẦY ĐỦ: nhân vật có cả tên và họ thì bắt buộc có mộ
         for (const pr of (_projectCatalog.projects || [])) {
           if (pr.id === _activeProjectId) continue;
           setFolderStatus(`Đang sao lưu ${pr.title || pr.id}...`);
-          if (await writeProjectToFolder(await loadProjectFromIDB(pr.id, false), pr.id)) n++;
+          if (await writeProjectToFolder(await loadProjectFromIDB(pr.id, false), pr.id) === true) n++;
         }
         setFolderStatus(`Đã sao lưu ${n} truyện vào "${_backupDir.name}".`);
       } catch (e) { setFolderStatus('Sao lưu bị lỗi: ' + (e?.message || e)); }
@@ -3760,8 +3825,18 @@ TÊN ĐẦY ĐỦ: nhân vật có cả tên và họ thì bắt buộc có mộ
       }
       let n = 0, skipped = 0, bad = 0;
       const have = new Set((_projectCatalog.projects || []).map(x => String(x.title || '').trim()));
-      for await (const h of _backupDir.values()) {
-        if (h.kind !== 'file' || !h.name.endsWith('.json') || h.name.endsWith('.truoc.json')) continue;
+      // Tìm trong thư mục gốc và trong thư mục con của từng truyện
+      const dirs = [_backupDir];
+      for await (const h of _backupDir.values()) if (h.kind === 'directory') dirs.push(h);
+      const recent = [], legacy = [];
+      for (const dir of dirs) {
+        recent.push(...await listFolderBackups(dir));
+        for await (const h of dir.values()) {
+          if (h.kind === 'file' && h.name.endsWith('.json') && !h.name.endsWith('.truoc.json') && !BACKUP_NAME.test(h.name)) legacy.push(h);
+        }
+      }
+      const files = [...recent.sort((x, y) => y.time - x.time).map(f => f.handle), ...legacy];
+      for (const h of files) {
         try {
           const data = JSON.parse(await (await h.getFile()).text());
           if (!Array.isArray(data.chapters)) { bad++; continue; }
@@ -12464,7 +12539,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       // JSON gọn (không thụt dòng, không ghi aiText trùng text) để file nhỏ và tạo nhanh hơn với truyện lớn
       const { count: _tc } = getTranslatedChapterStats();
       const compactFull = buildCompactProjectExportPayload(state);
-      downloadFile(storyFileName('json', `NovelFlow - Full (${_tc}c) - ${dateTimeStampCompact()}.json`, `Full (${_tc}c) - ${dateTimeStampCompact()}`), JSON.stringify(compactFull), 'application/json');
+      downloadFile(storyFileName('json', `NovelFlow - Full (${_tc}ch) - ${dateTimeStampCompact()}.json`, `Full (${_tc}ch) - ${dateTimeStampCompact()}`), JSON.stringify(compactFull), 'application/json');
     }
 
     function downloadTranslatedFixBackup() {
@@ -12482,7 +12557,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         chapters: translatedChapters
       });
       downloadFile(
-        storyFileName('json', `NovelFlow - Fix (${translatedChapters.length}c) - ${dateTimeStampCompact()}.json`, `Fix (${translatedChapters.length}c) - ${dateTimeStampCompact()}`),
+        storyFileName('json', `NovelFlow - Fix (${translatedChapters.length}ch) - ${dateTimeStampCompact()}.json`, `Fix (${translatedChapters.length}ch) - ${dateTimeStampCompact()}`),
         JSON.stringify(compactPayload),
         'application/json'
       );
