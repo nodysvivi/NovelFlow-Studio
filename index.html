@@ -1600,6 +1600,16 @@
           </div>
         </div>
 
+        <div class="space-y-2 rounded-xl border border-emerald-500/40 p-3">
+          <p class="text-xs font-bold">Sao lưu ra thư mục trên máy</p>
+          <p id="folderBackupStatus" class="text-[11px] text-slate-500 dark:text-slate-400"></p>
+          <div class="grid grid-cols-1 gap-2 text-xs font-semibold">
+            <button type="button" class="py-2 rounded-lg border border-emerald-500/50" onclick="chooseBackupFolder()">Chọn thư mục / cấp lại quyền</button>
+            <button type="button" class="py-2 rounded-lg border border-slate-300 dark:border-slate-700" onclick="backupAllProjectsToFolder()">Sao lưu tất cả truyện ngay</button>
+            <button type="button" class="py-2 rounded-lg border border-slate-300 dark:border-slate-700" onclick="restoreProjectsFromFolder()">Khôi phục truyện từ thư mục</button>
+          </div>
+        </div>
+
         <!-- Khối 2: Lịch sử sao lưu & Hoàn tác dự án (IndexedDB) -->
         <div id="projectSnapshotsSection" class="space-y-2.5">
           <div class="flex items-center justify-between gap-2">
@@ -3626,7 +3636,143 @@ TÊN ĐẦY ĐỦ: nhân vật có cả tên và họ thì bắt buộc có mộ
     }
 
     // Chỉ ghi metadata + những chương thực sự thay đổi của dự án đang mở (thay vì clone toàn bộ ~50MB mỗi lần lưu).
+    // --- Sao lưu ra thư mục thật trên máy (File System Access), không mất khi xóa dữ liệu trình duyệt ---
+    let _backupDir = null, _folderTimer = null, _folderNote = '';
+    const _folderRotated = new Set();
+
+    function folderDb(mode, run) {
+      return new Promise((resolve, reject) => {
+        const open = indexedDB.open('NovelFlowFolder', 1);
+        open.onupgradeneeded = () => open.result.createObjectStore('h');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const tx = open.result.transaction('h', mode);
+          const req = run(tx.objectStore('h'));
+          tx.oncomplete = () => { open.result.close(); resolve(req.result); };
+          tx.onerror = () => reject(tx.error);
+        };
+      });
+    }
+
+    function setFolderStatus(text) {
+      if (text) _folderNote = text;
+      const el = document.getElementById('folderBackupStatus');
+      if (el) el.textContent = _folderNote || 'Chưa chọn thư mục.';
+    }
+
+    async function folderReady(ask = false) {
+      if (!_backupDir) return false;
+      const opts = { mode: 'readwrite' };
+      if (!_backupDir.queryPermission || await _backupDir.queryPermission(opts) === 'granted') return true;
+      return ask && await _backupDir.requestPermission(opts) === 'granted';
+    }
+
+    async function initFolderBackup() {
+      try {
+        _backupDir = await folderDb('readonly', st => st.get('dir')) || null;
+        if (!_backupDir) return setFolderStatus('Chưa chọn thư mục.');
+        if (await folderReady()) return setFolderStatus(`Đang tự sao lưu vào "${_backupDir.name}".`);
+        setFolderStatus(`Cần cấp lại quyền cho "${_backupDir.name}" thì mới tự sao lưu.`);
+        showToast('Sao lưu ra thư mục đang tạm dừng: mở Quản lý dự án để cấp lại quyền.', 'error');
+      } catch (e) { setFolderStatus('Không đọc được thư mục đã chọn.'); }
+    }
+
+    async function chooseBackupFolder() {
+      if (!window.showDirectoryPicker) return setFolderStatus('Trình duyệt này không hỗ trợ ghi vào thư mục.');
+      try {
+        if (!(_backupDir && !(await folderReady()) && await folderReady(true))) {
+          _backupDir = await window.showDirectoryPicker({ mode: 'readwrite' });
+          await folderDb('readwrite', st => st.put(_backupDir, 'dir'));
+        }
+        setFolderStatus(`Đang tự sao lưu vào "${_backupDir.name}".`);
+        await backupCurrentToFolder();
+      } catch (e) {
+        if (e?.name !== 'AbortError') setFolderStatus('Không chọn được thư mục: ' + (e?.message || e));
+      }
+    }
+
+    function folderFileName(data, pid) {
+      const clean = t => String(t || '').replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 80);
+      const title = clean(data.storyMeta?.title || data.storyMeta?.originalTitle) || 'Truyen';
+      const twin = (_projectCatalog.projects || []).filter(x => clean(x.title) === title).length > 1;
+      return twin ? `${title} (${pid.slice(-4)})` : title;
+    }
+
+    async function writeProjectToFolder(data, pid) {
+      // Không ghi đè bản sao lưu bằng một dự án rỗng
+      if (!data || !Array.isArray(data.chapters) || !data.chapters.length) return false;
+      const base = folderFileName(data, pid);
+      // Lần ghi đầu của mỗi phiên: giữ lại bản trước đó
+      if (!_folderRotated.has(base)) {
+        try {
+          const old = await (await _backupDir.getFileHandle(base + '.json')).getFile();
+          const w = await (await _backupDir.getFileHandle(base + '.truoc.json', { create: true })).createWritable();
+          await w.write(old); await w.close();
+        } catch (e) { if (e?.name !== 'NotFoundError') throw e; }
+        _folderRotated.add(base);
+      }
+      const out = await (await _backupDir.getFileHandle(base + '.json', { create: true })).createWritable();
+      await out.write(JSON.stringify(buildCompactProjectExportPayload(data)));
+      await out.close();
+      return true;
+    }
+
+    let _folderQueue = Promise.resolve();
+    function backupCurrentToFolder() {
+      _folderQueue = _folderQueue.then(async () => {
+        if (!(await folderReady())) return;
+        if (await writeProjectToFolder(state, _activeProjectId)) setFolderStatus(`Đã sao lưu vào "${_backupDir.name}" lúc ${new Date().toLocaleTimeString()}.`);
+      }).catch(e => setFolderStatus('Sao lưu ra thư mục bị lỗi: ' + (e?.message || e)));
+      return _folderQueue;
+    }
+
+    // Tối đa một lần ghi mỗi phút, để file lớn không làm máy khựng liên tục
+    function scheduleFolderBackup() {
+      if (!_backupDir || _folderTimer) return;
+      _folderTimer = setTimeout(() => { _folderTimer = null; backupCurrentToFolder(); }, 60000);
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && _folderTimer) { clearTimeout(_folderTimer); _folderTimer = null; backupCurrentToFolder(); }
+    });
+
+    async function backupAllProjectsToFolder() {
+      if (!(await folderReady(true))) return setFolderStatus('Hãy chọn thư mục trước.');
+      let n = 0;
+      try {
+        await backupCurrentToFolder(); n++;
+        for (const pr of (_projectCatalog.projects || [])) {
+          if (pr.id === _activeProjectId) continue;
+          setFolderStatus(`Đang sao lưu ${pr.title || pr.id}...`);
+          if (await writeProjectToFolder(await loadProjectFromIDB(pr.id, false), pr.id)) n++;
+        }
+        setFolderStatus(`Đã sao lưu ${n} truyện vào "${_backupDir.name}".`);
+      } catch (e) { setFolderStatus('Sao lưu bị lỗi: ' + (e?.message || e)); }
+    }
+
+    async function restoreProjectsFromFolder() {
+      if (!(await folderReady(true))) {
+        await chooseBackupFolder();
+        if (!(await folderReady())) return;
+      }
+      let n = 0, skipped = 0, bad = 0;
+      const have = new Set((_projectCatalog.projects || []).map(x => String(x.title || '').trim()));
+      for await (const h of _backupDir.values()) {
+        if (h.kind !== 'file' || !h.name.endsWith('.json') || h.name.endsWith('.truoc.json')) continue;
+        try {
+          const data = JSON.parse(await (await h.getFile()).text());
+          if (!Array.isArray(data.chapters)) { bad++; continue; }
+          const title = String(data.storyMeta?.title || data.storyMeta?.originalTitle || '').trim();
+          // Truyện đang có thì giữ nguyên, không ghi đè
+          if (have.has(title)) { skipped++; continue; }
+          await window.openBackupAsProject(data, h.name);
+          have.add(title); n++;
+        } catch (e) { bad++; }
+      }
+      setFolderStatus(`Khôi phục ${n} truyện, bỏ qua ${skipped} truyện đã có${bad ? `, ${bad} file không đọc được` : ''}.`);
+    }
+
     async function flushProjectToIDB() {
+      scheduleFolderBackup();
       if (!_projectLoaded) return;
       if (_idbWriteInFlight) {
         _idbWritePending = true;
@@ -12537,6 +12683,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
     let activeTabName = 'translate';
 
     function renderAll() {
+      setFolderStatus();
       // Gắn lại số chương cho các tên đã dịch trước đây, không cần nhập lại file
       for (const ch of state.chapters) {
         if (!ch.translatedTitle) continue;
@@ -18046,6 +18193,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         return null;
       }
 
+      window.openBackupAsProject = (data, name) => openParsedJsonAsNewProject(data, name);
       async function openParsedJsonAsNewProject(parsed, fileName) {
         setLoading(true, 'Đang mở thành dự án mới...', fileName);
         await nextFrame();
@@ -18861,5 +19009,6 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
     });
     window.addEventListener('pagehide', flushPendingSaveNow);
   </script>
+<script>window.addEventListener("load", () => setTimeout(() => initFolderBackup(), 1500));</script>
 </body>
 </html>
