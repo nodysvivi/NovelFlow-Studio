@@ -1135,6 +1135,7 @@
               <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">Lưu toàn cục · Tự động lưu</span>
             </div>
 
+            <p class="text-xs font-bold">Lô và tốc độ</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Số chương dịch mỗi lượt</label>
@@ -1154,7 +1155,26 @@
               </div>
             </div>
 
-            <div class="space-y-2.5 pt-1">
+            <details class="rounded-xl border border-slate-200 dark:border-slate-800 p-2.5" open>
+              <summary class="text-xs font-bold cursor-pointer select-none">Sau khi dịch</summary>
+              <div class="space-y-2.5 pt-2.5">
+              <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 cursor-pointer">
+                <div>
+                  <p class="text-xs font-semibold">Tự sửa chữ Hán/Nhật còn sót sau khi dịch</p>
+                  <p class="text-[11px] text-slate-500 dark:text-slate-400">Tự động quét và dịch nốt các chữ Hán/Nhật còn sót sau khi dịch xong.</p>
+                </div>
+                <input id="settingAutoFixCjk" type="checkbox" checked class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500 w-4 h-4 shrink-0" />
+              </label>
+
+              <div class="flex items-center justify-between gap-2 px-2.5">
+                <label for="settingCjkQueueSize" class="text-[11px] text-slate-500 dark:text-slate-400">Dịch nhiều lô: gom đủ bao nhiêu đoạn sót thì sửa (chạy nền). 0 = sửa ngay sau mỗi lô.</label>
+                <input id="settingCjkQueueSize" type="number" min="0" max="200" value="25" class="w-20 text-xs font-mono text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 shrink-0" />
+              </div>
+
+              <button id="btnScanCjk" type="button" class="w-full py-2 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 text-xs font-semibold transition">
+                Quét &amp; sửa chữ Hán còn sót trong các chương đã dịch
+              </button>
+
               <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 cursor-pointer">
                 <div>
                   <p class="text-xs font-semibold">Tự động thêm thuật ngữ mới vào Glossary</p>
@@ -1165,23 +1185,32 @@
 
               <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 cursor-pointer">
                 <div>
-                  <p class="text-xs font-semibold">Tự sửa chữ Hán/Nhật còn sót sau khi dịch</p>
-                  <p class="text-[11px] text-slate-500 dark:text-slate-400">Tự động quét và dịch nốt các chữ Hán/Nhật còn sót sau khi dịch xong.</p>
-                </div>
-                <input id="settingAutoFixCjk" type="checkbox" checked class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500 w-4 h-4 shrink-0" />
-              </label>
-              <button id="btnScanCjk" type="button" class="w-full py-2 rounded-xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 text-xs font-semibold transition">
-                Quét &amp; sửa chữ Hán còn sót trong các chương đã dịch
-              </button>
-
-              <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 cursor-pointer">
-                <div>
                   <p class="text-xs font-semibold">Tự động cập nhật tóm tắt động mỗi lượt dịch</p>
                   <p class="text-[11px] text-slate-500 dark:text-slate-400">Ghi đè hoặc tạo mới tóm tắt chương để gửi kèm cho lô tiếp theo.</p>
                 </div>
                 <input id="settingAutoUpdateSummary" type="checkbox" checked class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500 w-4 h-4 shrink-0" />
               </label>
 
+              <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-2">
+                <label class="flex items-center justify-between gap-3 cursor-pointer">
+                  <div>
+                    <p class="text-xs font-semibold">Tự động tạo ghi chú nhân vật sau mỗi lô dịch</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Gọi pass gọn (dùng cấu hình Tự sửa nếu có) để bổ sung ghi chú cho nhân vật chính đang trống note; không ghi đè note cũ.</p>
+                  </div>
+                  <input id="settingAutoCharacterNotePass" type="checkbox" class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500 w-4 h-4 shrink-0" />
+                </label>
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-200/70 dark:border-slate-800">
+                  <label for="settingNoteMinChapters" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Tối thiểu số chương xuất hiện:</label>
+                  <input id="settingNoteMinChapters" type="number" min="1" max="50" value="3" class="w-20 text-xs font-mono text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1" />
+                  <label for="settingNoteMaxPerRun" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Tối đa mỗi lượt:</label>
+                  <input id="settingNoteMaxPerRun" type="number" min="1" max="30" value="12" class="w-20 text-xs font-mono text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1" />
+                </div>
+              </div>
+              </div>
+            </details>
+            <details class="rounded-xl border border-slate-200 dark:border-slate-800 p-2.5">
+              <summary class="text-xs font-bold cursor-pointer select-none">Ngữ cảnh gửi kèm</summary>
+              <div class="space-y-2.5 pt-2.5">
               <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 cursor-pointer">
                 <div>
                   <p class="text-xs font-semibold">Gửi kèm đoạn cuối chương liền trước (liền mạch lô)</p>
@@ -1211,7 +1240,11 @@
                 </div>
                 <input id="settingEnableDialogueSpeaker" type="checkbox" class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500 w-4 h-4 shrink-0" />
               </label>
-
+              </div>
+            </details>
+            <details class="rounded-xl border border-slate-200 dark:border-slate-800 p-2.5">
+              <summary class="text-xs font-bold cursor-pointer select-none">Hiển thị và định dạng</summary>
+              <div class="space-y-2.5 pt-2.5">
               <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 cursor-pointer">
                 <div>
                   <p class="text-xs font-semibold">Thay thế dấu ngoặc kép "" / “...” bằng 「...」</p>
@@ -1219,34 +1252,6 @@
                 </div>
                 <input id="settingUseCornerQuotes" type="checkbox" class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500 w-4 h-4 shrink-0" />
               </label>
-
-              <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-2">
-                <label class="flex items-center justify-between gap-3 cursor-pointer">
-                  <div>
-                    <p class="text-xs font-semibold">Tự động ẩn Glossary không xuất hiện trong XX chương tới</p>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Chỉ ưu tiên các thuật ngữ xuất hiện trong XX chương tới để danh sách gọn nhẹ hơn.</p>
-                  </div>
-                  <input id="settingHideInactiveGlossary" type="checkbox" class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500 w-4 h-4 shrink-0" />
-                </label>
-                <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/70 dark:border-slate-800">
-                  <label for="settingGlossaryInactiveWindow" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Số chương tiếp theo để lọc Glossary (XX chương):</label>
-                  <input id="settingGlossaryInactiveWindow" type="number" min="1" max="500" value="20" class="w-24 text-xs font-mono text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1" />
-                </div>
-              </div>
-
-              <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-2">
-                <label class="flex items-center justify-between gap-3 cursor-pointer">
-                  <div>
-                    <p class="text-xs font-semibold">Tự động lưu bản dự phòng sau mỗi XX chương</p>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Tự tạo bản lưu hoàn tác trên trình duyệt sau mỗi XX chương (không tự tải file về máy).</p>
-                  </div>
-                  <input id="settingAutoBackupEnabled" type="checkbox" class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500 w-4 h-4 shrink-0" />
-                </label>
-                <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/70 dark:border-slate-800">
-                  <label for="settingAutoBackupInterval" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Số chương mỗi lần sao lưu (XX chương):</label>
-                  <input id="settingAutoBackupInterval" type="number" min="1" max="500" value="10" class="w-24 text-xs font-mono text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1" />
-                </div>
-              </div>
 
               <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-2">
                 <div class="flex items-center justify-between gap-3">
@@ -1268,19 +1273,36 @@
               <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-2">
                 <label class="flex items-center justify-between gap-3 cursor-pointer">
                   <div>
-                    <p class="text-xs font-semibold">Tự động tạo ghi chú nhân vật sau mỗi lô dịch</p>
-                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Gọi pass gọn (dùng cấu hình Tự sửa nếu có) để bổ sung ghi chú cho nhân vật chính đang trống note; không ghi đè note cũ.</p>
+                    <p class="text-xs font-semibold">Tự động ẩn Glossary không xuất hiện trong XX chương tới</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Chỉ ưu tiên các thuật ngữ xuất hiện trong XX chương tới để danh sách gọn nhẹ hơn.</p>
                   </div>
-                  <input id="settingAutoCharacterNotePass" type="checkbox" class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500 w-4 h-4 shrink-0" />
+                  <input id="settingHideInactiveGlossary" type="checkbox" class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500 w-4 h-4 shrink-0" />
                 </label>
-                <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-200/70 dark:border-slate-800">
-                  <label for="settingNoteMinChapters" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Tối thiểu số chương xuất hiện:</label>
-                  <input id="settingNoteMinChapters" type="number" min="1" max="50" value="3" class="w-20 text-xs font-mono text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1" />
-                  <label for="settingNoteMaxPerRun" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Tối đa mỗi lượt:</label>
-                  <input id="settingNoteMaxPerRun" type="number" min="1" max="30" value="12" class="w-20 text-xs font-mono text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1" />
+                <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/70 dark:border-slate-800">
+                  <label for="settingGlossaryInactiveWindow" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Số chương tiếp theo để lọc Glossary (XX chương):</label>
+                  <input id="settingGlossaryInactiveWindow" type="number" min="1" max="500" value="20" class="w-24 text-xs font-mono text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1" />
                 </div>
               </div>
-            </div>
+              </div>
+            </details>
+            <details class="rounded-xl border border-slate-200 dark:border-slate-800 p-2.5">
+              <summary class="text-xs font-bold cursor-pointer select-none">Sao lưu hoàn tác</summary>
+              <div class="space-y-2.5 pt-2.5">
+              <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-950/60 border border-slate-200 dark:border-slate-800 space-y-2">
+                <label class="flex items-center justify-between gap-3 cursor-pointer">
+                  <div>
+                    <p class="text-xs font-semibold">Tự động lưu bản dự phòng sau mỗi XX chương</p>
+                    <p class="text-[11px] text-slate-500 dark:text-slate-400">Tự tạo bản lưu hoàn tác trên trình duyệt sau mỗi XX chương (không tự tải file về máy).</p>
+                  </div>
+                  <input id="settingAutoBackupEnabled" type="checkbox" class="rounded border-slate-400 text-indigo-600 focus:ring-indigo-500 w-4 h-4 shrink-0" />
+                </label>
+                <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-slate-200/70 dark:border-slate-800">
+                  <label for="settingAutoBackupInterval" class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Số chương mỗi lần sao lưu (XX chương):</label>
+                  <input id="settingAutoBackupInterval" type="number" min="1" max="500" value="10" class="w-24 text-xs font-mono text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1" />
+                </div>
+              </div>
+              </div>
+            </details>
 
             <button id="btnSaveTranslationSettings" class="w-full py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
               Lưu cài đặt dịch thuật
@@ -2722,6 +2744,7 @@ TÊN ĐẦY ĐỦ: nhân vật có cả tên và họ thì bắt buộc có mộ
       'batchCallDelaySec',
       'autoAddGlossary',
       'autoFixCjk',
+      'cjkQueueSize',
       'autoUpdateSummary',
       'includePrevChapterTail',
       'prevFullChapterCount',
@@ -2802,6 +2825,7 @@ TÊN ĐẦY ĐỦ: nhân vật có cả tên và họ thì bắt buộc có mộ
         autoAddGlossary: true,
         autoAddPronouns: true,
         autoFixCjk: true,
+        cjkQueueSize: 25,
         autoUpdateSummary: true,
         includePrevChapterTail: true,
         prevFullChapterCount: 0,
@@ -3943,6 +3967,7 @@ TÊN ĐẦY ĐỦ: nhân vật có cả tên và họ thì bắt buộc có mộ
           autoAddPronouns: state.autoAddPronouns,
           pronounRules: state.pronounRules,
           autoFixCjk: state.autoFixCjk,
+          cjkQueueSize: state.cjkQueueSize,
           autoUpdateSummary: state.autoUpdateSummary,
           includePrevChapterTail: state.includePrevChapterTail,
           prevFullChapterCount: state.prevFullChapterCount,
@@ -8119,6 +8144,43 @@ QUY TẮC BẮT BUỘC:
       return result;
     }
 
+    // Hàng chờ sửa chữ Hán khi dịch nhiều lô: gom đủ số đoạn mới sửa, chạy nền, mỗi lúc 1 lượt
+    function createCjkQueue(signal) {
+      let pending = new Set();
+      let running = null;
+      let failed = false;
+      const run = () => {
+        const ids = [...pending];
+        pending = new Set();
+        running = (async () => {
+          try {
+            const fx = await runAutoFixLeftoverCjk(ids, { signal });
+            if (fx.fixed > 0) { saveProject(); renderAll(); }
+            // Lỗi (vd 429): giữ lại, thử lại khi dịch xong
+            if (fx.error) { failed = true; ids.forEach(id => pending.add(id)); }
+          } catch (e) {
+            failed = true;
+            ids.forEach(id => pending.add(id));
+          } finally {
+            running = null;
+          }
+        })();
+        return running;
+      };
+      return {
+        push(ids) {
+          if (state.autoFixCjk === false) return;
+          ids.forEach(id => pending.add(id));
+          const limit = state.cjkQueueSize ?? 25;
+          if (!running && !failed && collectCjkLeftovers(pending).length >= limit) run();
+        },
+        async flush() {
+          if (running) await running;
+          if (pending.size && !isTranslateAbortError(null, signal)) await run();
+        }
+      };
+    }
+
     function describeCjkFixResult(fx) {
       if (!fx || !fx.initial) return '';
       let msg = fx.remaining
@@ -9792,7 +9854,9 @@ QUY TẮC BẮT BUỘC:
         // Tự sửa chữ Hán/Nhật còn sót (không làm hỏng kết quả dịch nếu bước này lỗi)
         let fixMsg = '';
         let fixRemain = null;
-        if (completedIds.length > 0 && !isTranslateAbortError(null, taskRef.signal)) {
+        if (opts.cjkQueue) {
+          opts.cjkQueue.push(completedIds);
+        } else if (completedIds.length > 0 && !isTranslateAbortError(null, taskRef.signal)) {
           try {
             const fx = await runAutoFixLeftoverCjk(completedIds, { signal: taskRef.signal });
             if (fx.initial > 0) {
@@ -9949,6 +10013,9 @@ QUY TẮC BẮT BUỘC:
       };
 
       // Dịch 1 lô với chịu lỗi: thử lại tối đa 2 lần (3s, 8s) -> chia đôi tối đa 2 cấp tới lô 1 chương -> đánh dấu failed và đi tiếp
+      // Số đoạn gom = 0 thì sửa ngay sau mỗi lô như cũ
+      const cjkQueue = (state.cjkQueueSize ?? 25) > 0 ? createCjkQueue(autoTask.signal) : null;
+
       const executeBatchWithResilience = async (batchIds, splitDepth = 0) => {
         let pendingIds = batchIds.filter(id => {
           const ch = state.chapters.find(c => c.id === id);
@@ -9971,6 +10038,7 @@ QUY TẮC BẮT BUỘC:
 
           const res = await runBatchTranslation(pendingIds, {
             parentTask: autoTask,
+            cjkQueue,
             returnDetail: true,
             silentErrorToast: true,
             silentSuccessToast: true
@@ -10037,6 +10105,11 @@ QUY TẮC BẮT BUỘC:
             await sleepAbortable(delayMs, autoTask.signal);
           }
           roundNum++;
+        }
+
+        if (cjkQueue) {
+          autoTask.update('Sửa nốt chữ Hán còn sót...', 'Đã dịch xong các lô');
+          await cjkQueue.flush();
         }
 
         const failedArr = [...sessionFailedIds];
@@ -14531,6 +14604,7 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
       document.getElementById('settingBatchCallDelaySec').value = state.batchCallDelaySec ?? 5;
       document.getElementById('settingAutoAddGlossary').checked = state.autoAddGlossary !== false;
       document.getElementById('settingAutoFixCjk').checked = state.autoFixCjk !== false;
+      document.getElementById('settingCjkQueueSize').value = state.cjkQueueSize ?? 25;
       document.getElementById('settingAutoUpdateSummary').checked = state.autoUpdateSummary !== false;
       document.getElementById('settingIncludePrevChapterTail').checked = state.includePrevChapterTail !== false;
       document.getElementById('settingPrevFullChapterCount').value = state.prevFullChapterCount ?? 0;
@@ -18086,6 +18160,8 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
         state.batchCallDelaySec = Math.max(0, Number(document.getElementById('settingBatchCallDelaySec').value) || 0);
         state.autoAddGlossary = document.getElementById('settingAutoAddGlossary').checked;
         state.autoFixCjk = document.getElementById('settingAutoFixCjk').checked;
+        const queueRaw = document.getElementById('settingCjkQueueSize').value;
+        state.cjkQueueSize = queueRaw === '' ? 25 : Math.max(0, Math.min(200, Math.floor(Number(queueRaw) || 0)));
         state.autoUpdateSummary = document.getElementById('settingAutoUpdateSummary').checked;
         state.includePrevChapterTail = document.getElementById('settingIncludePrevChapterTail').checked;
         state.prevFullChapterCount = Math.max(0, Math.min(20, Number(document.getElementById('settingPrevFullChapterCount').value) || 0));
