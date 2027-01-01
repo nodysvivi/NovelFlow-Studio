@@ -1089,6 +1089,10 @@
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
+                <label class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Timeout chờ AI (giây, 0 = tắt, áp dụng cho mọi Profile)</label>
+                <input type="number" min="0" step="30" class="w-full text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-2" onchange="localStorage.setItem('nf_llm_timeout_sec', Math.max(0, Number(this.value) || 0))" id="inputLlmTimeout" />
+              </div>
+              <div>
                 <label class="block text-[11px] font-medium text-slate-500 dark:text-slate-400 mb-1">Temperature: <span id="tempValLabel">0.3</span></label>
                 <input id="apiTempInput" type="range" min="0" max="1" step="0.05" value="0.3" class="w-full accent-indigo-600" />
               </div>
@@ -7097,7 +7101,40 @@ QUY TẮC BẮT BUỘC:
       return url + '/chat/completions';
     }
 
+    function llmTimeoutSignal(signal) {
+      const sec = getLlmTimeoutSec();
+      if (!sec || !AbortSignal.timeout) return signal;
+      const t = AbortSignal.timeout(sec * 1000);
+      return signal && AbortSignal.any ? AbortSignal.any([signal, t]) : t;
+    }
+
+    function getLlmTimeoutSec() {
+      const v = Number(localStorage.getItem('nf_llm_timeout_sec') ?? 300);
+      return Number.isFinite(v) && v >= 0 ? v : 300;
+    }
+
+    // Giới hạn thời gian chờ AI; khi dữ liệu stream đã về thì không giới hạn nữa
     async function sendSingleLLMRequest(key, systemInstruction, userContent, signal, options = {}) {
+      const sec = getLlmTimeoutSec();
+      const ctrl = new AbortController();
+      let timedOut = false;
+      let timer = sec ? setTimeout(() => { timedOut = true; ctrl.abort(); }, sec * 1000) : null;
+      const stopTimer = () => { clearTimeout(timer); timer = null; };
+      const onAbort = () => ctrl.abort();
+      if (signal?.aborted) ctrl.abort();
+      else signal?.addEventListener('abort', onAbort, { once: true });
+      try {
+        return await sendRawLLMRequest(key, systemInstruction, userContent, ctrl.signal, { ...options, onFirstData: stopTimer });
+      } catch (err) {
+        if (timedOut && !signal?.aborted) throw new Error(`Quá ${sec}s mà AI chưa trả dữ liệu (timeout).`);
+        throw err;
+      } finally {
+        stopTimer();
+        signal?.removeEventListener('abort', onAbort);
+      }
+    }
+
+    async function sendRawLLMRequest(key, systemInstruction, userContent, signal, options = {}) {
       const { stream = false, onStreamText = null, disableEffort = false } = options;
       const cfg = getApiProfile(options.profile);
       const effort = disableEffort ? 'default' : (cfg.effort || 'default');
@@ -7138,7 +7175,7 @@ QUY TẮC BẮT BUỘC:
           const errText = await res.text();
           // Auto-retry once without thinkingConfig if model rejected effort parameter (HTTP 400)
           if (res.status === 400 && thinkingCfg && !disableEffort && /(thinking|budget|level|invalid|unsupported)/i.test(errText)) {
-            return sendSingleLLMRequest(key, systemInstruction, userContent, signal, { ...options, disableEffort: true });
+            return sendRawLLMRequest(key, systemInstruction, userContent, signal, { ...options, disableEffort: true });
           }
           throw new Error(`Gemini (${res.status}): ${errText.slice(0, 160)}`);
         }
@@ -7153,6 +7190,8 @@ QUY TẮC BẮT BUỘC:
           while (true) {
             const { value, done } = await reader.read();
             if (done) break;
+            // Đã bắt đầu stream thì thôi tính timeout
+            options.onFirstData?.();
             sseRemainder += decoder.decode(value, { stream: true });
             const lines = sseRemainder.split(/\r?\n/);
             sseRemainder = lines.pop() || '';
@@ -7227,10 +7266,10 @@ QUY TẮC BẮT BUỘC:
         if (!res.ok) {
           const errText = await res.text();
           if (res.status === 400 && rEffort && !disableEffort && /(reasoning|effort|unsupported|unknown|invalid)/i.test(errText)) {
-            return sendSingleLLMRequest(key, systemInstruction, userContent, signal, { ...options, disableEffort: true });
+            return sendRawLLMRequest(key, systemInstruction, userContent, signal, { ...options, disableEffort: true });
           }
           if ((res.status === 400 || res.status === 422) && useJsonFormat && /(response_format|json_object|unsupported|invalid)/i.test(errText)) {
-            return sendSingleLLMRequest(key, systemInstruction, userContent, signal, { ...options, disableJsonFormat: true });
+            return sendRawLLMRequest(key, systemInstruction, userContent, signal, { ...options, disableJsonFormat: true });
           }
           throw new Error(`API (${res.status}): ${errText.slice(0, 160)}`);
         }
@@ -7245,6 +7284,8 @@ QUY TẮC BẮT BUỘC:
           while (true) {
             const { value, done } = await reader.read();
             if (done) break;
+            // Đã bắt đầu stream thì thôi tính timeout
+            options.onFirstData?.();
             sseRemainder += decoder.decode(value, { stream: true });
             const lines = sseRemainder.split(/\r?\n/);
             sseRemainder = lines.pop() || '';
@@ -7404,7 +7445,7 @@ QUY TẮC BẮT BUỘC:
             let models = [];
             if (provider === 'gemini') {
               const url = `https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=${encodeURIComponent(key)}`;
-              const res = await fetch(url, { signal });
+              const res = await fetch(url, { signal: llmTimeoutSignal(signal) });
               if (!res.ok) throw new Error(`HTTP ${res.status}`);
               const data = await res.json();
               const excludedPattern = /(image|imagen|veo|tts|audio|sound|music|lyria|speech|voice|embedding|aqa|robotics|computer-use|native-audio|live)/i;
@@ -7421,7 +7462,7 @@ QUY TẮC BẮT BUỘC:
                 modelsUrl = modelsUrl.replace(/\/+$/, '') + '/models';
               }
               const res = await fetch(modelsUrl, {
-                signal,
+                signal: llmTimeoutSignal(signal),
                 headers: { 'Authorization': `Bearer ${key}` }
               });
               if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -7490,6 +7531,7 @@ QUY TẮC BẮT BUỘC:
           let url = base.replace('{model}', encodeURIComponent(cleanModel));
           url += (url.includes('?') ? '&' : '?') + `key=${encodeURIComponent(key)}`;
           const res = await fetch(url, {
+            signal: llmTimeoutSignal(),
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -7510,6 +7552,7 @@ QUY TẮC BẮT BUỘC:
           const chatUrl = normalizeOpenAIChatEndpoint(rawEndpoint);
           if (!chatUrl) throw new Error('Chưa nhập Endpoint URL.');
           const res = await fetch(chatUrl, {
+            signal: llmTimeoutSignal(),
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -19009,6 +19052,6 @@ Primary_Goal: Dịch đủ, tự nhiên, nhất quán thuật ngữ và xưng h�
     });
     window.addEventListener('pagehide', flushPendingSaveNow);
   </script>
-<script>window.addEventListener("load", () => setTimeout(() => initFolderBackup(), 1500));</script>
+<script>window.addEventListener("load", () => { document.getElementById("inputLlmTimeout").value = getLlmTimeoutSec(); setTimeout(() => initFolderBackup(), 1500); });</script>
 </body>
 </html>
